@@ -1,5 +1,6 @@
 # The site in site/: built and checked on each pull request that changes it, and deployed to
-# GitHub Pages (https://osdlc.github.io/parley/) on each push to main that changes it.
+# GitHub Pages (https://osdlc.github.io/parley/) on each push to main that changes it. A plugin
+# release changes npm/, whose dist/page.js and examples the site serves under lib/.
 name: site
 
 on:
@@ -7,10 +8,12 @@ on:
     branches: [main]
     paths:
       - 'site/**'
+      - 'npm/**'
       - '.github/workflows/pages.yml'
   pull_request:
     paths:
       - 'site/**'
+      - 'npm/**'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
 

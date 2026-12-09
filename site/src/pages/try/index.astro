@@ -1,0 +1,265 @@
+---
+// Try a document in the browser: open a file, paste JSON or pick an example. The page library
+// (lib/page.js, copied in by scripts/copy-lib.ts) checks it and renders the review page with no
+// server. The iframe is same-origin and not sandboxed, so the page keeps the answers in this
+// browser and its Download works; the document is the visitor's own, drawn under the page's CSP.
+import Base from '../../layouts/Base.astro'
+
+const base = import.meta.env.BASE_URL
+---
+
+<Base
+  title="Try parley"
+  description="Open a parley document in your browser and review it: answer its questions, comment, and download the answers file."
+>
+  <div class="try">
+    <header class="try-bar">
+      <a class="try-home" href={base}>
+        parley
+      </a>{' '}
+      <span class="try-name">Try a document</span>
+      <select id="try-example" aria-label="Open an example">
+        <option value="">Open an example…</option>
+      </select>
+      <label class="try-button">
+        Open a .json file
+        <input id="try-file" type="file" accept=".json,application/json" hidden />
+      </label>
+      <button type="button" class="try-button" id="try-paste-open">
+        Paste JSON
+      </button>
+      <span class="try-status" id="try-status" role="status"></span>{' '}
+      <a class="try-link" href={`${base}library/`}>
+        Use it as a library
+      </a>
+    </header>
+    <form id="try-paste" class="try-paste" hidden>
+      <textarea
+        id="try-paste-text"
+        rows="10"
+        spellcheck="false"
+        aria-label="A parley document as JSON"
+        placeholder='{ "id": "my-doc", "title": "…", "created": "2026-12-08", "blocks": [ … ] }'
+      ></textarea>
+      <div class="try-paste-row">
+        <button type="submit" class="try-button primary">
+          Review
+        </button>
+        <button type="button" class="try-button" id="try-paste-close">
+          Cancel
+        </button>
+      </div>
+    </form>
+    <div id="try-problems" class="try-problems" hidden>
+      <p>
+        <strong>The document does not pass the check:</strong>
+      </p>
+      <ul></ul>
+    </div>
+    <section id="try-intro" class="try-intro">
+      <h1>Review a parley document in your browser</h1>
+      <p>
+        A parley document is JSON that an agent writes: blocks of prose, diffs, tables and diagrams,
+        and the questions it needs answered. Open one here to review it. Nothing is uploaded: the
+        page is drawn in this tab, and your answers stay in this browser.
+      </p>
+      <p>
+        When you are done, press <strong>Finish review</strong> or <strong>Export</strong> on the
+        page to download <code>&lt;id&gt;.answers.json</code>. Put it beside the document and the
+        agent reads it with <code>parley answers &lt;id&gt;</code>.
+      </p>
+      <p class="aside">
+        Built with{' '}
+        <a href={`${base}library/`}>
+          <code>@osdlc/parley/page</code>
+        </a>
+        , version <span id="try-version">…</span>.
+      </p>
+    </section>
+    <iframe id="try-review" class="try-review" title="The review page" hidden></iframe>
+  </div>
+</Base>
+
+<script>
+  type Lib = {
+    checkDoc(doc: unknown, fileStem?: string): string[]
+    renderDoc(doc: unknown, links?: unknown, opts?: { static?: boolean }): string
+  }
+  type Catalogue = { version: string; examples: { id: string; title: string }[] }
+
+  const base = import.meta.env.BASE_URL
+  const KEY = 'parley-try:doc'
+  const $ = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
+  const status = $('try-status')
+  const problems = $('try-problems')
+  const intro = $('try-intro')
+  const frame = $<HTMLIFrameElement>('try-review')
+  const paste = $<HTMLFormElement>('try-paste')
+  const pasteText = $<HTMLTextAreaElement>('try-paste-text')
+  const example = $<HTMLSelectElement>('try-example')
+
+  let lib: Lib
+
+  /** Check `text` as a document and, if it passes, draw it. `stem` is its file name without .json. */
+  function review(text: string, stem?: string): void {
+    let doc: { id?: unknown }
+    try {
+      doc = JSON.parse(text)
+    } catch (e) {
+      return show([`It is not JSON: ${e instanceof Error ? e.message : String(e)}`])
+    }
+    let errors: string[]
+    try {
+      errors = lib.checkDoc(doc, stem ?? (typeof doc.id === 'string' ? doc.id : undefined))
+    } catch (e) {
+      errors = [String(e)]
+    }
+    if (errors.length) return show(errors)
+    let html: string
+    try {
+      html = lib.renderDoc(doc, undefined, { static: true })
+    } catch (e) {
+      return show([`It passes the check but cannot be drawn: ${String(e)}`])
+    }
+    show([])
+    intro.hidden = true
+    frame.hidden = false
+    frame.srcdoc = html
+    status.textContent = `Reviewing ${String(doc.id)}`
+    try {
+      localStorage.setItem(KEY, text)
+    } catch {}
+  }
+
+  function show(errors: string[]): void {
+    problems.hidden = !errors.length
+    const list = problems.querySelector('ul')!
+    list.replaceChildren(
+      ...errors.map((e) => Object.assign(document.createElement('li'), { textContent: e })),
+    )
+    if (errors.length) status.textContent = ''
+  }
+
+  example.addEventListener('change', async () => {
+    if (!example.value) return
+    const text = await fetch(`${base}lib/examples/${example.value}.json`).then((r) => r.text())
+    review(text)
+    example.value = ''
+  })
+  $<HTMLInputElement>('try-file').addEventListener('change', async (e) => {
+    const file = (e.target as HTMLInputElement).files?.[0]
+    if (file) review(await file.text(), file.name.replace(/\.json$/i, ''))
+    ;(e.target as HTMLInputElement).value = ''
+  })
+  $('try-paste-open').addEventListener('click', () => {
+    paste.hidden = false
+    pasteText.focus()
+  })
+  $('try-paste-close').addEventListener('click', () => (paste.hidden = true))
+  paste.addEventListener('submit', (e) => {
+    e.preventDefault()
+    paste.hidden = true
+    review(pasteText.value)
+  })
+
+  async function start(): Promise<void> {
+    lib = await import(/* @vite-ignore */ `${base}lib/page.js`)
+    const catalogue: Catalogue = await fetch(`${base}lib/version.json`).then((r) => r.json())
+    $('try-version').textContent = catalogue.version
+    for (const e of catalogue.examples) example.add(new Option(e.title, e.id))
+    // The last document reviewed here opens again; its answers are in the page's own storage.
+    let last: string | null = null
+    try {
+      last = localStorage.getItem(KEY)
+    } catch {}
+    if (last) review(last)
+  }
+  void start()
+</script>
+
+<style>
+  .try {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+  }
+  .try-bar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 12px;
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .try-home {
+    font-weight: 700;
+    text-decoration: none;
+  }
+  .try-name {
+    color: var(--muted);
+  }
+  .try-status {
+    color: var(--muted);
+    flex: 1;
+  }
+  .try-link {
+    margin-left: auto;
+  }
+  .try-button,
+  .try-bar select {
+    font: inherit;
+    font-size: 0.9rem;
+    padding: 4px 10px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: var(--bg);
+    color: var(--text);
+    cursor: pointer;
+  }
+  .try-button.primary {
+    background: var(--accent);
+    border-color: var(--accent);
+    color: #fff;
+  }
+  .try-paste {
+    padding: 12px 16px;
+    border-bottom: 1px solid var(--line);
+  }
+  .try-paste textarea {
+    width: 100%;
+    font: 13px var(--font-mono);
+    background: var(--code-bg);
+    color: var(--text);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 8px;
+  }
+  .try-paste-row {
+    display: flex;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .try-problems {
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--line);
+    font-size: 0.95rem;
+  }
+  .try-problems p {
+    margin: 0;
+  }
+  .try-intro {
+    max-width: 720px;
+    margin: 48px auto;
+    padding: 0 16px;
+  }
+  .try-intro h1 {
+    font-size: 1.8rem;
+    line-height: 1.2;
+  }
+  .try-review {
+    flex: 1;
+    width: 100%;
+    border: 0;
+  }
+</style>

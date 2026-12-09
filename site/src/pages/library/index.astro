@@ -1,0 +1,272 @@
+---
+// The library: the npm package, the page library for the browser and the sidecar, with the
+// exports of each. The version comes from public/lib/version.json, which scripts/copy-lib.ts writes.
+import { readFileSync } from 'node:fs'
+
+import Base from '../../layouts/Base.astro'
+
+const base = import.meta.env.BASE_URL
+const { version } = JSON.parse(readFileSync('public/lib/version.json', 'utf8')) as {
+  version: string
+}
+const site = new URL(`${base}lib/page.js`, Astro.site ?? 'https://osdlc.github.io').href
+const cdn = `https://cdn.jsdelivr.net/npm/@osdlc/parley@${version}/dist/page.js`
+---
+
+<Base
+  title="parley as a library"
+  description="The parley review page and its local server as libraries: render a document in any browser, or serve a folder of them from your own tool."
+>
+  <main class="page">
+    <section>
+      <h1>parley as a library</h1>
+      <p class="lede">
+        The review page and the server behind it, without the plugin. Draw a document in any
+        browser, or serve a folder of them from your own tool.
+      </p>
+      <pre><code>npm install @osdlc/parley@{version}</code></pre>
+      <p class="aside">
+        Version {version}. Node 22 or later for the server and the CLI; any current browser for the
+        page. No runtime dependencies. <a href={`${base}try/`}>Try a document</a> in this browser
+        first.
+      </p>
+    </section>
+
+    <section>
+      <h2>Two parts</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Import</th>
+            <th>What it is</th>
+            <th>Runs in</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <code>@osdlc/parley/page</code>
+            </td>
+            <td>
+              The front end. Checks a document and renders it as one self-contained review page, or
+              as markdown.
+            </td>
+            <td>Browsers, Node, Bun</td>
+          </tr>
+          <tr>
+            <td>
+              <code>@osdlc/parley/server</code>
+            </td>
+            <td>
+              The sidecar. Serves a folder of documents as review pages and saves each reviewer's
+              answers beside the document.
+            </td>
+            <td>Node 22+</td>
+          </tr>
+          <tr>
+            <td>
+              <code>@osdlc/parley</code>
+            </td>
+            <td>
+              Both, and the CLI as <code>main(argv, ctx)</code>. The <code>parley</code> bin.
+            </td>
+            <td>Node 22+</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        The server here is local: it listens on your machine, or on your network with a token. There
+        is no hosted relay in this package.
+      </p>
+    </section>
+
+    <section>
+      <h2>The page, in a browser</h2>
+      <p>
+        <code>renderDoc</code> returns one HTML document with its own script and styles. With{' '}
+        <code>static: true</code> the page never calls a server: the reviewer's answers stay in the
+        browser, and <strong>Export</strong> or <strong>Finish review</strong> downloads them as the
+        answers file, <code>&lt;id&gt;.answers.json</code>.
+      </p>
+      <pre><code>{`import { checkDoc, renderDoc } from '@osdlc/parley/page'
+
+const problems = checkDoc(doc, doc.id) // [] when the document passes
+if (problems.length) throw new Error(problems.join('\\n'))
+
+const iframe = document.querySelector('iframe')
+iframe.srcdoc = renderDoc(doc, undefined, { static: true })`}</code></pre>
+      <p>
+        Without a bundler, import the browser build by URL. It is one ES module with no imports.
+        This site serves the latest; pin a version from a CDN that serves npm packages:
+      </p>
+      <pre><code>{`import { renderDoc } from '${site}'   // latest
+import { renderDoc } from '${cdn}'`}</code></pre>
+      <p>
+        A browser cannot read the files a document points at, so <code>checkDoc</code> does not look
+        for media, and a step's source shows as a link rather than its lines.
+      </p>
+    </section>
+
+    <section>
+      <h2>The sidecar, in a Node tool</h2>
+      <p>
+        <code>startServer</code> is <code>parley serve</code> as a function. It watches the folder,
+        pushes rewrites to open pages, and writes <code>&lt;id&gt;.answers.json</code> beside each
+        document as the reviewer works.
+      </p>
+      <pre><code>{`import { startServer } from '@osdlc/parley/server'
+
+const server = startServer({ dir: 'docs/parley', port: 4321 })
+const port = await server.ready
+console.log(\`http://127.0.0.1:\${port}/d/<id>\`)
+// ...
+await server.close()`}</code></pre>
+      <table>
+        <thead>
+          <tr>
+            <th>Option</th>
+            <th>What it does</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <code>dir</code>
+            </td>
+            <td>The folder of documents. Required.</td>
+          </tr>
+          <tr>
+            <td>
+              <code>port</code>, <code>host</code>
+            </td>
+            <td>
+              Where it listens; <code>127.0.0.1</code> by default, and port <code>0</code> picks a
+              free one.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>root</code>
+            </td>
+            <td>
+              The project whose files pages link to; the git checkout holding <code>dir</code> by
+              default.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>token</code>
+            </td>
+            <td>
+              The token every request must carry. Random when <code>host</code> is not loopback;
+              none on loopback.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>storybook</code>
+            </td>
+            <td>The Storybook a story uses when it names none.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        A page is at <code>/d/&lt;id&gt;</code>; its answers are <code>GET</code> and{' '}
+        <code>PUT /a/&lt;id&gt;</code>.
+      </p>
+    </section>
+
+    <section>
+      <h2>What the page library exports</h2>
+      <table>
+        <thead>
+          <tr>
+            <th>Export</th>
+            <th>What it is</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>
+              <code>checkDoc(doc, fileStem?)</code>
+            </td>
+            <td>
+              The problems <code>parley check</code> reports, as strings. Empty when the document
+              passes.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>renderDoc(doc, links?, options?)</code>
+            </td>
+            <td>
+              The page as one HTML string. Options: <code>static</code>, <code>answers</code> (an
+              answers file to start from), <code>storybook</code>, <code>updated</code>.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>renderMarkdown(doc)</code>
+            </td>
+            <td>The document as markdown, with item ids.</td>
+          </tr>
+          <tr>
+            <td>
+              <code>applyOps(doc, ops)</code>
+            </td>
+            <td>
+              Applies edit ops (set, add, move, delete by item id) to a copy, and checks the result.
+            </td>
+          </tr>
+          <tr>
+            <td>
+              <code>indexItems(doc)</code>
+            </td>
+            <td>Every item in a document by id and by parent.</td>
+          </tr>
+          <tr>
+            <td>
+              <code>emptyAnswers</code>, <code>allQuestions</code>, <code>sentItems</code>,{' '}
+              <code>digest</code>, <code>addReply</code>
+            </td>
+            <td>Read and change an answers file in memory.</td>
+          </tr>
+          <tr>
+            <td>
+              <code>BLOCKS</code>, <code>blockModule</code>, <code>defineBlock</code>,{' '}
+              <code>registerBlock</code>
+            </td>
+            <td>The block types, and adding your own.</td>
+          </tr>
+        </tbody>
+      </table>
+      <p>
+        TypeScript types ship with the package: <code>ParleyDoc</code>, <code>Block</code>,{' '}
+        <code>Question</code>, <code>Answers</code> and the rest. The package is ESM only.
+      </p>
+    </section>
+
+    <footer>
+      <a href={base}>parley</a>
+    </footer>
+  </main>
+</Base>
+
+<style>
+  table {
+    border-collapse: collapse;
+    width: 100%;
+    font-size: 0.95rem;
+  }
+  th,
+  td {
+    text-align: left;
+    vertical-align: top;
+    padding: 6px 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  th {
+    color: var(--muted);
+    font-weight: 600;
+  }
+</style>

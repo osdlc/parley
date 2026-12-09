@@ -1,6 +1,6 @@
 ---
 // The landing page: the pitch and install, how a review works, the deck, install for each harness,
-// and the status.
+// the npm package, and the status.
 import Base from '../layouts/Base.astro'
 import Deck from '../components/Deck.astro'
 
@@ -88,6 +88,19 @@ pi install ./parley/.pi/packs/parley</code></pre>
       <p>
         Pi installs from a folder and records its path, so keep the clone where it is. Skills run as
         <code>/skill:parley-&lt;skill&gt;</code>.
+      </p>
+    </section>
+
+    <section id="library">
+      <h2>Without a plugin</h2>
+      <p>
+        The review page and its server are an npm package, <code>@osdlc/parley</code>. The page
+        renders in any browser with no server, and the server runs inside your own tool.
+      </p>
+      <pre><code>npm install @osdlc/parley</code></pre>
+      <p>
+        <a href={`${base}try/`}>Try a document</a> in this browser, or read how to{' '}
+        <a href={`${base}library/`}>use it as a library</a>.
       </p>
     </section>
 
