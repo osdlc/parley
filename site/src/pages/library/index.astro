@@ -1,14 +1,16 @@
 ---
 // The library: the npm package, the page library for the browser and the sidecar, with the
-// exports of each. The version comes from public/lib/version.json, which scripts/copy-lib.ts writes.
+// exports of each. The version comes from public/lib/version.json, which scripts/copy-lib.ts writes;
+// before the first release it has none.
 import { readFileSync } from 'node:fs'
 
 import Base from '../../layouts/Base.astro'
 
 const base = import.meta.env.BASE_URL
-const { version } = JSON.parse(readFileSync('public/lib/version.json', 'utf8')) as {
-  version: string
-}
+const released = (
+  JSON.parse(readFileSync('public/lib/version.json', 'utf8')) as { version: string | null }
+).version
+const version = released ?? '<version>'
 const site = new URL(`${base}lib/page.js`, Astro.site ?? 'https://osdlc.github.io').href
 const cdn = `https://cdn.jsdelivr.net/npm/@osdlc/parley@${version}/dist/page.js`
 ---
@@ -24,11 +26,17 @@ const cdn = `https://cdn.jsdelivr.net/npm/@osdlc/parley@${version}/dist/page.js`
         The review page and the server behind it, without the plugin. Draw a document in any
         browser, or serve a folder of them from your own tool.
       </p>
-      <pre><code>npm install @osdlc/parley@{version}</code></pre>
+      {!released && (
+        <p class="aside">
+          <strong>Coming with the first release.</strong> The package is not on npm yet, and this
+          site does not serve the browser build yet. The usage below is what it will be.
+        </p>
+      )}
+      <pre><code>npm install @osdlc/parley{released ? `@${released}` : ''}</code></pre>
       <p class="aside">
-        Version {version}. Node 22 or later for the server and the CLI; any current browser for the
-        page. No runtime dependencies. <a href={`${base}try/`}>Try a document</a> in this browser
-        first.
+        {released ? `Version ${released}. ` : ''}Node 22 or later for the server and the CLI; any
+        current browser for the page. No runtime dependencies.{' '}
+        <a href={`${base}try/`}>Try a document</a> in this browser first.
       </p>
     </section>
 

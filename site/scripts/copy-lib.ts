@@ -4,6 +4,9 @@
  * and lib/examples/<id>.json, which the try page loads. The package is ../npm/, which each plugin
  * release writes; PARLEY_NPM names another folder with the same layout, such as a local build of
  * packages/parley, for work on the site before a release. `dev` and `build` run it first.
+ *
+ * Before the first release there is no package: it writes a version.json with no version and no
+ * examples, and the try and library pages say the library comes with the first release.
  */
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -21,18 +24,19 @@ const EXAMPLES = [
 ]
 
 const page = join(npm, 'dist', 'page.js')
+rmSync(out, { recursive: true, force: true })
+mkdirSync(join(out, 'examples'), { recursive: true })
 if (!existsSync(page)) {
+  writeFileSync(join(out, 'version.json'), JSON.stringify({ version: null, examples: [] }))
   process.stderr.write(
-    `copy-lib: no ${page}. The npm package lands in npm/ with a plugin release; to build the site before one, set PARLEY_NPM to a folder with dist/page.js and examples/, such as packages/parley in the source repository after pnpm run build.\n`,
+    `copy-lib: no ${page}, so the site is built without the library. The npm package lands in npm/ with a plugin release; to build the site with it before one, set PARLEY_NPM to a folder with dist/page.js and examples/, such as packages/parley in the source repository after pnpm run build.\n`,
   )
-  process.exit(1)
+  process.exit(0)
 }
 const { version } = JSON.parse(readFileSync(join(npm, 'package.json'), 'utf8')) as {
   version: string
 }
 
-rmSync(out, { recursive: true, force: true })
-mkdirSync(join(out, 'examples'), { recursive: true })
 cpSync(page, join(out, 'page.js'))
 const examples = EXAMPLES.map((name) => {
   const doc = JSON.parse(readFileSync(join(npm, 'examples', `${name}.json`), 'utf8')) as {
