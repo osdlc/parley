@@ -17,6 +17,7 @@
         "revision": "A whole number from 1. Raise it each time you revise the questions. Answers record the revision they were given at.",
         "storybook": "The http(s) address stories load from, for example `http://localhost:6006`.",
         "storybookStart": "The command that starts Storybook. The page shows it when Storybook is down.",
+        "keep": "Set true to show a Keep / Drop toggle on each figure, story, steps and finding block and on each finding evidence. `parley kept` then lists the media files of the kept items.",
         "blocks": "The blocks, in reading order. At least one. One `prose` block is a whole document."
       }
     },
@@ -136,6 +137,70 @@
         "shots": "Screenshots or short videos. A string is a path.",
         "caption": "A line under the frames.",
         "detail": "Text folded under the block in the reading: what to look at."
+      }
+    },
+    "steps": {
+      "about": "A slide show of images or short videos, one frame at a time. Needs at least 2 frames.",
+      "fields": {
+        "frames": "The frames, in order. At least 2. Each frame is a node `<block id>.<frame id>` a reviewer comments on.",
+        "frames[].id": "Lower case letters, digits and dashes; no dot. Unique in the block. The comment node is `<block id>.<this id>`.",
+        "frames[].src": "`x/<file>` in the `x/` folder beside the document, or a path from the repository root: an image, or a `.webm` or `.mp4` video. The file must exist.",
+        "frames[].alt": "What the frame shows, for someone who cannot see it.",
+        "frames[].caption": "A line under the frame while it shows.",
+        "frames[].detail": "Text folded under the block in the reading: what to look at in this frame.",
+        "frames[].regions": "Boxes marked on an image frame, the same as a figure's `regions`. Each one is a node `<block id>.<frame id>.<region id>`. Not allowed on a video.",
+        "frames[].regions[].id": "Lower case letters, digits and dashes.",
+        "frames[].regions[].title": "A short name, shown on the box and in the frame's details.",
+        "frames[].regions[].box": "Where the box is, as fractions of the image width and height from 0 to 1.",
+        "frames[].regions[].box.x": "Left edge, 0 to 1.",
+        "frames[].regions[].box.y": "Top edge, 0 to 1.",
+        "frames[].regions[].box.w": "Width, above 0. `x + w` must not pass 1.",
+        "frames[].regions[].box.h": "Height, above 0. `y + h` must not pass 1.",
+        "frames[].regions[].detail": "A line or two in the frame's details: what to look at here.",
+        "caption": "A line under the whole slide show.",
+        "detail": "Text folded under the block in the reading."
+      }
+    },
+    "finding": {
+      "about": "One audit finding: a reference, a one-line summary, a severity and a status, with the problem, the fix, the files it touches and the evidence. The finding is a node a reviewer comments on. A document with 2 or more findings gets a count by severity and status and filter chips, for each group with two or more values, above the first one.",
+      "fields": {
+        "ref": "A short label such as `UX-12`. Unique among the document's findings.",
+        "summary": "One line: what is wrong.",
+        "severity": "`blocker`, `should` or `nice`.",
+        "status": "`open` (the default), `fixed` or `wontfix`.",
+        "area": "Where in the product: a screen, a flow, a component. A filter chip groups by it.",
+        "problem": "What is wrong and who it hurts.",
+        "fix": "What to change.",
+        "refs": "Repository paths the finding touches, each with an optional `:line` (`src/a.ts:12`). They open in the file viewer when the page is served.",
+        "evidence": "Images, videos and frame sequences that show the problem. Each is a node `<block id>.<evidence id>`.",
+        "evidence[].id": "Lower case letters, digits and dashes; no dot. Unique in the block. The comment node is `<block id>.<this id>`.",
+        "evidence[].src": "`x/<file>` in the `x/` folder beside the document, or a path from the repository root: an image, or a `.webm` or `.mp4` video. The file must exist. Give `src` or `frames`.",
+        "evidence[].alt": "What it shows, for someone who cannot see it. Required with `src`.",
+        "evidence[].caption": "A line under the evidence.",
+        "evidence[].regions": "Boxes marked on an image, the same as a figure's `regions`. Each one is a node `<block id>.<evidence id>.<region id>`. Not allowed on a video.",
+        "evidence[].regions[].id": "Lower case letters, digits and dashes.",
+        "evidence[].regions[].title": "A short name, shown on the box and in the evidence's details.",
+        "evidence[].regions[].box": "Where the box is, as fractions of the image width and height from 0 to 1.",
+        "evidence[].regions[].box.x": "Left edge, 0 to 1.",
+        "evidence[].regions[].box.y": "Top edge, 0 to 1.",
+        "evidence[].regions[].box.w": "Width, above 0. `x + w` must not pass 1.",
+        "evidence[].regions[].box.h": "Height, above 0. `y + h` must not pass 1.",
+        "evidence[].regions[].detail": "A line or two in the evidence's details: what to look at here.",
+        "evidence[].frames": "A frame sequence, as in a `steps` block: at least 2 frames, shown one at a time. Each frame is a node `<block id>.<evidence id>.<frame id>`. Give `src` or `frames`.",
+        "evidence[].frames[].id": "Lower case letters, digits and dashes; no dot. Unique in the evidence.",
+        "evidence[].frames[].src": "`x/<file>` or a path from the repository root: an image, or a `.webm` or `.mp4` video. The file must exist.",
+        "evidence[].frames[].alt": "What the frame shows, for someone who cannot see it.",
+        "evidence[].frames[].caption": "A line under the frame while it shows.",
+        "evidence[].frames[].detail": "Text folded under the block in the reading: what to look at in this frame.",
+        "evidence[].frames[].regions": "Boxes marked on an image frame. Each one is a node `<block id>.<evidence id>.<frame id>.<region id>`. Not allowed on a video.",
+        "evidence[].frames[].regions[].id": "Lower case letters, digits and dashes.",
+        "evidence[].frames[].regions[].title": "A short name, shown on the box and in the frame's details.",
+        "evidence[].frames[].regions[].box": "Where the box is, as fractions of the image width and height from 0 to 1.",
+        "evidence[].frames[].regions[].box.x": "Left edge, 0 to 1.",
+        "evidence[].frames[].regions[].box.y": "Top edge, 0 to 1.",
+        "evidence[].frames[].regions[].box.w": "Width, above 0. `x + w` must not pass 1.",
+        "evidence[].frames[].regions[].box.h": "Height, above 0. `y + h` must not pass 1.",
+        "evidence[].frames[].regions[].detail": "A line or two in the frame's details: what to look at here."
       }
     },
     "question": {

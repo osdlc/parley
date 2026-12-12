@@ -202,6 +202,11 @@ answers file holds. The skill text, `$parley:parley` and its `loop.md`, says wha
   shows: a reader's state holds only while the document keeps the state it replaced. A static page
   shows the states as text.
 
+- **Keep or drop.** A document with `keep: true` shows a Keep and a Drop button on each figure,
+  story block, steps block, finding and finding evidence. A press saves `keep` or `drop` in
+  `checks`; pressing the active button saves `unset`. The agent reads the result with
+  `parley kept`.
+
 ## The answers file
 
 Its JSON Schema (2020-12, version 1, `$id` `urn:parley:schema:answers:1`) is [answers.schema.json](answers.schema.json);
@@ -251,6 +256,9 @@ on a box carries `region`: `{ x, y, w, h, page?, image }`, the box in fractions 
   server fills it in, with `at` and `who`. The page shows `state` while the document still holds
   `from`. `--json` lists the ones the document does not hold yet as `stateChanges`:
   `{ item, state, from, at, by }`.
+- `checks` also holds keep choices on a document with `keep: true`: the key is a figure, story,
+  steps or finding block id, or a finding's `<block id>.<evidence id>`, and `state` is `keep`,
+  `drop` or `unset` with `from` empty. `parley kept <doc>` lists the files of the kept items.
 - `agentReadAt` is set by `--mark-read`. `roundStartedAt` is set by `--new-round`.
 - `settings`: the reviewer's settings for this document. `intro` is when the first-visit card was
   closed; while it is set, the card stays closed.

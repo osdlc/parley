@@ -85,6 +85,12 @@ ask about those again in the next round.
   answers file and the page together. For a PR body, also render `--out <id>.md`, and strip its
   leading frontmatter block before you paste it.
 
+When the document has `keep: true` (an audit with many files in `x/`), the reviewer marks each
+media item Keep or Drop on the page. Commit only the kept media: `node parley.mjs kept <doc>` prints
+their paths relative to the current directory, one per line; `--dropped` and `--unset` print the others. Do not commit
+files that are not kept, and name the unset ones in your summary. `node parley.mjs help keep` has the
+detail.
+
 A markdown export marks each block, step, row, question and other item with an invisible
 `<!-- parley:item <id> -->` comment. The id is the one `node parley.mjs get <doc> <id>` and the edit
 commands take, so any line of the export maps back to its JSON. Keep the comments when you paste.

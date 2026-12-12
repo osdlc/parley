@@ -7,10 +7,10 @@ any part and answers the questions. Their answers land in a JSON file beside the
 agent reads them back and replies.
 
 This repository is the parley plugin marketplace. It holds the built plugin for four agent
-harnesses, and the site. The skill's `parley.mjs` is one bundled file that runs under Node 22
-or later, bun or deno, with nothing else to install.
+harnesses, the npm package `@osdlc/parley` and the site. The skill's `parley.mjs` is one bundled
+file that runs under Node 22 or later, bun or deno, with nothing else to install.
 
-Version 0.4.0. The plugin id is `parley@parley`.
+Version 0.5.0. The plugin id is `parley@parley`.
 
 The site, with a short deck on how a review works: <https://osdlc.github.io/parley/>. The deck in
 full screen, with speaker notes on `s`: <https://osdlc.github.io/parley/slides/launch/>.
@@ -69,6 +69,35 @@ pi install ./parley/.pi/packs/parley
 
 `pi install` records the clone's path, and `pi list` shows it, so keep the clone where it is.
 
+## Without a plugin: npm
+
+Any agent with a shell and Node 22 or later can run parley from npm:
+
+```sh
+npm install -g @osdlc/parley@0.5.0
+parley --version
+```
+
+### The page and the sidecar as libraries
+
+The same package has two parts that import alone:
+
+- `@osdlc/parley/page`, the front end. It checks a document and renders it as one review page,
+  and runs in a browser with no server: `renderDoc(doc, undefined, { static: true })` gives a page
+  that keeps the answers in the browser and exports them as the answers file.
+- `@osdlc/parley/server`, the sidecar. `startServer` serves a folder of documents and saves the
+  answers beside them, for a Node tool that would otherwise run `parley serve`.
+
+```js
+import { checkDoc, renderDoc } from '@osdlc/parley/page'
+
+const problems = checkDoc(doc, doc.id) // [] when the document passes
+iframe.srcdoc = renderDoc(doc, undefined, { static: true })
+```
+
+The site serves the latest browser build at <https://osdlc.github.io/parley/lib/page.js>, with a
+page to try a document in the browser and the library's reference.
+
 ## What is here
 
 | Path | What |
@@ -77,6 +106,7 @@ pi install ./parley/.pi/packs/parley
 | `.agents/` | The Codex marketplace and its pack |
 | `.cursor-plugin/` | The Cursor marketplace and its pack |
 | `.pi/` | The Pi package |
+| `npm/` | The npm package `@osdlc/parley`, as `npm pack` packs it; the `npm-publish` workflow publishes it |
 | `THIRD-PARTY-NOTICES` | The licenses of the packages `parley.mjs` bundles; each pack has a copy |
 | `site/` | The site, published from `main` |
 

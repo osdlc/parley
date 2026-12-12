@@ -1,0 +1,107 @@
+{
+  "name": "@osdlc/parley",
+  "version": "0.5.0",
+  "description": "Typed review documents for an agent and a person: a document is a list of small block types (prose, questions, schema, diff, sequence diagrams, live Storybook stories and more) composed into one self-contained HTML page. A local server serves it, the reviewer comments and answers, and the answers land in a JSON answers file the agent reads back and replies into.",
+  "license": "MIT OR Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/osdlc/parley.git"
+  },
+  "homepage": "https://osdlc.github.io/parley/",
+  "bugs": "https://github.com/osdlc/parley/issues",
+  "keywords": [
+    "review",
+    "agent",
+    "llm",
+    "questions",
+    "storybook",
+    "diff",
+    "html",
+    "cli"
+  ],
+  "type": "module",
+  "sideEffects": false,
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./page": {
+      "types": "./dist/page.d.ts",
+      "default": "./dist/page.js"
+    },
+    "./server": {
+      "types": "./dist/server.d.ts",
+      "default": "./dist/server.js"
+    }
+  },
+  "bin": {
+    "parley": "./dist/parley.js"
+  },
+  "files": [
+    "dist/",
+    "examples/",
+    "docs/answers.md",
+    "docs/blocks.md",
+    "docs/design.md",
+    "docs/extending.md",
+    "docs/glossary.md",
+    "docs/help-*.txt",
+    "docs/schema.json",
+    "docs/answers.schema.json",
+    "docs/server.md",
+    "docs/screenshots/readme/first-document.webp",
+    "README.md",
+    "SECURITY.md",
+    "LICENSE-MIT",
+    "LICENSE-APACHE"
+  ],
+  "author": "sksizer",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "build": "tsx scripts/bundle.ts --dist",
+    "bundle": "tsx scripts/bundle.ts",
+    "bundle:check": "tsx scripts/bundle.ts --check",
+    "export": "tsx scripts/bundle.ts --export",
+    "release": "tsx scripts/release.ts",
+    "release-plugin": "tsx scripts/release-plugin.ts",
+    "clean": "rm -rf dist",
+    "test": "vitest run && playwright test",
+    "test:unit": "vitest run",
+    "test:e2e": "playwright test",
+    "conformance": "vitest run --config conformance/vitest.config.ts",
+    "fuzz": "tsx fuzz/run.ts",
+    "acceptance": "tsx tests/acceptance/run.ts",
+    "size": "tsx scripts/size-budget.ts",
+    "gallery": "tsx scripts/gallery.ts",
+    "gate": "tsx scripts/gate.ts",
+    "smoke": "node smoke.mjs",
+    "prepack": "npm run build",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "lint": "oxlint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "@osdlc/cli-tool": "^0.9.0",
+    "@osdlc/command-seam": "^0.12.0",
+    "@osdlc/detect-harness": "^0.5.0",
+    "@osdlc/etag-write": "^0.2.1",
+    "@osdlc/tsconfig": "^0.4.1",
+    "@osdlc/typed-git": "^0.5.3",
+    "@playwright/test": "1.61.1",
+    "@types/node": "^26.1.1",
+    "ajv": "^8.18.0",
+    "axe-core": "4.12.1",
+    "esbuild": "^0.28.2",
+    "fast-check": "^4.10.2",
+    "htmlparser2": "^10.1.0",
+    "micromark": "4.0.2",
+    "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "vitest": "^4.1.10",
+    "yaml": "^2.9.0"
+  }
+}

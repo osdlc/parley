@@ -1,0 +1,216 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:parley:schema:answers:1",
+  "$comment": "parley schema version 1",
+  "title": "parley answers",
+  "description": "The file <id>.answers.json: the reviewer's comments, answers and verdict for one document. The server writes it; the agent reads it and replies into it.",
+  "type": "object",
+  "properties": {
+    "doc": { "description": "The id of the document these answers belong to.", "type": "string" },
+    "updated": { "description": "When the file was last written.", "type": "string" },
+    "verdict": {
+      "description": "reviewing while the round is open, then changes-requested or approved.",
+      "enum": ["reviewing", "changes-requested", "approved"]
+    },
+    "finished": {
+      "description": "When the verdict was given. Absent while reviewing.",
+      "type": "string"
+    },
+    "summary": {
+      "description": "The reviewer's text on the whole document, given with the verdict.",
+      "type": "string"
+    },
+    "blocking": {
+      "description": "The ids of the blocking questions with no current answer when the verdict was given.",
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "comments": {
+      "description": "The reviewer comments.",
+      "type": "array",
+      "items": { "$ref": "#/$defs/comment" }
+    },
+    "choices": {
+      "description": "Question id to the reviewer answer.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/choice" }
+    },
+    "seen": {
+      "description": "Question id to the hash of the version the reviewer last looked at.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "seenReplies": {
+      "description": "Agent message id to when the reviewer first saw it.",
+      "type": "object",
+      "additionalProperties": { "type": "string" }
+    },
+    "agentReadAt": { "description": "When the agent last read the answers.", "type": "string" },
+    "roundStartedAt": {
+      "description": "When the agent last started a new round.",
+      "type": "string"
+    },
+    "checks": {
+      "description": "Checklist item id to the state a reader set on the page; a keepable item id (document `keep: true`) to keep, drop or unset.",
+      "type": "object",
+      "additionalProperties": { "$ref": "#/$defs/check" }
+    },
+    "settings": {
+      "type": "object",
+      "properties": { "intro": { "type": "string" } },
+      "required": []
+    }
+  },
+  "required": ["doc", "updated", "verdict", "comments", "choices"],
+  "$defs": {
+    "who": {
+      "description": "Who wrote it. The server stamps it when the item is first stored.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The person: a stable id parley keeps for them (lib/identity.ts) or their browser made.",
+          "type": "string"
+        },
+        "name": { "description": "Their name when it was written.", "type": "string" },
+        "agent": { "description": "Their agent wrote it for them.", "type": "boolean" }
+      },
+      "required": ["id"]
+    },
+    "message": {
+      "description": "One message in a thread, in order.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "from": { "description": "Who wrote it.", "enum": ["agent", "reviewer"] },
+        "text": { "type": "string" },
+        "at": { "type": "string" },
+        "sent": { "type": "string" },
+        "revision": { "type": "number" },
+        "action": { "description": "What the agent did about the thread.", "type": "string" },
+        "who": { "$ref": "#/$defs/who" }
+      },
+      "required": ["id", "from", "text", "at"]
+    },
+    "pastChoice": {
+      "description": "An earlier answer to a question, kept when a later one replaced it.",
+      "type": "object",
+      "properties": {
+        "selected": { "type": "array", "items": { "type": "string" } },
+        "at": { "type": "string" },
+        "note": { "type": "string" },
+        "ask": { "type": "string" },
+        "revision": { "type": "number" },
+        "who": { "$ref": "#/$defs/who" }
+      },
+      "required": ["selected", "at"]
+    },
+    "choice": {
+      "description": "The reviewer's answer to one question.",
+      "type": "object",
+      "properties": {
+        "selected": { "type": "array", "items": { "type": "string" } },
+        "at": { "type": "string" },
+        "note": { "type": "string" },
+        "hash": { "description": "The hash of the question answered.", "type": "string" },
+        "revision": { "type": "number" },
+        "history": {
+          "description": "The answers it replaced.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/pastChoice" }
+        },
+        "ask": { "type": "string" },
+        "sent": {
+          "description": "When the ask, or the note, went to the agent.",
+          "type": "string"
+        },
+        "tab": { "type": "string" },
+        "reviewerAck": { "type": "string" },
+        "agentAck": { "type": "string" },
+        "replies": {
+          "description": "The conversation under it, in order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/message" }
+        },
+        "reopened": {
+          "description": "The reviewer reopened an answered or closed question.",
+          "type": "object",
+          "properties": {
+            "at": { "description": "When the reviewer reopened the question.", "type": "string" },
+            "revision": { "type": "number" },
+            "closed": { "type": "boolean" },
+            "resolution": { "description": "Its resolution when reopened.", "type": "string" },
+            "cleared": { "description": "The `at` of the answer it cleared.", "type": "string" }
+          },
+          "required": ["at"]
+        },
+        "who": { "$ref": "#/$defs/who" }
+      },
+      "required": ["selected", "at"]
+    },
+    "comment": {
+      "description": "One reviewer comment on an item.",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "node": {
+          "description": "The item id, or the document id for the whole document.",
+          "type": "string"
+        },
+        "text": { "type": "string" },
+        "at": { "type": "string" },
+        "by": { "type": "string" },
+        "resolved": { "description": "Whether the thread is settled.", "type": "boolean" },
+        "sent": { "type": "string" },
+        "replies": {
+          "description": "The conversation under it, in order.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/message" }
+        },
+        "selector": {
+          "description": "Where in the node: exact words (TextQuoteSelector), or a box on an image or PDF page (FragmentSelector).",
+          "type": "object",
+          "properties": { "type": { "type": "string" } },
+          "required": ["type"]
+        },
+        "crop": { "description": "The path of the PNG of the marked region.", "type": "string" },
+        "reviewerAck": { "type": "string" },
+        "agentAck": { "type": "string" },
+        "who": { "$ref": "#/$defs/who" }
+      },
+      "required": ["id", "node", "text", "at"]
+    },
+    "pastCheck": {
+      "description": "A state a reader set earlier.",
+      "type": "object",
+      "properties": {
+        "state": { "enum": ["todo", "doing", "done", "blocked", "skip", "keep", "drop", "unset"] },
+        "from": {
+          "description": "The state the document held when the reader set this one.",
+          "type": "string"
+        },
+        "at": { "type": "string" },
+        "who": { "$ref": "#/$defs/who" }
+      },
+      "required": ["state", "at"]
+    },
+    "check": {
+      "description": "The state a reader set for a checklist item. It shows while the document still holds `from`. For a keep choice `from` is empty and the state is keep, drop or unset.",
+      "type": "object",
+      "properties": {
+        "state": { "enum": ["todo", "doing", "done", "blocked", "skip", "keep", "drop", "unset"] },
+        "from": {
+          "description": "The state the document held when the reader set this one.",
+          "type": "string"
+        },
+        "at": { "type": "string" },
+        "who": { "$ref": "#/$defs/who" },
+        "history": {
+          "description": "Earlier states, oldest first.",
+          "type": "array",
+          "items": { "$ref": "#/$defs/pastCheck" }
+        }
+      },
+      "required": ["state", "at"]
+    }
+  }
+}

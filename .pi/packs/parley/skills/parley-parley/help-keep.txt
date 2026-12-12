@@ -1,0 +1,21 @@
+An audit run leaves many screenshots and videos in x/; not all should be committed. Set
+"keep": true on the document: the page then shows a Keep and a Drop button on each figure, story
+block, steps block and finding, and on each evidence entry of a finding. A press on the active
+button clears the choice. Frames of a sequence are not chosen one by one: a sequence is kept or
+dropped whole. Keeping a finding keeps all its evidence, unless an evidence entry is dropped.
+The choices are saved in the answers file, in checks, as keep, drop or unset.
+
+  parley kept <doc>             the media paths of kept items, relative to the current directory,
+                                sorted, one per line
+  parley kept <doc> --dropped   the paths of dropped items
+  parley kept <doc> --unset     the paths nobody chose for (not kept, not dropped)
+  parley kept <doc> --json      {"command": "kept", "set": "keep", "files": [...], "absolute": [...], "next": [...]}
+                                (set is keep, drop or unset; files are relative to the current
+                                directory, absolute holds the same files as absolute paths)
+
+Paths are relative to where you run it, so git add $(parley kept <doc>) works from any directory.
+A document without "keep": true lists nothing and says so on stderr: any recorded choices are stale.
+
+A file used by several items is kept when any of them keeps it, so the three lists share no file.
+After the verdict: git add $(parley kept <doc>), then commit; leave the dropped and unset files
+out and tell the reviewer about the unset ones.

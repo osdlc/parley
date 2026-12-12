@@ -1,0 +1,2940 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:parley:schema:document:1",
+  "$comment": "parley schema version 1",
+  "title": "parley document",
+  "description": "The JSON file an agent writes, <id>.json. It holds the blocks in reading order and any questions that are not in a block.",
+  "type": "object",
+  "properties": {
+    "id": {
+      "description": "The file name without .json. Lowercase letters, digits and hyphens. Answers key on it.",
+      "type": "string",
+      "minLength": 1
+    },
+    "title": { "description": "The heading of the page.", "type": "string", "minLength": 1 },
+    "summary": { "description": "One or two lines under the title.", "type": "string" },
+    "created": {
+      "description": "Required. The date, written YYYY-MM-DD. check fails when it is missing or empty. It does not read the format.",
+      "type": "string",
+      "minLength": 1
+    },
+    "author": {
+      "description": "Who wrote the document.",
+      "type": "object",
+      "properties": {
+        "agent": { "description": "The agent, for example its model id.", "type": "string" },
+        "session": { "description": "The session it ran in.", "type": "string" }
+      },
+      "required": []
+    },
+    "repo": {
+      "description": "The repository that source paths point into. Needed for GitHub links.",
+      "type": "object",
+      "properties": {
+        "remote": {
+          "description": "The http(s) address of the repository, for example https://github.com/owner/name.",
+          "type": "string",
+          "minLength": 1
+        },
+        "commit": {
+          "description": "The commit the sources were read at, 7 to 40 hex characters. Links pin to it.",
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": ["remote", "commit"]
+    },
+    "questions": {
+      "description": "Questions not placed in a block. All show in the Questions tab; one with about is also linked from that item.",
+      "type": "array",
+      "minItems": 0,
+      "items": { "$ref": "#/$defs/question" }
+    },
+    "revision": {
+      "description": "A whole number from 1. Raise it each time you revise the questions. Answers record the revision they were given at.",
+      "type": "number"
+    },
+    "storybook": {
+      "description": "The http(s) address stories load from, for example http://localhost:6006.",
+      "type": "string"
+    },
+    "storybookStart": {
+      "description": "The command that starts Storybook. The page shows it when Storybook is down.",
+      "type": "string"
+    },
+    "keep": {
+      "description": "Set true to show a Keep / Drop toggle on each figure, story, steps and finding block and on each finding evidence. parley kept then lists the media files of the kept items.",
+      "type": "boolean"
+    },
+    "blocks": {
+      "description": "The blocks, in reading order. At least one. One prose block is a whole document.",
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "properties": {
+          "type": {
+            "enum": [
+              "prose",
+              "heading",
+              "code",
+              "figure",
+              "story",
+              "steps",
+              "finding",
+              "question",
+              "annotated-text",
+              "schema",
+              "operations",
+              "matrix",
+              "trace",
+              "precedence",
+              "plan",
+              "checklist",
+              "code-flow",
+              "workflow",
+              "diff",
+              "metrics",
+              "table",
+              "chart",
+              "timeline",
+              "tree",
+              "tradeoffs"
+            ]
+          }
+        },
+        "required": ["type"],
+        "allOf": [
+          {
+            "if": { "properties": { "type": { "const": "prose" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/prose-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "heading" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/heading-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "code" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/code-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "figure" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/figure-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "story" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/story-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "steps" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/steps-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "finding" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/finding-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "question" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/question-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "annotated-text" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/annotated-text-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "schema" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/schema-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "operations" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/operations-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "matrix" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/matrix-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "trace" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/trace-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "precedence" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/precedence-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "plan" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/plan-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "checklist" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/checklist-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "code-flow" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/code-flow-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "workflow" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/workflow-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "diff" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/diff-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "metrics" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/metrics-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "table" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/table-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "chart" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/chart-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "timeline" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/timeline-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "tree" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/tree-block" }
+          },
+          {
+            "if": { "properties": { "type": { "const": "tradeoffs" } }, "required": ["type"] },
+            "then": { "$ref": "#/$defs/tradeoffs-block" }
+          }
+        ]
+      }
+    }
+  },
+  "required": ["id", "title", "created", "blocks"],
+  "$defs": {
+    "question": {
+      "description": "A decision the agent needs from the reviewer. It goes in the document questions or in a question block.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. Answers key on it, so never reuse or rename it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": {
+          "description": "Where the thing it asks about lives in code.",
+          "$ref": "#/$defs/source"
+        },
+        "stories": {
+          "description": "Live Storybook stories shown with the question. A string is a story id.",
+          "type": "array",
+          "items": { "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/story" }] }
+        },
+        "shots": {
+          "description": "Screenshots or short videos shown with the question. A string is a path.",
+          "type": "array",
+          "items": { "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/shot" }] }
+        },
+        "prompt": {
+          "description": "The question, as the reviewer reads it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "kind": {
+          "description": "single (pick one option), multi (pick any) or text (free text, no options). A free-text answer goes to the agent with the verdict, like a chosen option.",
+          "type": "string",
+          "minLength": 1,
+          "enum": ["single", "multi", "text"]
+        },
+        "options": {
+          "description": "The answers it offers. Required unless kind is text, and not allowed then.",
+          "type": "array",
+          "minItems": 0,
+          "items": { "$ref": "#/$defs/option" }
+        },
+        "recommended": {
+          "description": "The id of the option you suggest. It shows first and marked. Say why in its detail.",
+          "type": "string"
+        },
+        "about": {
+          "description": "The id of the item it is about. The question form is in the Questions tab, with a \"see\" link to the item. The item's Threads section links to the question, if the item has a section of its own: a prose block, a matrix row, a table, an operation. If about names a block with several sections, or an item with no section, check warns and nothing links to the question but the Questions tab and the meter. Without about the same holds.",
+          "type": "string"
+        },
+        "group": {
+          "description": "A heading shown on the question's card in the Questions tab.",
+          "type": "string"
+        },
+        "status": {
+          "description": "open or closed. Default open. A closed question shows its resolution.",
+          "type": "string",
+          "enum": ["open", "closed"]
+        },
+        "priority": {
+          "description": "blocking, high, normal or low. Default normal. Use blocking when you cannot go on without the answer: it is listed first and Finish review warns while it has none. A high question is marked and listed next in the Questions tab and the question meter, and parley answers carries the priority; a low one is shown quietly. Changing it does not make an answer out of date.",
+          "type": "string",
+          "enum": ["blocking", "high", "normal", "low"]
+        },
+        "resolution": {
+          "description": "One line on how a closed question was settled.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "prompt", "kind"]
+    },
+    "option": {
+      "description": "One answer a question offers.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique within its question. The answers file records it when chosen. __ask is reserved.",
+          "type": "string",
+          "minLength": 1
+        },
+        "source": { "description": "Where this option lives in code.", "$ref": "#/$defs/source" },
+        "stories": {
+          "description": "Live Storybook stories for this option. Options with media show side by side.",
+          "type": "array",
+          "items": { "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/story" }] }
+        },
+        "shots": {
+          "description": "Screenshots or short videos for this option.",
+          "type": "array",
+          "items": { "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/shot" }] }
+        },
+        "title": { "description": "The option, in a few words.", "type": "string", "minLength": 1 },
+        "detail": { "description": "Why one would pick it, and what it costs.", "type": "string" }
+      },
+      "required": ["id", "title"]
+    },
+    "story": {
+      "description": "A live Storybook story, written as an object. A plain string is the same as {\"id\": \"<string>\"}.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "The story id as <storybook>/index.json lists it, for example explore-file-view--tabs-today.",
+          "type": "string",
+          "minLength": 1
+        },
+        "title": { "description": "A caption for the frame.", "type": "string" },
+        "globals": {
+          "description": "Storybook globals, for example theme:dark.",
+          "type": "string"
+        },
+        "height": { "description": "Frame height in pixels. Default 480.", "type": "number" },
+        "width": {
+          "description": "The width the story lays out at, in pixels. Default 1440. The page scales it to fit.",
+          "type": "number"
+        },
+        "storybook": {
+          "description": "This story's Storybook address, when it is not the document's storybook.",
+          "type": "string"
+        }
+      },
+      "required": ["id"]
+    },
+    "shot": {
+      "description": "A screenshot or a short video (.webm, .mp4), written as an object. A plain string is the same as {\"path\": \"<string>\"}.",
+      "type": "object",
+      "properties": {
+        "path": {
+          "description": "x/<file> in the x/ folder beside the document, or a path from the repository root. The file must exist.",
+          "type": "string",
+          "minLength": 1
+        },
+        "caption": { "description": "A line under the image.", "type": "string" },
+        "id": {
+          "description": "Names the shot so its regions have node ids. Only in a story block; needed when the shot has regions. Lower case letters, digits and dashes.",
+          "type": "string"
+        },
+        "regions": {
+          "description": "Boxes the agent marks on the image, each one a node a reviewer comments on. Only in a story block; not on a video.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Lower case letters, digits and dashes. The comment node is <owner id>.<this id>.",
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "description": "A short name, shown on the box and in the image's details.",
+                "type": "string",
+                "minLength": 1
+              },
+              "box": {
+                "description": "Where the box is, as fractions of the image width and height from 0 to 1, so it stays right when the image is scaled.",
+                "type": "object",
+                "properties": {
+                  "x": { "description": "Left edge, 0 to 1.", "type": "number" },
+                  "y": { "description": "Top edge, 0 to 1.", "type": "number" },
+                  "w": {
+                    "description": "Width, above 0. x + w must not pass 1.",
+                    "type": "number"
+                  },
+                  "h": {
+                    "description": "Height, above 0. y + h must not pass 1.",
+                    "type": "number"
+                  }
+                },
+                "required": ["x", "y", "w", "h"]
+              },
+              "detail": {
+                "description": "A line or two in the image's details: what to look at here.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title", "box"]
+          }
+        }
+      },
+      "required": ["path"]
+    },
+    "source": {
+      "description": "Where a thing lives in code: one location or a list of them.",
+      "anyOf": [
+        {
+          "type": "object",
+          "properties": {
+            "uri": {
+              "description": "A path from the repository root, or a file:// URI.",
+              "type": "string",
+              "minLength": 1
+            },
+            "range": {
+              "description": "Zero-based lines and characters, end exclusive.",
+              "type": "object",
+              "properties": {
+                "start": {
+                  "type": "object",
+                  "properties": {
+                    "line": { "type": "integer", "minimum": 0 },
+                    "character": { "type": "integer", "minimum": 0 }
+                  },
+                  "required": ["line", "character"]
+                },
+                "end": {
+                  "type": "object",
+                  "properties": {
+                    "line": { "type": "integer", "minimum": 0 },
+                    "character": { "type": "integer", "minimum": 0 }
+                  },
+                  "required": ["line", "character"]
+                }
+              },
+              "required": ["start", "end"]
+            }
+          },
+          "required": ["uri"]
+        },
+        {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "uri": {
+                "description": "A path from the repository root, or a file:// URI.",
+                "type": "string",
+                "minLength": 1
+              },
+              "range": {
+                "description": "Zero-based lines and characters, end exclusive.",
+                "type": "object",
+                "properties": {
+                  "start": {
+                    "type": "object",
+                    "properties": {
+                      "line": { "type": "integer", "minimum": 0 },
+                      "character": { "type": "integer", "minimum": 0 }
+                    },
+                    "required": ["line", "character"]
+                  },
+                  "end": {
+                    "type": "object",
+                    "properties": {
+                      "line": { "type": "integer", "minimum": 0 },
+                      "character": { "type": "integer", "minimum": 0 }
+                    },
+                    "required": ["line", "character"]
+                  }
+                },
+                "required": ["start", "end"]
+              }
+            },
+            "required": ["uri"]
+          }
+        }
+      ]
+    },
+    "prose-block": {
+      "title": "prose block",
+      "description": "A few paragraphs of text. One item. A document can be a single long prose block. The page renders only this. A blank line starts a new paragraph. Inline code goes in backticks. Bold is **bold**. Links are [label](link). Wikilinks are [[wikilinks]]. A bullet list is a paragraph where every line starts with - . A line of text above the dashes makes the whole paragraph plain text. A table is a paragraph of pipe rows: a header row, a delimiter row such as | --- | :-: | --: | (colons set the column alignment) and then the body rows, with a blank line before it; a line of text above it makes the paragraph plain text, a delimiter row with a different number of cells does too, and \\| is a literal pipe in a cell. Cells take inline code, bold, links and wikilinks. Comments and replies on the page render the same subset. Headings, *italic*, numbered lists and nested lists show as typed. Code fences do not render: their backticks become empty code spans. Use a code block to show a listing. Use the block title for a heading. A single line break inside a paragraph becomes a space. The markdown export (render --out x.md) pastes the text as written, so there headings and fences work.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "prose" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "text": { "description": "The text.", "type": "string", "minLength": 1 },
+        "tone": {
+          "description": "How the block looks. note, tip, warn and danger make a callout: a coloured edge and a label (Note, Tip, Warning, Danger) so the meaning is not colour alone. quote makes a quotation. Without it the block is plain paragraphs. Inline code, bold and links work in all of them.",
+          "type": "string"
+        },
+        "cite": {
+          "description": "The source of a quote: a person, an issue or a spec. Only with tone: \"quote\". Shown under the quote after a dash. Inline code, bold and links work.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "type", "text"]
+    },
+    "heading-block": {
+      "title": "heading block",
+      "description": "A heading that starts a section of the document. One item. The blocks after it belong to the section until the next heading at the same or a higher level, so a level 2 heading after a level 1 heading starts a section inside it. The contents tree nests each section and folds it, and each row shows how many open questions and threads it holds. title is required here. The heading is an item like any other: the reader can select it and comment on it, and a question can be about it. The markdown export writes it as a heading one level above the blocks under it.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "heading"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "level": {
+          "description": "The depth: 1 (the default) for a top section, 2 and 3 for sections inside one.",
+          "type": "number"
+        }
+      },
+      "required": ["id", "type"]
+    },
+    "code-block": {
+      "title": "code block",
+      "description": "A short piece of code shown exactly as written: a signature, a doc comment or a usage example. One item. Line breaks, indentation, tabs and blank lines stay as given, and nothing in it is read as markdown or HTML. Long lines scroll sideways. The block has a Copy button, and the markdown export writes it as a fenced code block. Use annotated-text for code with numbered notes, and diff for a change. With a source that has a range, the lines are numbered from its start; with a GitHub repo, each number links to its line at repo.commit.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "code" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "code": {
+          "description": "The code, as written. Must not be blank.",
+          "type": "string",
+          "minLength": 1
+        },
+        "language": {
+          "description": "A short language name such as ts, py or sql. It colours the code and labels the fence in the markdown export. console marks $ , % , >  and PS …> prompt lines and colours output lines that name an error or a warning. log dims the leading time, makes the level word (ERROR, WARN, INFO, DEBUG, TRACE) bold, colours error and warn lines and dims debug and trace lines. A name with no colour rules shows plain. Up to 20 letters, digits or + # . -.",
+          "type": "string"
+        },
+        "caption": {
+          "description": "Prose under the listing: what it is for. Inline code and bold work.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "type", "code"]
+    },
+    "figure-block": {
+      "title": "figure block",
+      "description": "One image with a caption: a mockup, a screenshot, a chart. One item.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "figure"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "src": {
+          "description": "x/<file> in the x/ folder beside the document, or a path from the repository root. The file must exist.",
+          "type": "string",
+          "minLength": 1
+        },
+        "alt": {
+          "description": "What the image shows, for someone who cannot see it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "caption": { "description": "A line under the image.", "type": "string" },
+        "detail": {
+          "description": "Text folded under the block in the reading: what to look at and why.",
+          "type": "string"
+        },
+        "href": {
+          "description": "An http(s) page with the live version, for example the mockup the image came from.",
+          "type": "string"
+        },
+        "regions": {
+          "description": "Boxes the agent marks on the image, each one a node <figure id>.<region id> a reviewer comments on. Drawn faint, and labelled on hover, focus or selection.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Lower case letters, digits and dashes. The comment node is <owner id>.<this id>.",
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "description": "A short name, shown on the box and in the image's details.",
+                "type": "string",
+                "minLength": 1
+              },
+              "box": {
+                "description": "Where the box is, as fractions of the image width and height from 0 to 1, so it stays right when the image is scaled.",
+                "type": "object",
+                "properties": {
+                  "x": { "description": "Left edge, 0 to 1.", "type": "number" },
+                  "y": { "description": "Top edge, 0 to 1.", "type": "number" },
+                  "w": {
+                    "description": "Width, above 0. x + w must not pass 1.",
+                    "type": "number"
+                  },
+                  "h": {
+                    "description": "Height, above 0. y + h must not pass 1.",
+                    "type": "number"
+                  }
+                },
+                "required": ["x", "y", "w", "h"]
+              },
+              "detail": {
+                "description": "A line or two in the image's details: what to look at here.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title", "box"]
+          }
+        }
+      },
+      "required": ["id", "type", "src", "alt"]
+    },
+    "story-block": {
+      "title": "story block",
+      "description": "Live Storybook stories and screenshots side by side. One item. Needs at least one story or shot.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "story" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "stories": {
+          "description": "Live Storybook stories. A string is a story id.",
+          "type": "array",
+          "items": { "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/story" }] }
+        },
+        "shots": {
+          "description": "Screenshots or short videos. A string is a path.",
+          "type": "array",
+          "items": { "anyOf": [{ "type": "string", "minLength": 1 }, { "$ref": "#/$defs/shot" }] }
+        },
+        "caption": { "description": "A line under the frames.", "type": "string" },
+        "detail": {
+          "description": "Text folded under the block in the reading: what to look at.",
+          "type": "string"
+        }
+      },
+      "required": ["id", "type"]
+    },
+    "steps-block": {
+      "title": "steps block",
+      "description": "A slide show of images or short videos, one frame at a time. Needs at least 2 frames.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "steps" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "frames": {
+          "description": "The frames, in order. At least 2. Each frame is a node <block id>.<frame id> a reviewer comments on.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Lower case letters, digits and dashes; no dot. Unique in the block. The comment node is <block id>.<this id>.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "src": {
+                "description": "x/<file> in the x/ folder beside the document, or a path from the repository root: an image, or a .webm or .mp4 video. The file must exist.",
+                "type": "string",
+                "minLength": 1
+              },
+              "alt": {
+                "description": "What the frame shows, for someone who cannot see it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "caption": {
+                "description": "A line under the frame while it shows.",
+                "type": "string"
+              },
+              "detail": {
+                "description": "Text folded under the block in the reading: what to look at in this frame.",
+                "type": "string"
+              },
+              "regions": {
+                "description": "Boxes marked on an image frame, the same as a figure's regions. Each one is a node <block id>.<frame id>.<region id>. Not allowed on a video.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "Lower case letters, digits and dashes.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "title": {
+                      "description": "A short name, shown on the box and in the frame's details.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "box": {
+                      "description": "Where the box is, as fractions of the image width and height from 0 to 1.",
+                      "type": "object",
+                      "properties": {
+                        "x": { "description": "Left edge, 0 to 1.", "type": "number" },
+                        "y": { "description": "Top edge, 0 to 1.", "type": "number" },
+                        "w": {
+                          "description": "Width, above 0. x + w must not pass 1.",
+                          "type": "number"
+                        },
+                        "h": {
+                          "description": "Height, above 0. y + h must not pass 1.",
+                          "type": "number"
+                        }
+                      },
+                      "required": ["x", "y", "w", "h"]
+                    },
+                    "detail": {
+                      "description": "A line or two in the frame's details: what to look at here.",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "title", "box"]
+                }
+              }
+            },
+            "required": ["id", "src", "alt"]
+          }
+        },
+        "caption": { "description": "A line under the whole slide show.", "type": "string" },
+        "detail": { "description": "Text folded under the block in the reading.", "type": "string" }
+      },
+      "required": ["id", "type", "frames"]
+    },
+    "finding-block": {
+      "title": "finding block",
+      "description": "One audit finding: a reference, a one-line summary, a severity and a status, with the problem, the fix, the files it touches and the evidence. The finding is a node a reviewer comments on. A document with 2 or more findings gets a count by severity and status and filter chips, for each group with two or more values, above the first one.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "finding"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "ref": {
+          "description": "A short label such as UX-12. Unique among the document's findings.",
+          "type": "string",
+          "minLength": 1
+        },
+        "summary": { "description": "One line: what is wrong.", "type": "string", "minLength": 1 },
+        "severity": {
+          "description": "blocker, should or nice.",
+          "type": "string",
+          "minLength": 1,
+          "enum": ["blocker", "should", "nice"]
+        },
+        "status": {
+          "description": "open (the default), fixed or wontfix.",
+          "type": "string",
+          "enum": ["open", "fixed", "wontfix"]
+        },
+        "area": {
+          "description": "Where in the product: a screen, a flow, a component. A filter chip groups by it.",
+          "type": "string"
+        },
+        "problem": { "description": "What is wrong and who it hurts.", "type": "string" },
+        "fix": { "description": "What to change.", "type": "string" },
+        "refs": {
+          "description": "Repository paths the finding touches, each with an optional :line (src/a.ts:12). They open in the file viewer when the page is served.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "evidence": {
+          "description": "Images, videos and frame sequences that show the problem. Each is a node <block id>.<evidence id>.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Lower case letters, digits and dashes; no dot. Unique in the block. The comment node is <block id>.<this id>.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "src": {
+                "description": "x/<file> in the x/ folder beside the document, or a path from the repository root: an image, or a .webm or .mp4 video. The file must exist. Give src or frames.",
+                "type": "string"
+              },
+              "alt": {
+                "description": "What it shows, for someone who cannot see it. Required with src.",
+                "type": "string"
+              },
+              "caption": { "description": "A line under the evidence.", "type": "string" },
+              "regions": {
+                "description": "Boxes marked on an image, the same as a figure's regions. Each one is a node <block id>.<evidence id>.<region id>. Not allowed on a video.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "Lower case letters, digits and dashes.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "title": {
+                      "description": "A short name, shown on the box and in the evidence's details.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "box": {
+                      "description": "Where the box is, as fractions of the image width and height from 0 to 1.",
+                      "type": "object",
+                      "properties": {
+                        "x": { "description": "Left edge, 0 to 1.", "type": "number" },
+                        "y": { "description": "Top edge, 0 to 1.", "type": "number" },
+                        "w": {
+                          "description": "Width, above 0. x + w must not pass 1.",
+                          "type": "number"
+                        },
+                        "h": {
+                          "description": "Height, above 0. y + h must not pass 1.",
+                          "type": "number"
+                        }
+                      },
+                      "required": ["x", "y", "w", "h"]
+                    },
+                    "detail": {
+                      "description": "A line or two in the evidence's details: what to look at here.",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "title", "box"]
+                }
+              },
+              "frames": {
+                "description": "A frame sequence, as in a steps block: at least 2 frames, shown one at a time. Each frame is a node <block id>.<evidence id>.<frame id>. Give src or frames.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "Lower case letters, digits and dashes; no dot. Unique in the evidence.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source": {
+                      "description": "Where this lives in code.",
+                      "$ref": "#/$defs/source"
+                    },
+                    "src": {
+                      "description": "x/<file> or a path from the repository root: an image, or a .webm or .mp4 video. The file must exist.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "alt": {
+                      "description": "What the frame shows, for someone who cannot see it.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "caption": {
+                      "description": "A line under the frame while it shows.",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "description": "Text folded under the block in the reading: what to look at in this frame.",
+                      "type": "string"
+                    },
+                    "regions": {
+                      "description": "Boxes marked on an image frame. Each one is a node <block id>.<evidence id>.<frame id>.<region id>. Not allowed on a video.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "description": "Lower case letters, digits and dashes.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "title": {
+                            "description": "A short name, shown on the box and in the frame's details.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "box": {
+                            "description": "Where the box is, as fractions of the image width and height from 0 to 1.",
+                            "type": "object",
+                            "properties": {
+                              "x": { "description": "Left edge, 0 to 1.", "type": "number" },
+                              "y": { "description": "Top edge, 0 to 1.", "type": "number" },
+                              "w": {
+                                "description": "Width, above 0. x + w must not pass 1.",
+                                "type": "number"
+                              },
+                              "h": {
+                                "description": "Height, above 0. y + h must not pass 1.",
+                                "type": "number"
+                              }
+                            },
+                            "required": ["x", "y", "w", "h"]
+                          },
+                          "detail": {
+                            "description": "A line or two in the frame's details: what to look at here.",
+                            "type": "string"
+                          }
+                        },
+                        "required": ["id", "title", "box"]
+                      }
+                    }
+                  },
+                  "required": ["id", "src", "alt"]
+                }
+              }
+            },
+            "required": ["id"]
+          }
+        }
+      },
+      "required": ["id", "type", "ref", "summary", "severity"]
+    },
+    "question-block": {
+      "title": "question block",
+      "description": "One or more questions placed in the reading column at this point, next to what they decide. One item.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "question"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "questions": {
+          "description": "The questions. At least one.",
+          "type": "array",
+          "minItems": 0,
+          "items": { "$ref": "#/$defs/question" }
+        }
+      },
+      "required": ["id", "type", "questions"]
+    },
+    "annotated-text-block": {
+      "title": "annotated-text block",
+      "description": "Any text with numbered steps anchored into it: a SQL query, a function, a config file. One item per step.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "annotated-text"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "language": {
+          "description": "The language of text. Keywords are coloured for sql, ts, js, py, rust and go.",
+          "type": "string"
+        },
+        "text": {
+          "description": "The text the steps point into.",
+          "type": "string",
+          "minLength": 1
+        },
+        "steps": {
+          "description": "The steps, in reading order. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The step name.", "type": "string", "minLength": 1 },
+              "anchor": {
+                "description": "Where the step sits in text. Prefer TextQuoteSelector: quoting is easier than counting.",
+                "type": "object",
+                "properties": { "type": { "enum": ["TextQuoteSelector", "TextPositionSelector"] } },
+                "required": ["type"],
+                "allOf": [
+                  {
+                    "if": {
+                      "properties": { "type": { "const": "TextQuoteSelector" } },
+                      "required": ["type"]
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "description": "Which kind of anchor.",
+                          "const": "TextQuoteSelector"
+                        },
+                        "exact": {
+                          "description": "With TextQuoteSelector: the exact words from text. They must appear in it as written.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "prefix": {
+                          "description": "With TextQuoteSelector: the text just before the quote, when the quote appears more than once.",
+                          "type": "string"
+                        },
+                        "suffix": {
+                          "description": "With TextQuoteSelector: the text just after the quote, when the quote appears more than once.",
+                          "type": "string"
+                        }
+                      },
+                      "required": ["type", "exact"]
+                    }
+                  },
+                  {
+                    "if": {
+                      "properties": { "type": { "const": "TextPositionSelector" } },
+                      "required": ["type"]
+                    },
+                    "then": {
+                      "type": "object",
+                      "properties": {
+                        "type": {
+                          "description": "Which kind of anchor.",
+                          "const": "TextPositionSelector"
+                        },
+                        "start": {
+                          "description": "With TextPositionSelector: the first character, counted in UTF-16 units from 0. An emoji counts as two.",
+                          "type": "number"
+                        },
+                        "end": {
+                          "description": "With TextPositionSelector: the character after the last one.",
+                          "type": "number"
+                        }
+                      },
+                      "required": ["type", "start", "end"]
+                    }
+                  }
+                ]
+              },
+              "summary": {
+                "description": "One line for the step list.",
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "description": "Paragraphs folded under the item in the reading.",
+                "type": "string",
+                "minLength": 1
+              },
+              "touches": {
+                "description": "What the step reads or writes. A string, or a table and column.",
+                "type": "array",
+                "items": {
+                  "anyOf": [
+                    { "type": "string", "minLength": 1 },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "table": { "description": "The table.", "type": "string", "minLength": 1 },
+                        "column": { "description": "The column.", "type": "string", "minLength": 1 }
+                      },
+                      "required": ["table", "column"]
+                    }
+                  ]
+                }
+              },
+              "cost": {
+                "description": "What the step costs.",
+                "type": "object",
+                "properties": {
+                  "rows": { "description": "About how many rows it reads.", "type": "number" },
+                  "detail": { "description": "A line on the cost.", "type": "string" }
+                },
+                "required": []
+              },
+              "warnings": {
+                "description": "Things to watch for, one per line.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "verbatim": {
+                "description": "True when the anchored text is a copy of the lines source names. Needs source as one repo path with a range. check compares the copy with the file at repo.commit, ignoring indent and trailing space.",
+                "type": "boolean"
+              }
+            },
+            "required": ["id", "title", "anchor", "summary", "detail"]
+          }
+        }
+      },
+      "required": ["id", "type", "text", "steps"]
+    },
+    "schema-block": {
+      "title": "schema block",
+      "description": "Database tables with their columns, keys and indexes, grouped by domain. One item per table, and one per column for comments. There is no field for a check constraint. Write it in the table notes (one line each, shown as a highlighted note under the table), or as a column flags entry such as check: qty > 0 (shown as a chip on the column).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "schema"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "dialect": { "description": "The database, for example postgres.", "type": "string" },
+        "tables": {
+          "description": "The tables. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "name": {
+                "description": "The table name. Columns, keys, indexes and relations name tables by it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "schema": {
+                "description": "The database schema it is in, for example public.",
+                "type": "string"
+              },
+              "purpose": {
+                "description": "What the table is for, in a line.",
+                "type": "string",
+                "minLength": 1
+              },
+              "columns": {
+                "description": "The columns.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "Optional. Defaults to <table id>.<name>.",
+                      "type": "string"
+                    },
+                    "source": {
+                      "description": "Where this lives in code.",
+                      "$ref": "#/$defs/source"
+                    },
+                    "name": { "description": "The column name.", "type": "string", "minLength": 1 },
+                    "type": {
+                      "description": "The column type, as the database writes it.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "nullable": { "description": "Whether it can be null.", "type": "boolean" },
+                    "default": {
+                      "description": "The default value, shown as written.",
+                      "type": ["string", "number", "boolean"]
+                    },
+                    "pk": {
+                      "description": "Whether it is part of the primary key.",
+                      "type": "boolean"
+                    },
+                    "references": {
+                      "description": "The column it points to.",
+                      "type": "object",
+                      "properties": {
+                        "table": {
+                          "description": "That table, by name.",
+                          "type": "string",
+                          "minLength": 1
+                        },
+                        "column": {
+                          "description": "That column, by name.",
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": ["table", "column"]
+                    },
+                    "flags": {
+                      "description": "Labels shown as chips, for example unique, indexed, generated or check: qty > 0. unique also marks the column unique. check accepts any text.",
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1 }
+                    },
+                    "purpose": { "description": "What the column is for.", "type": "string" }
+                  },
+                  "required": ["name", "type"]
+                }
+              },
+              "primaryKey": {
+                "description": "Column names in the primary key, when it has more than one.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "indexes": {
+                "description": "The indexes.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "description": "Optional.", "type": "string" },
+                    "source": {
+                      "description": "Where this lives in code.",
+                      "$ref": "#/$defs/source"
+                    },
+                    "name": { "description": "The index name.", "type": "string", "minLength": 1 },
+                    "columns": {
+                      "description": "Column names, in order. Each must be a column of this table.",
+                      "type": "array",
+                      "items": { "type": "string", "minLength": 1 }
+                    },
+                    "unique": { "description": "Whether it is unique.", "type": "boolean" },
+                    "where": {
+                      "description": "The condition of a partial index.",
+                      "type": "string"
+                    },
+                    "purpose": { "description": "What the index is for.", "type": "string" }
+                  },
+                  "required": ["name", "columns"]
+                }
+              },
+              "rows": { "description": "About how many rows the table holds.", "type": "number" },
+              "notes": {
+                "description": "Notes, one per line, each shown as a highlighted line under the table. This is the place for a check constraint or any rule the other fields have no slot for.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "name", "purpose", "columns"]
+          }
+        },
+        "relations": {
+          "description": "Links between tables. Leave it out to draw them from the columns’ references.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "from": {
+                "description": "The column the link starts at.",
+                "type": "object",
+                "properties": {
+                  "table": {
+                    "description": "The table, by name.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "column": {
+                    "description": "The column, by name.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": ["table", "column"]
+              },
+              "to": {
+                "description": "The column the link points to.",
+                "type": "object",
+                "properties": {
+                  "table": {
+                    "description": "The table, by name.",
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "column": {
+                    "description": "The column, by name.",
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "required": ["table", "column"]
+              },
+              "cardinality": {
+                "description": "1-1, 1-n or n-n.",
+                "type": "string",
+                "minLength": 1,
+                "enum": ["1-1", "1-n", "n-n"]
+              },
+              "detail": { "description": "A line on the link.", "type": "string" }
+            },
+            "required": ["id", "from", "to", "cardinality"]
+          }
+        },
+        "groups": {
+          "description": "Groups of tables, by domain.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The group heading.", "type": "string", "minLength": 1 },
+              "tables": {
+                "description": "Table names in the group.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "title", "tables"]
+          }
+        }
+      },
+      "required": ["id", "type", "tables"]
+    },
+    "operations-block": {
+      "title": "operations block",
+      "description": "Ordered operations, such as the steps of a migration or a deploy, with risk, locks and rollback. One item per operation. reversible is required on every operation. When it is false, check fails unless the operation has a rollback that says what undoing it would take.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "operations"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "language": { "description": "The language of code, for example sql.", "type": "string" },
+        "operations": {
+          "description": "The operations, in order. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "kind": {
+                "description": "A short category, for example add-column, backfill or deploy.",
+                "type": "string",
+                "minLength": 1
+              },
+              "target": {
+                "description": "What it acts on, for example a table and column.",
+                "type": "string"
+              },
+              "title": { "description": "The operation name.", "type": "string", "minLength": 1 },
+              "code": { "description": "The statement or command.", "type": "string" },
+              "before": { "description": "The state before it runs.", "type": "string" },
+              "after": { "description": "The state after it runs.", "type": "string" },
+              "detail": {
+                "description": "Paragraphs folded under the item in the reading.",
+                "type": "string",
+                "minLength": 1
+              },
+              "risk": {
+                "description": "low, medium or high.",
+                "type": "string",
+                "minLength": 1,
+                "enum": ["low", "medium", "high"]
+              },
+              "locks": { "description": "What it locks, and for how long.", "type": "string" },
+              "reversible": {
+                "description": "Required. Whether it can be undone. false needs rollback.",
+                "type": "boolean"
+              },
+              "rollback": {
+                "description": "How to undo it. Required when reversible is false.",
+                "type": "string"
+              },
+              "warnings": {
+                "description": "Things to watch for, one per line.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "kind", "title", "detail", "risk", "reversible"]
+          }
+        },
+        "phases": {
+          "description": "Groups of operations. When given, every operation must be in a phase.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The phase name.", "type": "string", "minLength": 1 },
+              "detail": { "description": "A line on the phase.", "type": "string" },
+              "ops": {
+                "description": "Operation ids in the phase.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "title", "ops"]
+          }
+        }
+      },
+      "required": ["id", "type", "operations"]
+    },
+    "matrix-block": {
+      "title": "matrix block",
+      "description": "A grid of rows by columns. Each cell is valid, warn, error or skip. skip means not applicable or not used: it shows as a dash. valid means it works or is used as wanted. warn and error are problems and need a reason. One item per row. A question about a column shows under the first row, with that row's cell for the column.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "matrix"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "rowsTitle": { "description": "What the rows are, for example Tool.", "type": "string" },
+        "columnsTitle": {
+          "description": "What the columns are, for example Model family.",
+          "type": "string"
+        },
+        "rows": {
+          "description": "The rows. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The row name.", "type": "string", "minLength": 1 },
+              "detail": { "description": "A line on the row.", "type": "string" }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "columns": {
+          "description": "The columns. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The column name.", "type": "string", "minLength": 1 },
+              "detail": { "description": "A line on the column.", "type": "string" }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "cells": {
+          "description": "The cells that are not default. Leave it out when every cell is default. List a cell as skip only when default is something else.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "row": { "description": "The row id.", "type": "string", "minLength": 1 },
+              "column": { "description": "The column id.", "type": "string", "minLength": 1 },
+              "state": {
+                "description": "valid, warn, error or skip.",
+                "type": "string",
+                "minLength": 1,
+                "enum": ["valid", "warn", "error", "skip"]
+              },
+              "reason": {
+                "description": "Why the cell has that state. Required for warn and error.",
+                "type": "string"
+              },
+              "hint": { "description": "What to do instead, for warn or error.", "type": "string" },
+              "href": {
+                "description": "A link the reader can click, such as a PR. The cell shows a small link icon in its corner (the glyph still selects the row), and its row details list the link. http:, https:, mailto:, a #anchor or a repo path; another scheme fails check.",
+                "type": "string"
+              }
+            },
+            "required": ["row", "column", "state"]
+          }
+        },
+        "default": {
+          "description": "The state of every cell not listed: valid, warn, error or skip. Default skip, so a cell you do not list is \"not applicable\".",
+          "type": "string",
+          "enum": ["valid", "warn", "error", "skip"]
+        }
+      },
+      "required": ["id", "type", "rows", "columns"]
+    },
+    "trace-block": {
+      "title": "trace block",
+      "description": "One request walked through candidates in order, each with an outcome and a reason. One item per step.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "trace" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "input": { "description": "The request, in a line.", "type": "string" },
+        "steps": {
+          "description": "The candidates, in the order they were tried. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The candidate.", "type": "string", "minLength": 1 },
+              "outcome": {
+                "description": "What happened, for example chosen, skip or error. At most one step may have a good outcome.",
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": { "description": "Why, in a line.", "type": "string", "minLength": 1 },
+              "detail": {
+                "description": "Paragraphs folded under the item in the reading.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title", "outcome", "reason"]
+          }
+        },
+        "outcomes": {
+          "description": "Colours for outcome words: each word maps to ok, warn, bad or skip. Words not listed: chosen and ok are good, error and fail bad, cooling and warn warn, the rest skip.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "enum": ["ok", "warn", "bad", "skip"] }
+        }
+      },
+      "required": ["id", "type", "steps"]
+    },
+    "precedence-block": {
+      "title": "precedence block",
+      "description": "An ordered list where the first match wins, with examples that show which rung each one stops at. One item per rung and per example.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "precedence"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "rungs": {
+          "description": "The rungs, first match first. At least two.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The rule.", "type": "string", "minLength": 1 },
+              "detail": { "description": "A line on the rule.", "type": "string" }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "examples": {
+          "description": "Examples that each stop at one rung.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The example.", "type": "string", "minLength": 1 },
+              "matches": {
+                "description": "The id of the rung it stops at.",
+                "type": "string",
+                "minLength": 1
+              },
+              "reason": { "description": "A line on why.", "type": "string" }
+            },
+            "required": ["id", "title", "matches"]
+          }
+        }
+      },
+      "required": ["id", "type", "rungs"]
+    },
+    "plan-block": {
+      "title": "plan block",
+      "description": "Phases, workstreams and tasks, each with its gate, milestone and status. One item per phase, workstream and task.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "plan" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "phases": {
+          "description": "The phases, in order. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The phase name.", "type": "string", "minLength": 1 },
+              "detail": { "description": "A line on the phase.", "type": "string" },
+              "gate": { "description": "What must be true before it starts.", "type": "string" },
+              "milestone": { "description": "The milestone it delivers.", "type": "string" },
+              "status": {
+                "description": "todo, doing, done or blocked.",
+                "type": "string",
+                "enum": ["todo", "doing", "done", "blocked"]
+              },
+              "workstreams": {
+                "description": "The workstreams in the phase. At least one.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "Unique id across the document. Keep it when you revise.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source": {
+                      "description": "Where this lives in code.",
+                      "$ref": "#/$defs/source"
+                    },
+                    "title": {
+                      "description": "The workstream name.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "detail": { "description": "A line on the workstream.", "type": "string" },
+                    "tasks": {
+                      "description": "The tasks. At least one.",
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "description": "Unique id across the document. Keep it when you revise.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "source": {
+                            "description": "Where this lives in code.",
+                            "$ref": "#/$defs/source"
+                          },
+                          "title": {
+                            "description": "The task name.",
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          "status": {
+                            "description": "todo, doing, done or blocked.",
+                            "type": "string",
+                            "enum": ["todo", "doing", "done", "blocked"]
+                          },
+                          "milestone": {
+                            "description": "The milestone it delivers.",
+                            "type": "string"
+                          },
+                          "gate": {
+                            "description": "What must be true before it starts.",
+                            "type": "string"
+                          },
+                          "detail": { "description": "A line on the task.", "type": "string" }
+                        },
+                        "required": ["id", "title"]
+                      }
+                    }
+                  },
+                  "required": ["id", "title", "tasks"]
+                }
+              }
+            },
+            "required": ["id", "title", "workstreams"]
+          }
+        }
+      },
+      "required": ["id", "type", "phases"]
+    },
+    "checklist-block": {
+      "title": "checklist block",
+      "description": "Items with a state: acceptance criteria, a checklist, a shared todo list, a board, or progress per milestone. Give items for a flat list, or groups for a bar per group and a total. One item per group and per item. The agent sets each state with parley set <doc> <item> state=<state>. On a served page a reader also sets an item's state from its chip: the state is saved in the answers file with who set it, every reader sees it, and parley answers lists it until the document holds it. The reviewer comments on an item or a group (in progress layout, on a group only). A group bar shows the weighted share of its items that are done, in whole percent; skip items are left out, and 100% shows only when every counted item is done. The bar also shows doing and blocked shares, and the state word is always printed, so no state is colour alone.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "checklist"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "items": {
+          "description": "A flat list of items. Use this or groups, not both.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "What must hold or be done.",
+                "type": "string",
+                "minLength": 1
+              },
+              "state": {
+                "description": "todo, doing, done, blocked or skip. Default todo.",
+                "type": "string",
+                "enum": ["todo", "doing", "done", "blocked", "skip"]
+              },
+              "weight": {
+                "description": "How much it counts in the share. Above 0. Default 1.",
+                "type": "number"
+              },
+              "owner": { "description": "Who has it.", "type": "string" },
+              "evidence": {
+                "description": "What shows it holds: a test, a file, a command.",
+                "type": "string"
+              },
+              "href": {
+                "description": "A link for the evidence: an http or https link, a repo path or a #anchor.",
+                "type": "string"
+              },
+              "detail": {
+                "description": "Paragraphs folded under the item, opened when it is selected.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "groups": {
+          "description": "Groups of items, for example one per milestone or release. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The group name.", "type": "string", "minLength": 1 },
+              "items": {
+                "description": "The items in the group, with the same fields as items. At least one.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "description": "Unique id across the document. Keep it when you revise.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "source": {
+                      "description": "Where this lives in code.",
+                      "$ref": "#/$defs/source"
+                    },
+                    "title": {
+                      "description": "What must hold or be done.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "state": {
+                      "description": "todo, doing, done, blocked or skip. Default todo.",
+                      "type": "string"
+                    },
+                    "weight": {
+                      "description": "How much it counts in the share. Above 0. Default 1.",
+                      "type": "number"
+                    },
+                    "owner": { "description": "Who has it.", "type": "string" },
+                    "evidence": {
+                      "description": "What shows it holds: a test, a file, a command.",
+                      "type": "string"
+                    },
+                    "href": {
+                      "description": "A link for the evidence: an http or https link, a repo path or a #anchor.",
+                      "type": "string"
+                    },
+                    "detail": {
+                      "description": "Paragraphs folded under the item, opened when it is selected.",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["id", "title"]
+                }
+              },
+              "target": { "description": "A target date, YYYY-MM-DD.", "type": "string" }
+            },
+            "required": ["id", "title", "items"]
+          }
+        },
+        "layout": {
+          "description": "list, progress or board. Default list. progress shows only a bar per group, with no item rows, so only groups can be commented on in the page (the items still have ids for get, set and add); it needs groups. board shows a column per state (todo, doing, blocked, done) with a card per item: its title, owner and evidence, and its group as a chip; skip items fold below the columns. With groups a board also shows the bar of each group and the total.",
+          "type": "string",
+          "enum": ["list", "progress", "board"]
+        }
+      },
+      "required": ["id", "type"]
+    },
+    "code-flow-block": {
+      "title": "code-flow block",
+      "description": "One path through code across functions and files, drawn as a sequence diagram. One item per step. Use annotated-text for one file.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "code-flow"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "language": { "description": "The language of the steps’ code.", "type": "string" },
+        "entry": {
+          "description": "What starts the flow, for example POST /orders/:id/ship.",
+          "type": "string"
+        },
+        "steps": {
+          "description": "The steps, in the order they run. At least two.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The step name.", "type": "string", "minLength": 1 },
+              "symbol": {
+                "description": "The function or handler the step runs in. A step needs symbol or source.",
+                "type": "string"
+              },
+              "kind": {
+                "description": "call, branch, loop, await, return, emit or error.",
+                "type": "string",
+                "enum": ["call", "branch", "loop", "await", "return", "emit", "error"]
+              },
+              "depth": {
+                "description": "Call depth: 0 at the entry, 1 inside what it called, and so on.",
+                "type": "number"
+              },
+              "code": {
+                "description": "The lines that matter at this step. Needs source to say where they live.",
+                "type": "string"
+              },
+              "summary": {
+                "description": "One line for the step list.",
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "description": "Paragraphs folded under the item in the reading.",
+                "type": "string"
+              },
+              "next": {
+                "description": "Where control goes next, when not simply the next step.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "to": {
+                      "description": "The id of the step it goes to.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "when": {
+                      "description": "The condition, for example order is null.",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["to"]
+                }
+              },
+              "warnings": {
+                "description": "Things to watch for, one per line.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "title", "summary"]
+          }
+        }
+      },
+      "required": ["id", "type", "steps"]
+    },
+    "workflow-block": {
+      "title": "workflow block",
+      "description": "A process drawn as a flowchart: steps in order, each in a lane that says who does it, with decisions and hand-offs. One item per step and per lane.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "workflow"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "trigger": {
+          "description": "What starts it, for example a PR is opened.",
+          "type": "string"
+        },
+        "lanes": {
+          "description": "Who or what does the steps: a role, a team, a system. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The lane name.", "type": "string", "minLength": 1 },
+              "detail": { "description": "A line on the lane.", "type": "string" }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "steps": {
+          "description": "The steps, in order. At least two.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The step name.", "type": "string", "minLength": 1 },
+              "lane": {
+                "description": "The id of the lane that does it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "description": "start, action, decision, wait, handoff or end. A decision names at least two steps in next.",
+                "type": "string",
+                "enum": ["start", "action", "decision", "wait", "handoff", "end"]
+              },
+              "summary": {
+                "description": "One line for the step list.",
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "description": "Paragraphs folded under the item in the reading.",
+                "type": "string"
+              },
+              "next": {
+                "description": "Where it goes next, when not simply the next step.",
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "to": {
+                      "description": "The id of the step it goes to.",
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "when": {
+                      "description": "The condition, for example approved.",
+                      "type": "string"
+                    }
+                  },
+                  "required": ["to"]
+                }
+              },
+              "duration": {
+                "description": "How long it takes, for example ≤ 1 day.",
+                "type": "string"
+              },
+              "artifacts": {
+                "description": "What the step produces, for example a PR or an approval.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              },
+              "warnings": {
+                "description": "Things to watch for, one per line.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "title", "lane", "summary"]
+          }
+        }
+      },
+      "required": ["id", "type", "lanes", "steps"]
+    },
+    "diff-block": {
+      "title": "diff block",
+      "description": "A unified diff with review findings anchored to its lines. One item per finding. A finding is a part of the diff, so a question about one names the finding id in about.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "diff" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "diff": {
+          "description": "The diff text, as git diff or gh pr diff prints it. Every hunk needs its @@ -a,b +c,d @@ header: a and c are the first line numbers on the old and new side, b and d count the lines that follow (context and - lines for b, context and + lines for d). Lines before a header do not show and a finding cannot anchor to them. If you have no real numbers, write @@ -1,N +1,M @@ and count line from 1.",
+          "type": "string",
+          "minLength": 1
+        },
+        "base": {
+          "description": "The commit or ref the diff starts from, for example main. With a document repo and no pr, old-side line numbers link to the file at it. Write a commit sha: a branch moves, so its links drift or break. Anything else fails check.",
+          "type": "string"
+        },
+        "head": {
+          "description": "The commit or ref the diff ends at. With a document repo and no pr, new-side line numbers link to the file at it (else at repo.commit). Write a commit sha: a branch moves, so its links drift or break. Anything else fails check.",
+          "type": "string"
+        },
+        "pr": {
+          "description": "The pull request number the diff is from. With a GitHub repo, each line number links to that line in the pull request's file diff, and the markdown export links the pull request.",
+          "type": "integer",
+          "minimum": 1
+        },
+        "findings": {
+          "description": "The findings. The key is required, but the list may be empty: the diff then shows with no findings.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "The finding, in a few words.",
+                "type": "string",
+                "minLength": 1
+              },
+              "file": {
+                "description": "The file path as the diff shows it: the new path, or the old path for a deleted file.",
+                "type": "string",
+                "minLength": 1
+              },
+              "line": {
+                "description": "The first line, counted from 1 on side. It must sit in a hunk of that file.",
+                "type": "number"
+              },
+              "endLine": {
+                "description": "The last line, for a range in the same hunk.",
+                "type": "number"
+              },
+              "side": {
+                "description": "new or old. Default new. Lines of a deleted file are old.",
+                "type": "string",
+                "enum": ["new", "old"]
+              },
+              "severity": {
+                "description": "Your scale, for example blocker, major, minor or nit.",
+                "type": "string"
+              },
+              "category": {
+                "description": "What it is about, for example naming or tests.",
+                "type": "string"
+              },
+              "summary": {
+                "description": "One line for the finding list.",
+                "type": "string",
+                "minLength": 1
+              },
+              "detail": {
+                "description": "Paragraphs folded under the item in the reading.",
+                "type": "string"
+              },
+              "suggestion": {
+                "description": "Replacement text for the anchored lines.",
+                "type": "string"
+              },
+              "warnings": {
+                "description": "Things to watch for, one per line.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "title", "file", "line", "summary"]
+          }
+        },
+        "severities": {
+          "description": "Colours for severity words: each word maps to ok, warn, bad or skip. Words not listed: violation, blocker, critical, high and error are bad; tension, major, medium and warning warn; praise and good are ok; the rest skip.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "enum": ["ok", "warn", "bad", "skip"] }
+        }
+      },
+      "required": ["id", "type", "diff", "findings"]
+    },
+    "metrics-block": {
+      "title": "metrics block",
+      "description": "Named measures with a value per column and the change between two columns: latency, bundle size, query cost, test counts. One item per measure. Up to 6 measures over two columns draw as tiles, the rest as a table. A tile shows only the two compare columns, so a block with three columns in layout: tiles hides the middle one; use table to show every column. For a % measure the difference shows in percentage points (+5 pp (+50%)). A value or change below 1e-6 or at or above 1e21 in size shows in exponent form (2e-25, 1.2e21); between those bounds it shows plain digits.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "metrics"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "columns": {
+          "description": "The columns of values, for example main and the PR. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique within the block. values and compare name the column by it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "title": { "description": "The column name.", "type": "string", "minLength": 1 }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "compare": {
+          "description": "Two column ids: the change runs from the first to the second. Default the first and the last column.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "measures": {
+          "description": "The measures. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "The measure name, for example p95 latency.",
+                "type": "string",
+                "minLength": 1
+              },
+              "unit": { "description": "The unit, for example ms, KB or %.", "type": "string" },
+              "better": {
+                "description": "Which way is better: lower, higher or none. Default none.",
+                "type": "string",
+                "enum": ["lower", "higher", "none"]
+              },
+              "values": {
+                "description": "Column id to number. Each key must be a column id. A column with no value shows a dash.",
+                "type": "object",
+                "additionalProperties": { "type": "number" }
+              },
+              "threshold": {
+                "description": "How far the change may go the wrong way, in percent of the first compared value. Needs better lower or higher. The percent is always relative, also for a % measure: bad: 10 on 20% → 23% means 10% of 20, not 10 points. With a negative first value the percent is of its size (−200 → −300 is −50%). When the first value is 0 there is no percent, so any wrong-way change passes the threshold: warn alone warns, and bad makes it bad. With no threshold, any wrong-way change warns; set one for a change to show as bad.",
+                "type": "object",
+                "properties": {
+                  "warn": {
+                    "description": "Past this percent the change shows as a warning.",
+                    "type": "number"
+                  },
+                  "bad": {
+                    "description": "Past this percent the change shows as bad, and the measure needs detail to say why.",
+                    "type": "number"
+                  }
+                },
+                "required": []
+              },
+              "trend": {
+                "description": "Earlier values, oldest first, drawn as a sparkline. At least 2 numbers.",
+                "type": "array",
+                "items": { "type": "number" }
+              },
+              "detail": {
+                "description": "Paragraphs folded under the measure in the reading: why it moved, how it was measured.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title", "values"]
+          }
+        },
+        "layout": {
+          "description": "auto, tiles or table. Default auto: tiles for up to 6 measures over two columns, else a table.",
+          "type": "string",
+          "enum": ["auto", "tiles", "table"]
+        }
+      },
+      "required": ["id", "type", "columns", "measures"]
+    },
+    "table-block": {
+      "title": "table block",
+      "description": "Facts in rows and typed columns: test results, CI jobs, coverage, API endpoints, dependency changes, a risk register, related links, or one record's fields (layout: \"fields\"). One item per row and per group, and one per cell, <row id>.<column id>, so a comment attaches to a row or a cell and get and set reach either. Rows show in the order written, or by sort; the reader cannot re-sort. Numbers align right; a state shows its word with a mark, and a delta its sign, arrow and whether it went the better way, so nothing is colour alone.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "table" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "columns": {
+          "description": "The columns, in order. At least one. The first is the row name unless a row has a title.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Keys the cells. Unique in the block, with no dot.",
+                "type": "string",
+                "minLength": 1
+              },
+              "title": { "description": "The column heading.", "type": "string", "minLength": 1 },
+              "kind": {
+                "description": "How cells show: text, number, percent, duration, bytes, delta, version, date, link, code or state. Default text. number, percent (0 to 100, with a bar), duration, bytes and delta take numbers. state takes a word with a tone. link takes a URL or repo path. date is YYYY-MM-DD or YYYY-MM-DDTHH:MM.",
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "percent",
+                  "duration",
+                  "bytes",
+                  "delta",
+                  "version",
+                  "date",
+                  "link",
+                  "code",
+                  "state"
+                ]
+              },
+              "unit": {
+                "description": "The unit of a number or delta (ms, KB, %; a % delta shows as pp). A duration is in s, ms, min or h (default s) and a bytes column in B, kB, MB or GB (default B); both show in a readable unit.",
+                "type": "string"
+              },
+              "better": {
+                "description": "For a delta column, which way is better: higher, lower or none. Default none. The wrong way warns.",
+                "type": "string",
+                "enum": ["higher", "lower", "none"]
+              }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "rows": {
+          "description": "The rows, in the order shown unless sort is set. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "The row name, when the first column is not it.",
+                "type": "string"
+              },
+              "cells": {
+                "description": "Column id to value: a string or a number, or {\"value\", \"href\", \"note\"} for a cell that links somewhere or carries a note. An empty cell is left out.",
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    { "type": ["string", "number", "boolean"] },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "value": { "type": ["string", "number", "boolean"] },
+                        "href": { "type": "string" },
+                        "note": { "type": "string" }
+                      },
+                      "required": ["value"]
+                    }
+                  ]
+                }
+              },
+              "detail": {
+                "description": "Paragraphs folded under the row, opened when the row is selected: a failure message, a reason.",
+                "type": "string"
+              },
+              "href": {
+                "description": "A link for the whole row, shown beside its name: a web link, a repo path or a #anchor.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "cells"]
+          }
+        },
+        "states": {
+          "description": "Word to tone for state columns: each word maps to ok, warn, bad or skip. Words not listed: ok ok, pass ok, valid ok, warn warn, bad bad, fail bad, error bad, skip skip.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "sort": {
+          "description": "Show the rows in this order. Numbers sort as numbers, state words bad first, empty cells last.",
+          "type": "object",
+          "properties": {
+            "column": {
+              "description": "The column id to sort by.",
+              "type": "string",
+              "minLength": 1
+            },
+            "order": {
+              "description": "asc or desc. Default asc.",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          "required": ["column"]
+        },
+        "tally": {
+          "description": "A state column whose word counts show above the table, for example 3 pass, 1 fail.",
+          "type": "string"
+        },
+        "groups": {
+          "description": "Groups of rows, each under a heading. With groups, every row is in exactly one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The group heading.", "type": "string", "minLength": 1 },
+              "rows": {
+                "description": "Row ids, in the order shown.",
+                "type": "array",
+                "items": { "type": "string", "minLength": 1 }
+              }
+            },
+            "required": ["id", "title", "rows"]
+          }
+        },
+        "layout": {
+          "description": "table or fields. Default table. fields shows each row as label and value pairs: one record's fields.",
+          "type": "string",
+          "enum": ["table", "fields"]
+        }
+      },
+      "required": ["id", "type", "columns", "rows"]
+    },
+    "chart-block": {
+      "title": "chart block",
+      "description": "A chart over the rows of a table: bars (grouped, stacked or horizontal), a line, an area or points. It draws from its own columns and rows, or from a table block named by data, so a table and its chart are never written twice. x is the category column and y lists the series columns, which share one axis and so one kind and unit. Each plotted value is an item <chart id>.<row id>.<column id>, so a comment attaches to one bar or point. The SVG carries a text summary, series are told apart by mark shape (line, point) or fill pattern (bar, area) and the legend as well as colour, and the values sit in a Data table under the chart (open it with its summary; its cells then take Tab).",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "chart" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "columns": {
+          "description": "The columns, when the chart holds its own data. Same as a table.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Keys the cells. Unique in the block, with no dot.",
+                "type": "string",
+                "minLength": 1
+              },
+              "title": {
+                "description": "The column heading; a series uses it in the legend.",
+                "type": "string",
+                "minLength": 1
+              },
+              "kind": {
+                "description": "How values show: text, number, percent, duration, bytes, delta, version, date, link, code or state. Series columns take a numeric kind.",
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "percent",
+                  "duration",
+                  "bytes",
+                  "delta",
+                  "version",
+                  "date",
+                  "link",
+                  "code",
+                  "state"
+                ]
+              },
+              "unit": {
+                "description": "The unit of a number, shown on the axis and in labels.",
+                "type": "string"
+              },
+              "better": {
+                "description": "For a delta column: higher, lower or none.",
+                "type": "string",
+                "enum": ["higher", "lower", "none"]
+              }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "rows": {
+          "description": "The rows, in the order drawn unless sort is set. Same as a table.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "Not shown by the chart, which names a row by its x cell; kept with the data.",
+                "type": "string"
+              },
+              "cells": {
+                "description": "Column id to value. An empty cell breaks a line and draws no mark.",
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    { "type": ["string", "number", "boolean"] },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "value": { "type": ["string", "number", "boolean"] },
+                        "href": { "type": "string" },
+                        "note": { "type": "string" }
+                      },
+                      "required": ["value"]
+                    }
+                  ]
+                }
+              },
+              "detail": {
+                "description": "Not shown by the chart; kept with the data.",
+                "type": "string"
+              },
+              "href": { "description": "A link for the row.", "type": "string" }
+            },
+            "required": ["id", "cells"]
+          }
+        },
+        "states": {
+          "description": "Not used by series; for state columns kept in the data.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "sort": {
+          "description": "Draw the rows in this order.",
+          "type": "object",
+          "properties": {
+            "column": {
+              "description": "The column id to sort by.",
+              "type": "string",
+              "minLength": 1
+            },
+            "order": {
+              "description": "asc or desc. Default asc.",
+              "type": "string",
+              "enum": ["asc", "desc"]
+            }
+          },
+          "required": ["column"]
+        },
+        "mark": {
+          "description": "bar, line, area or point.",
+          "type": "string",
+          "minLength": 1,
+          "enum": ["bar", "line", "area", "point"]
+        },
+        "x": {
+          "description": "The column that names each row on the category axis.",
+          "type": "string",
+          "minLength": 1
+        },
+        "y": {
+          "description": "The series: number, percent, duration, bytes or delta columns, one to six, all with the same kind and unit. Colours --s1 to --s6 follow this order.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "data": {
+          "description": "The id of a table block to draw from. Then the chart has no columns or rows of its own.",
+          "type": "string"
+        },
+        "stack": {
+          "description": "Stack the series, for bars and areas. Values must be 0 or more.",
+          "type": "boolean"
+        },
+        "horizontal": {
+          "description": "Draw bars from the left, for long category names. Bars only.",
+          "type": "boolean"
+        },
+        "bands": {
+          "description": "Shaded ranges on the value axis, each {id, title, from, to}: an acceptable range.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "The band label, drawn inside it.",
+                "type": "string",
+                "minLength": 1
+              },
+              "from": {
+                "description": "The low end of the band, in the axis unit.",
+                "type": "number"
+              },
+              "to": { "description": "The high end of the band, above from.", "type": "number" }
+            },
+            "required": ["id", "title", "from", "to"]
+          }
+        },
+        "lines": {
+          "description": "Threshold lines on the value axis, each {id, title, at}: a budget or a limit.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": { "description": "The line label.", "type": "string", "minLength": 1 },
+              "at": {
+                "description": "The value the line crosses, in the axis unit.",
+                "type": "number"
+              }
+            },
+            "required": ["id", "title", "at"]
+          }
+        },
+        "maxPoints": {
+          "description": "Most points (rows times series) check allows. Default 240, to keep the page small.",
+          "type": "number"
+        }
+      },
+      "required": ["id", "type", "mark", "x", "y"]
+    },
+    "timeline-block": {
+      "title": "timeline block",
+      "description": "Dated events as a list in time order: an incident, a changelog, the commits of a PR. One item per event. Events list under their group (for example a version), in the order the groups are first written; without group they list under their day. Times show as written and are not converted; a time with no zone sorts as UTC. The reviewer comments on an event. A tone shows as a glyph and a word, so it is never colour alone.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "timeline"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "events": {
+          "description": "The events, in any order; the page sorts them by at. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "What happened, in a few words.",
+                "type": "string",
+                "minLength": 1
+              },
+              "at": {
+                "description": "When it happened: YYYY-MM-DD, or a date-time such as 2026-10-12T09:02Z.",
+                "type": "string",
+                "minLength": 1
+              },
+              "end": {
+                "description": "When it ended, in the same form. Not before at.",
+                "type": "string"
+              },
+              "lane": {
+                "description": "Who or what acted: a person or a system. With lanes, one of its names.",
+                "type": "string"
+              },
+              "group": {
+                "description": "A heading to list the event under, for example v1.4.0. If any event has one, all must.",
+                "type": "string"
+              },
+              "kind": {
+                "description": "What sort of event it is, for example added, fixed or rollback. kinds can map it to a tone.",
+                "type": "string"
+              },
+              "tone": {
+                "description": "ok, warn, bad or skip. Beats the tone of its kind.",
+                "type": "string",
+                "enum": ["ok", "warn", "bad", "skip"]
+              },
+              "label": {
+                "description": "A short code beside the title, for example a commit sha.",
+                "type": "string"
+              },
+              "summary": { "description": "One line under the title.", "type": "string" },
+              "detail": {
+                "description": "Paragraphs folded under the event, opened when it is selected.",
+                "type": "string"
+              },
+              "href": {
+                "description": "A link on the title: an http or https link, a repo path or a #anchor.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title", "at"]
+          }
+        },
+        "lanes": {
+          "description": "The lane names in order. When given, every lane must be one of them, so a typo is caught.",
+          "type": "array",
+          "items": { "type": "string", "minLength": 1 }
+        },
+        "kinds": {
+          "description": "Word to tone for kind: each word maps to ok, warn, bad or skip. Words not listed: ok is ok, pass is ok, valid is ok, warn is warn, bad is bad, fail is bad, error is bad, skip is skip.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "enum": ["ok", "warn", "bad", "skip"] }
+        }
+      },
+      "required": ["id", "type", "events"]
+    },
+    "tree-block": {
+      "title": "tree block",
+      "description": "An indented tree with measure columns: a file tree with sizes and states, a bundle tree, a query plan. One item per node. A node names its parent; nodes with none are roots. A folder folds with an arrow (native <details>, no script); selecting a row never folds it. Sums are written on the parent, not computed.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": { "description": "The block type, for example prose or matrix.", "const": "tree" },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "nodes": {
+          "description": "The nodes, parents before or after their children. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "The node name, for example a file name.",
+                "type": "string",
+                "minLength": 1
+              },
+              "parent": {
+                "description": "The id of the node this one sits under. Leave out for a root.",
+                "type": "string"
+              },
+              "state": {
+                "description": "A word shown as a chip, for example added. states maps it to a tone.",
+                "type": "string"
+              },
+              "cells": {
+                "description": "Column id to value, as in a table row.",
+                "type": "object",
+                "additionalProperties": {
+                  "anyOf": [
+                    { "type": ["string", "number", "boolean"] },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "value": { "type": ["string", "number", "boolean"] },
+                        "href": { "type": "string" },
+                        "note": { "type": "string" }
+                      },
+                      "required": ["value"]
+                    }
+                  ]
+                }
+              },
+              "detail": {
+                "description": "Paragraphs folded under the node, opened when it is selected.",
+                "type": "string"
+              },
+              "href": {
+                "description": "A link on the title: an http or https link, a repo path or a #anchor.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "columns": {
+          "description": "The measure columns, shown right of the names. Same as a table. Optional.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Keys the cells. Unique in the block, with no dot.",
+                "type": "string",
+                "minLength": 1
+              },
+              "title": { "description": "The column heading.", "type": "string", "minLength": 1 },
+              "kind": {
+                "description": "How values show: text, number, percent, duration, bytes, delta, version, date, link, code or state.",
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number",
+                  "percent",
+                  "duration",
+                  "bytes",
+                  "delta",
+                  "version",
+                  "date",
+                  "link",
+                  "code",
+                  "state"
+                ]
+              },
+              "unit": {
+                "description": "The unit of a number, duration or bytes value.",
+                "type": "string"
+              },
+              "better": {
+                "description": "For a delta column: higher, lower or none.",
+                "type": "string",
+                "enum": ["higher", "lower", "none"]
+              }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "states": {
+          "description": "Tones for the state words: each word maps to ok, warn, bad or skip.",
+          "type": "object",
+          "additionalProperties": { "type": "string", "minLength": 1 }
+        },
+        "bar": {
+          "description": "A number column drawn as an in-row bar, scaled to its largest value.",
+          "type": "string"
+        },
+        "open": {
+          "description": "How many levels start open. Roots are level 0. Default: all open; 0 starts closed.",
+          "type": "number"
+        }
+      },
+      "required": ["id", "type", "nodes"]
+    },
+    "tradeoffs-block": {
+      "title": "tradeoffs block",
+      "description": "A weighted decision matrix: a question's options scored against criteria, with a weighted total per option. One item per criterion, and one per option column. An option column's id is <block id>.<option id> (queue.pg), so two tradeoffs blocks can weigh the same question and an option id may equal another item's id; a comment or a question's about names the column by that id. check warns when the best total is not the question's recommended option. Scores, weights and totals use the same rule: a number below 1e-6 or at or above 1e21 in size shows in exponent form.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Unique id across the document. It must not be an Object.prototype property name such as constructor. Keep it when you revise: comments key on it.",
+          "type": "string",
+          "minLength": 1
+        },
+        "type": {
+          "description": "The block type, for example prose or matrix.",
+          "const": "tradeoffs"
+        },
+        "title": { "description": "A heading above the block.", "type": "string" },
+        "source": { "description": "Where the block lives in code.", "$ref": "#/$defs/source" },
+        "question": {
+          "description": "The id of a single or multi question, in the document questions or a question block. Its options are the columns, with their titles. This question is the decision itself: do not add another one for the block. Put the question in a question block right after this block so the reviewer answers beside the table. An open question shows its options as choices. A closed question shows its resolution and the chosen option, with the options behind an \"Options and media\" disclosure; the table still draws.",
+          "type": "string",
+          "minLength": 1
+        },
+        "scale": {
+          "description": "The range scores take. Default 1 to 5, higher is better.",
+          "type": "object",
+          "properties": {
+            "min": { "description": "The lowest score.", "type": "number" },
+            "max": { "description": "The highest score. Must be above min.", "type": "number" },
+            "better": {
+              "description": "higher or lower. Default higher. It also decides which total is best.",
+              "type": "string",
+              "enum": ["higher", "lower"]
+            }
+          },
+          "required": ["min", "max"]
+        },
+        "criteria": {
+          "description": "What the options are judged on, as rows. At least one.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "description": "Unique id across the document. Keep it when you revise.",
+                "type": "string",
+                "minLength": 1
+              },
+              "source": { "description": "Where this lives in code.", "$ref": "#/$defs/source" },
+              "title": {
+                "description": "The criterion name, for example Operational cost.",
+                "type": "string",
+                "minLength": 1
+              },
+              "weight": {
+                "description": "How much it counts in the total. Above 0. Default 1.",
+                "type": "number"
+              },
+              "detail": {
+                "description": "Paragraphs folded under the criterion in the reading: what it means, and why this weight.",
+                "type": "string"
+              }
+            },
+            "required": ["id", "title"]
+          }
+        },
+        "scores": {
+          "description": "One score per criterion and option. Every pair is scored once.",
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "criterion": { "description": "The criterion id.", "type": "string", "minLength": 1 },
+              "option": {
+                "description": "The option id, from the question.",
+                "type": "string",
+                "minLength": 1
+              },
+              "score": { "description": "The score, within scale.", "type": "number" },
+              "reason": { "description": "Why this score, in a line.", "type": "string" }
+            },
+            "required": ["criterion", "option", "score"]
+          }
+        }
+      },
+      "required": ["id", "type", "question", "criteria", "scores"]
+    }
+  }
+}

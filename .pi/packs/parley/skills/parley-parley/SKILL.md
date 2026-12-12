@@ -103,6 +103,10 @@ read the thread first. `add` and `move` also take `--before <item>`.
 
 `<doc>` is a path or an id in `docs/parley`. `node parley.mjs help ids` explains item ids.
 
+For an audit with many screenshots or videos, set `keep: true` on the document: the reviewer marks
+each media item Keep or Drop, and `kept <doc>` lists the files of the kept ones to commit
+([loop.md](loop.md#new-round-or-render)).
+
 ## Repo extension blocks
 
 Repo extension blocks are experimental. A command can print `parley: repo extensions are
