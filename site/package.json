@@ -5,14 +5,15 @@
   "description": "parley's site and slide decks: an Astro static site, with decks written in markdown and shown by reveal.js.",
   "type": "module",
   "scripts": {
-    "dev": "astro dev",
-    "build": "astro build",
+    "dev": "node scripts/copy-lib.ts && astro dev",
+    "build": "node scripts/copy-lib.ts && astro build",
     "preview": "astro preview",
     "typecheck": "astro check",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "leak-check": "node scripts/leak-check.ts",
-    "check": "pnpm run typecheck && pnpm run format:check && pnpm run build && pnpm run leak-check"
+    "check": "pnpm run typecheck && pnpm run format:check && pnpm run build && pnpm run leak-check",
+    "lib": "node scripts/copy-lib.ts"
   },
   "dependencies": {
     "astro": "^7.4.4",

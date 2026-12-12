@@ -1,3 +1,5 @@
 node_modules/
 dist/
+# Copied from ../npm/ by scripts/copy-lib.ts.
+public/lib/
 .astro/
