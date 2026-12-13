@@ -85,12 +85,12 @@
     "typecheck": "tsc --noEmit"
   },
   "devDependencies": {
-    "@osdlc/cli-tool": "^0.9.0",
-    "@osdlc/command-seam": "^0.12.0",
-    "@osdlc/detect-harness": "^0.5.0",
-    "@osdlc/etag-write": "^0.2.1",
+    "@osdlc/cli-tool": "^0.24.0",
+    "@osdlc/command-seam": "^0.16.0",
+    "@osdlc/detect-harness": "^0.9.0",
+    "@osdlc/etag-write": "^0.3.0",
     "@osdlc/tsconfig": "^0.4.1",
-    "@osdlc/typed-git": "^0.5.3",
+    "@osdlc/typed-git": "^0.25.0",
     "@playwright/test": "1.61.1",
     "@types/node": "^26.1.1",
     "ajv": "^8.18.0",
