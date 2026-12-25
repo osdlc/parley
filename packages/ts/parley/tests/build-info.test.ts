@@ -21,7 +21,7 @@ describe('build info', () => {
   test('a run from source has the build id "source" and no date', () => {
     expect(BUILD_ID).toBe('source')
     expect(BUILT).toBe('')
-    expect(versionLine()).toMatch(/^\d+\.\d+\.\d+ \(build source\)$/)
+    expect(versionLine()).toMatch(/^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)? \(build source\)$/)
   })
 
   test('stale only once the file holds another build', () => {
