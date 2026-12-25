@@ -18,7 +18,9 @@
  *    with `--out build/packs/`.
  * 4. Replace the pack folders at the root (.claude-plugin, .agents, .cursor-plugin, .pi) with the
  *    output, and THIRD-PARTY-NOTICES with the skill folder's, the licenses of the packages
- *    `parley.mjs` bundles.
+ *    `parley.mjs` bundles. No pack file is left executable: the Version Packages pull request is
+ *    committed through the GitHub API, which refuses executable files, and the skill runs
+ *    `parley.mjs` as `node parley.mjs`.
  * 5. Check the result: every pack's manifest names the package's version, every pack's
  *    `parley.mjs` is the built one, and its stamp names HEAD.
  *
@@ -28,12 +30,14 @@
  */
 import { execFileSync } from 'node:child_process'
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -106,6 +110,21 @@ export function packProblems(
   return problems
 }
 
+/** Clears the executable bits of every file under `dir`, and returns the paths it changed. */
+export function dropExecutable(dir: string): string[] {
+  const changed: string[] = []
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    const path = join(entry.parentPath, entry.name)
+    const mode = statSync(path).mode & 0o777
+    if (mode & 0o111) {
+      chmodSync(path, mode & ~0o111)
+      changed.push(path)
+    }
+  }
+  return changed
+}
+
 /** The environment that makes the bundle's build stamp name `head` as given. */
 export const bundleEnv = (head: string): Record<string, string> => ({ PARLEY_BUILD_COMMIT: head })
 
@@ -153,6 +172,7 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   for (const pack of PACKS) {
     rmSync(join(ROOT, pack.root), { recursive: true, force: true })
     cpSync(join(OUT, pack.root), join(ROOT, pack.root), { recursive: true })
+    dropExecutable(join(ROOT, pack.root))
   }
   cpSync(join(SKILL, NOTICES), join(ROOT, NOTICES))
 

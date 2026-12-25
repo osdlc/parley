@@ -2,9 +2,19 @@
 //
 //   node --test scripts/build-packs.test.ts
 import { strict as assert } from 'node:assert'
+import { chmodSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
 import { test } from 'node:test'
 
-import { bundleEnv, PACKS, packProblems, stampProblems, withNoteVersion } from './build-packs.ts'
+import {
+  bundleEnv,
+  dropExecutable,
+  PACKS,
+  packProblems,
+  stampProblems,
+  withNoteVersion,
+} from './build-packs.ts'
 
 const note = `---
 name: parley
@@ -70,4 +80,23 @@ test('stampProblems wants the stamp to name HEAD, not dirty', () => {
   assert.deepEqual(stampProblems('const B="8e5949c7476c 2026-12-22 cae256789b85";', HEAD), [
     'parley.mjs has no build stamp naming 0c9d882913c9',
   ])
+})
+
+test('dropExecutable clears the executable bits under a folder and names what it changed', () => {
+  const dir = mkdtempSync(join(tmpdir(), 'build-packs-'))
+  try {
+    mkdirSync(join(dir, 'skills', 'parley'), { recursive: true })
+    const mjs = join(dir, 'skills', 'parley', 'parley.mjs')
+    const note = join(dir, 'skills', 'parley', 'SKILL.md')
+    writeFileSync(mjs, '#!/usr/bin/env node\n')
+    writeFileSync(note, '# parley\n')
+    chmodSync(mjs, 0o755)
+    chmodSync(note, 0o644)
+    assert.deepEqual(dropExecutable(dir), [mjs])
+    assert.equal(statSync(mjs).mode & 0o777, 0o644)
+    assert.equal(statSync(note).mode & 0o777, 0o644)
+    assert.deepEqual(dropExecutable(dir), [])
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
 })
