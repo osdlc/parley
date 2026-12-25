@@ -1,11 +1,12 @@
 /** Finishing a review: the threads still waiting, the verdict sheet and the chip after. */
+import { ctl } from './icons.ts'
 import { sheetHtml } from './sheet.ts'
 
 /** The status island: how many threads wait for a reply. Question progress is the question bar's. */
 export const REVIEW_PROGRESS_HTML = `<span id="review-progress" class="progress" hidden></span>`
 
 /** The status island's actions: Finish review, and the verdict chip after. */
-export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary finish-btn">Finish review</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="link">Change verdict</button></span></div>`
+export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary" title="Finish review">${ctl('flag', 'Finish review')}</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="quiet" title="Take the verdict back">${ctl('undo', 'Change verdict')}</button></span></div>`
 
 /** The verdict sheet. */
 export const FINISH_SHEET_HTML = /* @__PURE__ */ sheetHtml({
@@ -18,7 +19,7 @@ export const FINISH_SHEET_HTML = /* @__PURE__ */ sheetHtml({
   <label class="finish-label" for="finish-summary">Note with your verdict</label>
   <textarea id="finish-summary" rows="3" placeholder="Optional"></textarea>
   <p id="finish-why" class="sheet-lead" hidden></p>`,
-  foot: '<span class="spacer"></span><button type="button" id="finish-cancel" class="quiet">Cancel</button><button type="button" id="finish-changes" class="quiet">Request changes</button><button type="button" id="finish-approve" class="primary" aria-describedby="finish-why">Approve</button>',
+  foot: `<span class="spacer"></span><button type="button" id="finish-cancel" class="quiet" title="Cancel">${ctl('close', 'Cancel')}</button><button type="button" id="finish-changes" class="quiet" title="Request changes">${ctl('pencil', 'Request changes')}</button><button type="button" id="finish-approve" class="primary" title="Approve" aria-describedby="finish-why">${ctl('check', 'Approve')}</button>`,
 })
 
 /** Waiting threads, the sheet and the verdict chip. */
@@ -28,11 +29,9 @@ export const FINISH_CSS = `\
 .verdict-note { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 860px) { .verdict-note { display: none; } }
 .progress { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.finish-btn { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .verdict-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .verdict-chip.v-ok { background: var(--ok-soft); color: var(--ok-text); }
 .verdict-chip.v-warn { background: var(--warn-soft); color: var(--warn-text); }
-.verdict-chip .link { border: 0; background: var(--pane); color: var(--fg); font: 500 11.5px var(--sans); padding: 3px 9px; border-radius: 999px; cursor: pointer; }
 .finish-open { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .finish-open:empty { display: none; }
 .finish-open li.q::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-right: 8px; vertical-align: 1px; }
@@ -71,7 +70,7 @@ export const FINISH_JS = `\
     // The foot of the Questions tab: what is left before finishing.
     const left = [o.questions.length ? o.questions.length + ' open' : '', o.outOfDate.length ? o.outOfDate.length + ' out of date' : '', o.unsent ? o.unsent + (o.unsent === 1 ? ' draft' : ' drafts') : '', o.awaiting ? o.awaiting + ' waiting for a reply' : ''].filter(Boolean);
     $('#q-finish-text').textContent = finished ? verdictWord() : left.length ? left.join(' · ') : 'Nothing left open';
-    const fb = $('[data-finish]'); fb.textContent = finished ? 'Change verdict' : 'Finish review'; fb.classList.toggle('primary', !finished); fb.classList.toggle('quiet', !!finished);
+    const fb = $('[data-finish]'); setCtl(fb, finished ? 'Change verdict' : 'Finish review', finished ? 'undo' : 'flag'); fb.title = fb.textContent; fb.classList.toggle('primary', !finished); fb.classList.toggle('quiet', !!finished);
     const chip = $('#verdict-chip'); chip.hidden = !finished;
     if (finished) { chip.className = 'verdict-chip ' + (answers.verdict === 'approved' ? 'v-ok' : 'v-warn'); $('.vc-label', chip).textContent = verdictWord(); chip.title = 'Finished ' + clock(answers.finished) + (answers.summary ? '\\n' + answers.summary : '') + '\\n' + $('#verdict-note').textContent; }
   }

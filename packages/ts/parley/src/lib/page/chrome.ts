@@ -6,13 +6,13 @@
  * columns. The markup is the same in both: the stylesheet lays it out from the root's
  * `data-style`. Nothing here knows how the reading is laid out; `marks.ts` holds what does.
  */
-import { icon } from './icons.ts'
+import { ctl } from './icons.ts'
 import { KEYS_HTML, PALETTE_BTN_HTML } from './palette.ts'
 import { PREFS, prefGroup } from './preferences.ts'
 import { sheetHtml } from './sheet.ts'
 
 /** The contents button: a ring that fills with the share of questions answered. */
-export const THUMB_HTML = `<button type="button" class="thumb" id="thumb" data-toggle="nav" aria-controls="nav-pane" aria-expanded="false" title="Contents ([)"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle class="thumb-fill" cx="20" cy="20" r="18" pathLength="100"/></svg><span class="thumb-lines" aria-hidden="true"></span><span class="sr-only">Contents</span></button>`
+export const THUMB_HTML = `<button type="button" class="thumb" id="thumb" data-toggle="nav" aria-controls="nav-pane" aria-expanded="false" title="Contents ([)"><svg class="thumb-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle class="thumb-fill" cx="20" cy="20" r="18" pathLength="100"/></svg>${ctl('contents', 'Contents')}</button>`
 
 /**
  * The status island: a short count that folds out into the question meter, the open questions,
@@ -30,7 +30,7 @@ export function islandHtml(part: { meter: string; state: string; actions: string
 export function cornerHtml(tools: string): string {
   const row = (p: (typeof PREFS)[number]) =>
     `<div class="corner-row"><span>${p.label}</span>${prefGroup(p)}</div>`
-  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${icon('talk')}<span class="sr-only">Conversation</span><span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${icon('sliders')}<span class="sr-only">Style, appearance and tools</span></button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML(icon('search'))}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${icon('gear')}<span>Settings</span></button></div></div></section>`
+  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ctl('talk', 'Conversation')}<span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ctl('sliders', 'View')}</button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ctl('gear', 'Settings')}</button></div></div></section>`
 }
 
 /** The keys sheet `?` opens: the page's one list of keys, the same one Settings shows. */
@@ -44,16 +44,15 @@ export const KEYS_SHEET_HTML = /* @__PURE__ */ sheetHtml({
 /** The thumb, the two islands and their fold-outs, in Islands and in Bars. */
 export const CHROME_CSS = `\
 /* The chrome in Islands: three pieces fixed over the reading. The bar and its two ends are only
-   wrappers here; Bars, further down, makes them a real top bar. --clear is where the islands end
+   wrappers here; Bars, further down, makes them a real top bar. --clear is where the islands end, --bar how high the bar is;
    --conv-w is a floating conversation's width and --conv-room what it takes from the reading:
    lengths in a custom property keep their size at every density, as the pieces they make room for do. */
-:root { --ease: cubic-bezier(.2,.8,.2,1); --line-w: 28px; --clear: 54px; --conv-w: 400px; --conv-room: calc(var(--conv-w) + 78px); }
+:root { --ease: cubic-bezier(.2,.8,.2,1); --line-w: 28px; --clear: 54px; --bar: 48px; --conv-w: 400px; --conv-room: calc(var(--conv-w) + 78px); }
 .bar { flex: none; height: 0; }
 .bar-left, .bar-right { display: contents; }
 .thumb { position: fixed; z-index: 12; top: 14px; left: 14px; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--pane); color: var(--fg); cursor: pointer; }
-.thumb svg { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--line-strong); stroke-width: 2.5; }
+.thumb-ring { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--line-strong); stroke-width: 2.5; }
 .thumb .thumb-fill { stroke: var(--fg); stroke-dasharray: var(--p, 0) 100; transition: stroke-dasharray .4s var(--ease); }
-.thumb-lines { width: 14px; height: 8px; border-block: 1.5px solid currentColor; }
 /* The title heads the open contents, beside the thumb; with the contents closed it is for a screen reader only. */
 .top-title { position: fixed; z-index: 12; top: 14px; left: 64px; width: calc(min(20rem, 100vw - 16px) - 68px); height: 40px; display: flex; align-items: center; pointer-events: none; }
 .top-title h1 { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
@@ -90,11 +89,9 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 .island-state { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
 .island-state .pill { flex: 0 1 auto; min-width: 0; font-size: 11.5px; white-space: normal; }
 .island-acts { margin-top: 8px; gap: 6px; }
-.island-acts button.quiet { padding: 4px 10px; font-size: 12px; border-radius: 999px; white-space: nowrap; }
 .corner-island { z-index: 13; right: calc(var(--line-w) + 6px); display: flex; flex-direction: column; align-items: flex-end; max-width: calc(100vw - 16px); }
 .corner-bar { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 5px; }
-.corner-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 30px; padding: 0 7px; border: 0; border-radius: 15px; background: transparent; color: var(--fg); font: 600 12px var(--sans); cursor: pointer; }
-.corner-btn > span:not(.sr-only) { display: inline-flex; }
+.corner-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 30px; padding: 0 7px; white-space: nowrap; border: 0; border-radius: 15px; background: transparent; color: var(--fg); font: 600 12px var(--sans); cursor: pointer; }
 .corner-btn:hover { background: var(--code-bg); }
 .corner-btn[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); }
 #talk { padding: 0 10px 0 9px; }
@@ -108,7 +105,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 .corner-tools kbd { display: none; }
 /* Bars: one top bar. The contents button and the title, the status, then the corner's buttons;
    each fold-out hangs under its button. */
-:root[data-style="bars"] .bar { flex: none; position: relative; z-index: 13; display: flex; align-items: center; gap: 12px; height: 48px; padding: 0 12px 0 10px; border-bottom: 1px solid var(--line); background: var(--pane); }
+:root[data-style="bars"] .bar { flex: none; position: relative; z-index: 13; display: flex; align-items: center; gap: 12px; height: var(--bar); padding: 0 12px 0 10px; border-bottom: 1px solid var(--line); background: var(--pane); }
 :root[data-style="bars"] :is(.bar-left, .bar-right) { flex: 1 1 0; min-width: 0; display: flex; align-items: center; gap: 10px; }
 :root[data-style="bars"] .bar-right { justify-content: flex-end; }
 :root[data-style="bars"] .thumb { position: relative; inset: auto; width: 32px; height: 32px; }
@@ -122,7 +119,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 :root[data-style="bars"] .island-more { left: 50%; translate: -50% 0; padding-top: 12px; }
 :root[data-style="bars"] .corner-more { right: 0; padding-top: 6px; }
 @media (max-width: 760px) {
-  :root { --line-w: 20px; --clear: 46px; }
+  :root { --line-w: 20px; --clear: 46px; --bar: 52px; }
   .thumb { top: 10px; left: 10px; width: 36px; height: 36px; }
   .top-title { top: 8px; left: 54px; width: calc(100vw - 190px); }
   /* Centred in the room between the thumb and the corner island, which is the wider of the two. */
@@ -134,14 +131,25 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
   .corner-island { top: 10px; border-radius: 18px; }
   .corner-island.open { right: 8px; }
   .corner-bar { height: 36px; padding: 0 3px; }
-  :root[data-style="bars"] .bar { height: 52px; gap: 6px; padding: 0 calc(var(--line-w) + 8px) 0 8px; }
+  :root[data-style="bars"] .bar { gap: 6px; padding: 0 calc(var(--line-w) + 8px) 0 8px; }
   :root[data-style="bars"] :is(.bar-left, .bar-right) { flex: none; }
   :root[data-style="bars"] .top-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
   :root[data-style="bars"] .island { flex: 1; min-width: 0; display: flex; justify-content: center; }
-  :root[data-style="bars"] .island-more { position: fixed; top: 58px; left: 8px; right: 8px; translate: none; width: auto; }
-  :root[data-style="bars"] .corner-more { position: fixed; top: 58px; right: 8px; }
+  :root[data-style="bars"] .island-more { position: fixed; top: calc(var(--bar) + 6px); left: 8px; right: 8px; translate: none; width: auto; }
+  :root[data-style="bars"] .corner-more { position: fixed; top: calc(var(--bar) + 6px); right: 8px; }
 }
 @media (max-width: 599px) { .island-n .wide { display: none; } }
+/* With words on, the contents button is a pill, and a phone's status moves to a row of its own. */
+:root[data-buttons] .thumb { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 14px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; }
+:root[data-buttons] .thumb-ring { display: none; }
+:root[data-buttons] .top-title { left: 130px; width: calc(min(20rem, 100vw - 16px) - 134px); }
+@media (max-width: 760px) {
+  :root[data-buttons] { --clear: 88px; --bar: 96px; }
+  :root[data-buttons] .island { top: 52px; left: 50%; max-width: calc(100vw - 16px); }
+  :root[data-buttons] .island.open { left: 8px; }
+  :root[data-buttons][data-style="bars"] .bar { flex-wrap: wrap; justify-content: space-between; align-content: center; }
+  :root[data-buttons][data-style="bars"] .island { order: 1; flex: 1 0 100%; top: 0; left: 0; }
+}
 @media (prefers-reduced-motion: reduce) { .island-more, .corner-more, .nav-pane, .conv { animation: none !important; } }
 
 `

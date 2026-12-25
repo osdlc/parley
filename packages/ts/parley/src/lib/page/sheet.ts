@@ -28,8 +28,6 @@ export const SHEET_CSS = `\
 .sheet-body h4 { margin-top: 4px; }
 .sheet-body .form-row .spacer { flex: 1; }
 .sheet-body button:disabled { opacity: .5; cursor: not-allowed; }
-.x-btn { flex: none; display: inline-grid; place-items: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); cursor: pointer; }
-.x-btn:hover { background: var(--code-bg); color: var(--fg); }
 
 `
 

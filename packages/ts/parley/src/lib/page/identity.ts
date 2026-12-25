@@ -6,10 +6,11 @@
  * `parley-who` header. A static page has no server, so no name button.
  */
 
+import { ctl } from './icons.ts'
 import { sheetHtml } from './sheet.ts'
 
 /** The corner island's name button; hidden until the server answers GET /me. */
-export const NAME_BUTTON_HTML = `<button id="me" type="button" class="quiet" hidden title="The name your comments and answers carry. Click to change it">You</button>`
+export const NAME_BUTTON_HTML = `<button id="me" type="button" class="bar-btn" hidden title="Your name">${ctl('person', 'You')}</button>`
 
 /** The sheet that asks for the name. */
 export const NAME_SHEET_HTML = /* @__PURE__ */ sheetHtml({
@@ -19,7 +20,7 @@ export const NAME_SHEET_HTML = /* @__PURE__ */ sheetHtml({
   cls: 'me-body',
   body: `<p class="sheet-lead" id="me-lead"></p>
   <form id="me-form"><input id="me-name" type="text" maxlength="60" autocomplete="name" aria-label="Your name">
-  <div class="form-row"><span class="spacer"></span><button type="submit" class="primary">Save</button></div></form>`,
+  <div class="form-row"><span class="spacer"></span><button type="submit" class="primary" title="Save">${ctl('check', 'Save')}</button></div></form>`,
 })
 
 export const NAME_CSS = `\
@@ -43,7 +44,7 @@ export const NAME_JS = `\
   function saveGuest(g) { try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch {} }
   /** The header a guest's saves carry; a name may be any text, so it is URI-encoded. */
   window.parleyWhoHeader = () => window.parleyGuest ? { 'parley-who': encodeURIComponent(JSON.stringify(window.parleyGuest)) } : {};
-  function renderMe() { const me = window.parleyMe; meBtn.hidden = !me; if (me) meBtn.textContent = me.name || 'Your name'; }
+  function renderMe() { const me = window.parleyMe; meBtn.hidden = !me; if (me) { $('.w', meBtn).textContent = me.name || 'Your name'; meBtn.title = (me.name ? me.name + ': the' : 'The') + ' name your comments and answers carry. Click to change it'; } }
   function openMe(lead) {
     $('#me-lead').textContent = lead || (window.parleyGuest ? 'The name your comments and answers show to the others on this page. Your browser keeps it.' : 'The name your comments and answers show when you share this page. Your agent shows as this name\\'s agent.');
     $('#me-name').value = (window.parleyMe || {}).name || ''; showSheet(meSheet, $('#me-name'));

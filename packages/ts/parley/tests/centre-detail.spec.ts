@@ -146,9 +146,9 @@ test.describe('detail in the reading', () => {
         `document.querySelector('#left [data-node="op-backfill"]').classList.contains('goto-flash')`,
       ),
     ).toBe(true)
-    expect(
-      await page.evaluate<string>(`document.querySelector('#tab-doc').firstChild.textContent`),
-    ).toBe('Agent chat')
+    expect(await page.evaluate<string>(`document.querySelector('#tab-doc .w').textContent`)).toBe(
+      'Agent chat',
+    )
     await context.close()
   })
 

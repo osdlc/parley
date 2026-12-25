@@ -169,7 +169,7 @@ test.describe('Seen on a thread', () => {
     await page.waitForFunction(
       `document.querySelector('[data-ack-comment="c1"]').getAttribute('aria-pressed') === 'true'`,
     )
-    expect(await text(page, '[data-ack-comment="c1"]')).toBe('Seen ✓')
+    expect(await text(page, '[data-ack-comment="c1"]')).toBe('Seen')
     expect((await agent()).out).toContain('seen by the reviewer: c1')
 
     const again = await open()

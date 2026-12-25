@@ -19,7 +19,7 @@ import { CHROME_CSS } from './chrome.ts'
 import { MARKS_CSS } from './marks.ts'
 import { ROOM_MQ } from './navigation.ts'
 import { minifyCss } from './minify.ts'
-import { ICONS_CSS } from './icons.ts'
+import { BUTTONS_CSS, ICONS_CSS } from './icons.ts'
 import { KEEP_CSS } from './keep.ts'
 import { SHEET_CSS } from './sheet.ts'
 import { UNREAD_CSS } from './unread.ts'
@@ -51,9 +51,17 @@ pre { margin: 0; }
 a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
 .muted { color: var(--muted); }
 button, select, textarea { font: inherit; color: var(--fg); }
-button.quiet, select.quiet, .comments button { padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); cursor: pointer; font-size: 13px; }
-button.quiet:hover, .comments button:hover { background: var(--code-bg); }
-button.primary { background: var(--accent-fill); color: #fff; border-color: transparent; }
+/* Controls. Primary is filled, one to a surface; quiet has an edge; bare (.bar-btn, .show-in, .x-btn) has
+   none, for heads and toolbars. 28px high, 32px in a foot. A pill is for the bar and for filters. */
+button.quiet, button.primary, .bar-btn, .show-in, .x-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 28px; height: 28px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--pane); cursor: pointer; font-size: 13px; white-space: nowrap; }
+select.quiet { padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--pane); cursor: pointer; font-size: 13px; }
+button.primary { background: var(--accent-fill); color: #fff; border-color: transparent; font-weight: 600; }
+.bar-btn, .show-in, .x-btn { padding: 0 7px; border-color: transparent; background: none; color: var(--muted); font-size: 12px; }
+:is(button.quiet, .bar-btn, .show-in, .x-btn):hover, .bar-btn[aria-expanded="true"] { background: var(--code-bg); }
+:is(.bar-btn, .x-btn):hover, .bar-btn[aria-expanded="true"] { color: var(--fg); }
+:is(.form-row, .q-foot, .q-finish, .chat-form) > button { min-width: 32px; height: 32px; }
+/* An icon alone is round. */
+:root:not([data-buttons]) :is(button.quiet, button.primary, .bar-btn, .show-in, .x-btn):has(> .ic + .w:last-child) { padding: 0; border-radius: 50%; aspect-ratio: 1; }
 select.quiet { appearance: none; -webkit-appearance: none; padding-right: 22px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 8px) 55%; background-size: 4px 4px; background-repeat: no-repeat; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -61,8 +69,6 @@ select.quiet { appearance: none; -webkit-appearance: none; padding-right: 22px; 
 .node-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 .grow { flex: 1; }
-.bar-btn { flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 5px 7px; border: 0; border-radius: var(--radius-sm); background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
-.bar-btn:hover, .bar-btn[aria-expanded="true"] { color: var(--fg); background: var(--code-bg); }
 /* A live region's wrapper, so its parent lays out its contents as if it were not there. */
 .slot { display: contents; }
 `
@@ -112,7 +118,7 @@ body.floating .conv { z-index: 9; top: 62px; right: calc(var(--line-w) + 6px); b
 @keyframes card-in { from { opacity: 0; transform: scale(.4); } }
 body.still .conv, body.still .left, body.still .island { animation: none; transition: none; }
 /* Bars floats its panes under the bar. */
-:root[data-style="bars"] body.floating .nav-pane { top: 56px; padding-top: 0; max-height: calc(100vh - 64px); transform-origin: 18px 0; }
+:root[data-style="bars"] body.floating .nav-pane { top: calc(var(--bar) + 8px); padding-top: 0; max-height: calc(100vh - var(--bar) - 16px); transform-origin: 18px 0; }
 /* Wide enough, the reading moves aside for a floating conversation, and the status island with it. */
 @media ${ROOM_MQ} {
   body.floating.right-open .left { padding-right: var(--conv-room); }
@@ -181,9 +187,14 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .summary { margin: 0; color: var(--muted); font-size: 15px; max-width: 70ch; }
 /* The conversation: Threads, Questions, Agent chat */
 .tabs { flex: 1; min-width: 0; display: flex; gap: 14px; padding: 0 14px; }
-.tabs [role="tab"] { padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
+.tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .tabs [aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-.tab-n { margin-left: 5px; font-weight: 500; font-size: 11.5px; color: var(--muted); }
+/* Icons and words together are wider than the pane, so the icon goes over the word. */
+:root[data-buttons="both"] .tabs { gap: 10px; padding: 0 4px 0 12px; }
+:root[data-buttons="both"] .tabs [role="tab"] { display: inline-grid; grid-auto-flow: column; gap: 2px 5px; padding: 7px 0 5px; }
+:root[data-buttons="both"] .tabs .ic { grid-row: 1; }
+:root[data-buttons="both"] .tabs .ic ~ * { grid-row: 2; }
+.tab-n { font-weight: 500; font-size: 11.5px; color: var(--muted); }
 .tab-n:empty { display: none; }
 .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 0; }
 .panel > .pane { flex: 1; min-height: 0; overflow: auto; margin: 0 -14px; padding: 2px 14px 14px; }
@@ -194,9 +205,8 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 @media (max-width: 760px) {
   /* One pane at a time, as wide as the screen. */
   body.floating .nav-pane { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
-  body.floating .conv { top: 54px; left: 8px; right: 8px; bottom: 8px; width: auto; }
-  :root[data-style="bars"] body.floating .nav-pane { top: 58px; max-height: calc(100vh - 66px); }
-  :root[data-style="bars"] body.floating .conv { top: 58px; }
+  body.floating .conv { top: calc(var(--clear) + 8px); left: 8px; right: 8px; bottom: 8px; width: auto; }
+  :root[data-style="bars"] body.floating .conv { top: calc(var(--bar) + 6px); }
   .left { padding: 28px 18px 30vh; }
   .doc-title { font-size: 20px; }
   #verdict-note { display: none; }
@@ -289,6 +299,7 @@ const PARTS = [
   BASE_CSS,
   ICONS_CSS,
   SHEET_CSS,
+  BUTTONS_CSS,
   QBAR_CSS,
   CONTROLS_CSS,
   ORIENTATION_CSS,

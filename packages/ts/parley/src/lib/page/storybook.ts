@@ -1,5 +1,7 @@
 /** Storybook frames and screenshots: probing each Storybook, then loading frames one at a time. */
 
+import { ctl } from './icons.ts'
+
 /** Frames, screenshots, option cards and the Storybook banner. */
 export const STORYBOOK_CSS = `\
 /* media: Storybook frames and screenshots on a question, an option or a story block */
@@ -63,7 +65,7 @@ export const STORYBOOK_JS = `\
     const b = $('#sb-banner'); if (!b) return;
     b.hidden = !down.size; if (!down.size) return;
     const hint = DATA.storybookStart ? ' Start it with <code>' + esc(DATA.storybookStart) + '</code>, then' : ' Start it, then';
-    b.innerHTML = 'Storybook is not answering at ' + [...down].map((u) => '<code>' + esc(u) + '</code>').join(', ') + '.' + hint + ' <button type="button" class="quiet" id="sb-retry">Retry</button>';
+    b.innerHTML = 'Storybook is not answering at ' + [...down].map((u) => '<code>' + esc(u) + '</code>').join(', ') + '.' + hint + ' <button type="button" class="quiet" id="sb-retry" title="Retry">${ctl('undo', 'Retry')}</button>';
   }
   async function probe() {
     const bases = [...new Set($$('[data-story-base]').map((el) => el.dataset.storyBase))];

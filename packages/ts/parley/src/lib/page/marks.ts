@@ -16,7 +16,7 @@ export const LINE_HTML = `<div class="line" id="line" role="group" aria-label="Q
 export const MARKS_CSS = `\
 /* The line: the reading end to end down the right edge. It stands in for the scroll bar. */
 .line { position: fixed; z-index: 8; top: 14px; bottom: 14px; right: 0; width: var(--line-w); cursor: pointer; touch-action: none; }
-:root[data-style="bars"] .line { top: 56px; }
+:root[data-style="bars"] .line { top: calc(var(--bar) + 8px); }
 .line-rule { position: absolute; top: 0; bottom: 0; right: 13px; width: 1px; background: var(--line-strong); }
 .line-view { position: absolute; right: 12px; width: 3px; border-radius: 2px; background: var(--fg); opacity: .55; }
 /* A question is a ring, filled once answered; a thread is a dash, thicker with a new reply. */
@@ -61,8 +61,7 @@ export const MARKS_CSS = `\
 /* No room for the words beside the pin: the line's label says them, to its left. */
 .pins.tight .pin.hot { max-width: 18px; }
 @media (max-width: 760px) {
-  .line { top: 56px; }
-  :root[data-style="bars"] .line { top: 60px; }
+  .line { top: calc(var(--clear) + 10px); }
   .line-rule { right: 7px; }
   .line-view { right: 6px; }
   /* Too small to hit with a finger: a tap on the line opens the nearest. */

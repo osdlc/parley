@@ -1,7 +1,7 @@
 /**
- * Per-browser preferences: style, appearance, text size, density, and the editor and checkout
+ * Per-browser preferences: style, buttons, appearance, text size, density, and the editor and checkout
  * folder that source links open in. Settings shows them all; the corner island's fold-out shows the
- * first four again.
+ * first five again.
  */
 import { escapeHtml } from '../doc.ts'
 import { SOURCE_URLS_JS } from './source-urls.ts'
@@ -12,6 +12,7 @@ import { SOURCE_URLS_JS } from './source-urls.ts'
  */
 export const PREFS = [
   { pref: 'style', label: 'Style', fallback: 'islands', choices: ['islands', 'bars'] },
+  { pref: 'buttons', label: 'Buttons', fallback: 'icons', choices: ['icons', 'labels', 'both'] },
   { pref: 'theme', label: 'Appearance', fallback: 'system', choices: ['system', 'light', 'dark'] },
   { pref: 'text', label: 'Text size', fallback: 'normal', choices: ['small', 'normal', 'large'] },
   { pref: 'density', label: 'Density', fallback: 'normal', choices: ['compact', 'normal', 'cozy'] },
@@ -106,7 +107,7 @@ ${SOURCE_URLS_JS}
     if (editorSel) editorSel.hidden = editorSel.closest('.menu-row').hidden = !links;
     // The checkout folder serves the source links, so its row hides with theirs.
     if ($('#root-row')) $('#root-row').hidden = !links;
-    if (setRoot) { $('#root-now').textContent = checkout || 'Not set'; setRoot.textContent = checkout ? 'Change' : 'Set'; }
+    if (setRoot) { $('#root-now').textContent = checkout || 'Not set'; setCtl(setRoot, checkout ? 'Change' : 'Set'); }
   }
   function saveRoot(v) {
     v = v.trim();

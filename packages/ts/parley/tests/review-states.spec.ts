@@ -347,7 +347,7 @@ test('no state is a stripe: a new reply is a dot and bold words, a wait a clock,
     ),
   ).toEqual(['50%', expect.not.stringContaining('50%')])
   await expect(row('c1').locator('.thread-open svg')).toHaveCount(0)
-  await expect(row('c2').locator('.thread-open svg circle')).toHaveCount(1)
+  await expect(row('c2').locator('.thread-open use[href="#i-clock"]')).toHaveCount(1)
   await expect(row('draft').locator('.thread-open svg')).toHaveCount(1)
   await expect(row('draft')).toHaveCSS('outline-style', 'dashed')
   expect(await stripes(page, '#right .thread, .q-link')).toEqual([])

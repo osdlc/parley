@@ -4,6 +4,8 @@
  * Right move through the frames while focus is inside the block. Selecting a node inside a hidden frame
  * (a region, a frame's row in the details) shows that frame first.
  */
+
+import { ctl } from './icons.ts'
 export const STEPS_JS = `\
   // ---- steps: one frame at a time; the frame each block shows (by id) survives a swap
   const stepsAt = dict();
@@ -24,7 +26,7 @@ export const STEPS_JS = `\
     $$('#left .steps:not(.js)').forEach((s) => {
       s.classList.add('js'); s.tabIndex = 0; s.setAttribute('aria-label', 'Steps. Left and Right arrow keys change the frame');
       const bar = document.createElement('div'); bar.className = 'steps-bar';
-      bar.innerHTML = '<button type="button" class="steps-prev">Prev</button><span class="steps-n" aria-live="polite"></span><button type="button" class="steps-next">Next</button>';
+      bar.innerHTML = '<button type="button" class="quiet steps-prev" title="Previous">${ctl('back', 'Prev')}</button><span class="steps-n" aria-live="polite"></span><button type="button" class="quiet steps-next" title="Next">${ctl('next', 'Next')}</button>';
       s.prepend(bar); stepsShow(s, stepsIndex(s));
     });
   }

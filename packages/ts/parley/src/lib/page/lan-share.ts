@@ -5,10 +5,11 @@
  * sheet shows the link for each of this machine's network addresses with Copy.
  */
 
+import { ctl } from './icons.ts'
 import { sheetHtml } from './sheet.ts'
 
 /** The corner island's button; hidden until the server answers. */
-export const SHARE_BUTTON_HTML = `<button id="share" type="button" class="quiet" hidden title="Share this page on your local network">Share</button>`
+export const SHARE_BUTTON_HTML = `<button id="share" type="button" class="bar-btn" hidden title="Share this page on your local network">${ctl('share', 'Share')}</button>`
 
 /** The sheet. */
 export const SHARE_SHEET_HTML = /* @__PURE__ */ sheetHtml({
@@ -20,7 +21,7 @@ export const SHARE_SHEET_HTML = /* @__PURE__ */ sheetHtml({
   <ul class="share-links" id="share-links"></ul>
   <p class="share-note" id="share-note" hidden><b>Anyone on your network with this link</b> can read this document, comment and answer, and open the files tracked in this repository. Stop sharing makes the link stop working.</p>
   <p class="share-meta" id="share-meta"></p>`,
-  foot: '<span class="spacer"></span><button type="button" id="share-stop" class="quiet" hidden>Stop sharing</button><button type="button" id="share-make" class="primary">Share on network</button>',
+  foot: `<span class="spacer"></span><button type="button" id="share-stop" class="quiet" title="Stop sharing" hidden>${ctl('close', 'Stop sharing')}</button><button type="button" id="share-make" class="primary" title="Share on network">${ctl('share', 'Share on network')}</button>`,
 })
 
 export const SHARE_CSS = `\
@@ -38,7 +39,7 @@ export const SHARE_CSS = `\
 `
 
 /** Asking the server, the sheet's two states, Copy, and Stop sharing. */
-export const SHARE_JS = `\
+export const SHARE_JS = /* @__PURE__ */ (() => `\
   // ---- share: the server opens a second listener on the network, behind a token of its own
   const shareSheet = $('#share-sheet'), shareBtn = $('#share');
   let shareState = {};
@@ -58,8 +59,8 @@ export const SHARE_JS = `\
     if (on) for (const link of links) {
       const li = document.createElement('li'), input = document.createElement('input'), copy = document.createElement('button');
       input.type = 'text'; input.readOnly = true; input.value = link; input.setAttribute('aria-label', 'The network link');
-      copy.type = 'button'; copy.className = 'quiet'; copy.textContent = 'Copy';
-      copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); copy.textContent = 'Copied'; setTimeout(() => (copy.textContent = 'Copy'), 1200); } catch { input.select(); } });
+      copy.type = 'button'; copy.className = 'quiet'; copy.title = 'Copy the link'; copy.innerHTML = '${ctl('copy', 'Copy')}';
+      copy.addEventListener('click', async () => { try { await navigator.clipboard.writeText(link); copied(copy); } catch { input.select(); } });
       li.append(input, copy); list.append(li);
     }
     $('#share-meta').textContent = error ? 'Could not share: ' + error
@@ -84,4 +85,4 @@ export const SHARE_JS = `\
   // Only this machine's page on a parley server gets an answer; elsewhere the button stays hidden.
   if (!DATA.static) shareCall('GET').then((s) => { shareState = s; shareBtn.hidden = false; renderShare(); }, () => {});
 
-`
+`)()

@@ -7,6 +7,7 @@
  * KEYS is the one list of single-key actions. Settings shows it, and the palette runs a key's
  * command by pressing that key on the page, so each key keeps one handler.
  */
+import { ctl } from './icons.ts'
 import { escapeHtml } from '../doc.ts'
 
 /** The single-key actions: the key, how it is shown, and what it does. */
@@ -33,8 +34,7 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
 /** The keys as Settings lists them, the palette's own key first. */
 export const KEYS_HTML = `<dl class="keylist"><dt><kbd class="mod-k">⌘K</kbd></dt><dd>Search commands, items and questions</dd>${KEYS.map((k) => `<dt><kbd>${escapeHtml(k.show ?? k.key)}</kbd></dt><dd>${escapeHtml(k.label)}</dd>`).join('')}</dl>`
 
-export const PALETTE_BTN_HTML = (icon: string): string =>
-  `<button type="button" id="palette-btn" class="bar-btn palette-btn" aria-haspopup="dialog" aria-keyshortcuts="Meta+K" title="Search commands, items and questions">${icon}<span class="palette-word">Search</span><kbd class="mod-k">⌘K</kbd></button>`
+export const PALETTE_BTN_HTML = `<button type="button" id="palette-btn" class="bar-btn palette-btn" aria-haspopup="dialog" aria-keyshortcuts="Meta+K" title="Search commands, items and questions">${ctl('search', 'Search')}<kbd class="mod-k">⌘K</kbd></button>`
 
 export const PALETTE_HTML = `<div id="palette" class="sheet palette" hidden><div class="sheet-body palette-body" role="dialog" aria-modal="true" aria-label="Command palette">
   <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search commands, items and questions" placeholder="Type a command, an item or a question" autocomplete="off" spellcheck="false">

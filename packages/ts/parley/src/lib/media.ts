@@ -5,6 +5,7 @@
  * of modules and several at once exhaust the browser's request pool. A screenshot is a repo path
  * served by `/f/`, or `x/<file>` beside the document.
  */
+import { ctl } from './page/icons.ts'
 import { existsSync } from 'node:fs'
 import { join, posix } from 'node:path'
 
@@ -107,7 +108,7 @@ function storyHtml(ref: StoryRef, base: string | undefined): string {
   const u = storyUrls(ref, base)
   const w = pixels(ref.width, DEFAULT_STORY_WIDTH)
   const h = pixels(ref.height, DEFAULT_STORY_HEIGHT)
-  return `<div class="frame story" data-story-base="${escapeHtml(base)}"><div class="frame-bar"><span class="name">${name}</span><a href="${escapeHtml(u.open)}" target="_blank" rel="noopener">Storybook</a><a href="${escapeHtml(u.full)}" target="_blank" rel="noopener">Frame</a><button type="button" class="frame-expand" title="Expand">Expand</button></div><div class="stage-fit" data-w="${w}" data-h="${h}" style="aspect-ratio: ${w} / ${h}"><iframe data-src="${escapeHtml(u.frame)}" title="${escapeHtml(ref.title ?? ref.id)}" loading="lazy"></iframe></div></div>`
+  return `<div class="frame story" data-story-base="${escapeHtml(base)}"><div class="frame-bar"><span class="name">${name}</span><a href="${escapeHtml(u.open)}" target="_blank" rel="noopener">Storybook</a><a href="${escapeHtml(u.full)}" target="_blank" rel="noopener">Frame</a><button type="button" class="frame-expand" title="Expand">${ctl('expand', 'Expand')}</button></div><div class="stage-fit" data-w="${w}" data-h="${h}" style="aspect-ratio: ${w} / ${h}"><iframe data-src="${escapeHtml(u.frame)}" title="${escapeHtml(ref.title ?? ref.id)}" loading="lazy"></iframe></div></div>`
 }
 
 /** A shot id: the owner part of its regions' node ids, so it takes no dot. */

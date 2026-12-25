@@ -1,7 +1,9 @@
 /** Comments on selected words: the button that starts one, the painted quotes, and the click that opens their thread. */
 
+import { ctl } from './icons.ts'
+
 /** The button that shows beside selected words. */
-export const ANNO_HTML = `<div id="anno" class="anno" hidden><button type="button" id="anno-start"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M2.5 3.5h11v7h-6l-3 2.5v-2.5h-2z" stroke-linejoin="round"/></svg>Comment</button></div>`
+export const ANNO_HTML = `<div id="anno" class="anno" hidden><button type="button" id="anno-start" title="Comment on these words (c)">${ctl('comment', 'Comment')}</button></div>`
 
 /** Painted quotes and the button. */
 export const ANNO_CSS = `\

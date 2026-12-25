@@ -3,7 +3,7 @@ import type { DocMeta, Option, Question } from './doc.ts'
 import { escapeHtml, labelled, PRIORITY_LABEL, prose } from './doc.ts'
 import type { ShapeOf } from './guard.ts'
 import { NODE } from './guard.ts'
-import { showBtn } from './page/icons.ts'
+import { ctl, showBtn } from './page/icons.ts'
 import { hasMedia, MEDIA, mediaHtml } from './media.ts'
 
 /** The value of the "None of these" input; the page reads a pick of it as an ask. `check` reserves it. */
@@ -85,7 +85,7 @@ export function renderQuestion(
       : body
   }
   <details class="q-history" hidden><summary></summary><ul></ul></details>
-  <div class="q-foot"><button type="button" class="quiet send" data-send-question="${id}" hidden>Send to agent</button><span class="sent-mark" hidden></span><button type="button" class="quiet keep-q" data-keep-answer="${id}" title="The question changed after you answered; keep your answer for the new wording" hidden>Keep answer</button><button type="button" class="quiet reopen-q" data-reopen-question="${id}" title="Clear the answer and tell the agent this question is open again" hidden>Reopen question</button></div>
+  <div class="q-foot"><button type="button" class="quiet send" data-send-question="${id}" title="Send to agent" hidden>${ctl('send', 'Send to agent')}</button><span class="sent-mark" hidden></span><button type="button" class="quiet keep-q" data-keep-answer="${id}" title="The question changed after you answered; keep your answer for the new wording" hidden>${ctl('check', 'Keep answer')}</button><button type="button" class="quiet reopen-q" data-reopen-question="${id}" title="Clear the answer and tell the agent this question is open again" hidden>${ctl('undo', 'Reopen question')}</button></div>
   <div class="thread q-thread" hidden></div>
 </article>`
 }

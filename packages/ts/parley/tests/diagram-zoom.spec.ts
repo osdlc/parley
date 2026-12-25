@@ -290,12 +290,12 @@ test.describe('diagram room and zoom', () => {
     await expand(page)
     const fit = await viewBox(page)
     expect(await readout(page)).toBe('Fit')
-    await page.click('#lightbox [aria-label="Zoom in"]')
+    await page.click('#lightbox [data-zoom="+"]')
     expect(await viewBox(page)).not.toBe(fit)
     expect(await readout(page)).toBe('125%')
-    await page.click('#lightbox [aria-label="Zoom out"]')
+    await page.click('#lightbox [data-zoom="-"]')
     expect(await viewBox(page)).toBe(fit)
-    await page.click('#lightbox [aria-label="Zoom out"]')
+    await page.click('#lightbox [data-zoom="-"]')
     expect(await viewBox(page)).toBe(fit)
     for (const key of ['+', '=', 'NumpadAdd']) {
       await page.keyboard.press(key)
@@ -314,7 +314,7 @@ test.describe('diagram room and zoom', () => {
     expect(await readout(page)).toBe('800%')
     const [, , fw] = fit.split(' ').map(Number)
     expect((await vbNums(page))[2]).toBeCloseTo(fw! / 8, 3)
-    await page.click('#lightbox [aria-label="Fit to view"]')
+    await page.click('#lightbox [data-zoom="0"]')
     expect(await viewBox(page)).toBe(fit)
     await page.close()
   })
@@ -459,10 +459,10 @@ test.describe('diagram room and zoom', () => {
         `(() => { const t = document.querySelector('${ta}'); return { v: t.value, caret: t.selectionStart } })()`,
       ),
     ).toEqual({ v: 'a+b-c0', caret: 1 })
-    await page.focus('#lightbox [aria-label="Zoom in"]')
+    await page.focus('#lightbox [data-zoom="+"]')
     await page.keyboard.press('Enter')
     expect(await viewBox(page)).not.toBe(zoomed)
-    await page.focus('#lightbox [aria-label="Fit to view"]')
+    await page.focus('#lightbox [data-zoom="0"]')
     await page.keyboard.press(' ')
     expect(await readout(page)).toBe('Fit')
     await page.close()
@@ -542,9 +542,9 @@ test.describe('diagram room and zoom', () => {
       await expand(page)
       expect(
         await page.evaluate<string[]>(
-          `[...document.querySelectorAll('#lightbox [role=toolbar] button')].map((b) => b.getAttribute('aria-label'))`,
+          `[...document.querySelectorAll('#lightbox [role=toolbar] button')].map((b) => b.textContent + ' | ' + b.title)`,
         ),
-      ).toEqual(['Zoom out', 'Zoom in', 'Fit to view'])
+      ).toEqual(['Zoom out | Zoom out (-)', 'Zoom in | Zoom in (+)', 'Fit | Fit to view (0)'])
       expect(
         await page.evaluate<string>(
           `document.querySelector('#lightbox [role=toolbar]').getAttribute('aria-label')`,

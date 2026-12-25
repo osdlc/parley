@@ -13,7 +13,6 @@ export const BLOCK_CSS = `\
 .code-block:hover { border-color: var(--line); }
 .code-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .code-lang { font: 600 11px var(--mono); text-transform: uppercase; }
-.code-head .copy { padding: 1px 8px; font-size: 11px; border-radius: 999px; }
 .code-block pre.code { font: 12.5px/1.5 var(--mono); white-space: pre; tab-size: 4; background: var(--code-bg); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0; }
 .code-caption { margin-top: 6px; font-size: 13px; }
 
@@ -111,7 +110,7 @@ ${REGION_CSS}/* figure */
 .diagram .edge-text { fill: var(--muted); font-size: 10.5px; font-family: var(--mono); }
 .mermaid-src { margin-top: 6px; font-size: 12px; color: var(--muted); }
 .mermaid-src summary { cursor: pointer; }
-.mermaid-src .copy { margin-top: 6px; padding: 1px 8px; font-size: 11px; border-radius: 999px; }
+.mermaid-src .copy { margin-top: 6px; }
 .mermaid-src pre { margin-top: 6px; font: 11.5px/1.5 var(--mono); background: var(--code-bg); padding: 8px 10px; border-radius: var(--radius-sm); overflow-x: auto; }
 /* code-flow and workflow details chips */
 

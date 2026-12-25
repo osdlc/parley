@@ -1,4 +1,5 @@
 /** Questions: the meter in the status island, the links to the Questions tab, their styles, and answering them. */
+import { ctl } from './icons.ts'
 import type { DocMeta, Question } from '../doc.ts'
 import { escapeHtml, PRIORITY_LABEL } from '../doc.ts'
 
@@ -27,7 +28,7 @@ export function renderQuestionBar(questions: NonNullable<DocMeta['questions']>):
     )
     .join(
       '',
-    )}</div><span class="qbar-tally" id="qbar-tally" title="${QBAR_LEGEND}"></span><button type="button" class="qbar-help" id="qbar-help" aria-expanded="false" aria-controls="qbar-legend" title="What the colours mean"><span class="sr-only">What the colours mean</span></button></div>${QBAR_LEGEND_HTML}`
+    )}</div><span class="qbar-tally" id="qbar-tally" title="${QBAR_LEGEND}"></span><button type="button" class="bar-btn qbar-help" id="qbar-help" aria-expanded="false" aria-controls="qbar-legend" title="What the colours mean">${ctl('question', 'Colours')}</button></div>${QBAR_LEGEND_HTML}`
 }
 
 /** The meter's states: a swatch class, then its words. The segment names use the same words. */
@@ -78,9 +79,7 @@ export const QBAR_CSS = `\
 .qseg-n, .qseg-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .qseg.answered .qseg-n::before { content: '✓ '; }
 /* The legend: a ringed ? that opens it under the meter, with a swatch per state. */
-.qbar-help { flex: none; width: 24px; height: 24px; margin-left: -4px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.qbar-help::before { content: '?'; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 10px/1 var(--sans); }
-.qbar-help:hover, .qbar-help[aria-expanded="true"] { color: var(--fg); }
+.qbar-help { margin-left: -4px; }
 .qbar-legend { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; color: var(--fg); }
 .qbar-legend ul { margin: 0 0 6px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .qbar-legend li { display: flex; align-items: center; gap: 8px; }
@@ -169,8 +168,6 @@ export const ASK_CSS = `\
 .q-foot:empty { display: none; }
 .sent-mark { font-size: 11.5px; color: var(--muted); }
 .q-foot .reopen-q, .q-foot .keep-q { margin-left: auto; }
-.send, .send-all { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
-.send-all { margin-right: 4px; }
 `
 
 /** Hydrating choices, and the rules for answered, closed and reopened. */

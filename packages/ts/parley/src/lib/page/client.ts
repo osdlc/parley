@@ -36,6 +36,14 @@ import { RECT_JS } from './rects.ts'
 
 /** Page state and DOM helpers every part uses. */
 export const STATE_JS = `\
+  /** A control's words, after its icon (ctl). g also changes the icon. A number stands apart: it shows whatever Buttons says. */
+  function setCtl(b, text, g) {
+    if (g) $('use', b).setAttribute('href', '#i-' + g);
+    $$('.w, .ctl-n', b).forEach((x) => x.remove());
+    $('.ic', b).insertAdjacentHTML('afterend', text.replace(/\\d+|\\D+/g, (t) => (/\\d/.test(t) ? '<b class="ctl-n">' + t + '</b>' : '<span class="w">' + esc(t) + '</span>')));
+  }
+  /** A Copy button after its copy. */
+  function copied(b) { setCtl(b, 'Copied', 'check'); setTimeout(() => setCtl(b, 'Copy', 'copy'), 1200); }
   // DATA, ORDER and QBY are replaced when a rewritten document is swapped in (swapDoc).
   // Maps keyed by an id (or by one from the answers file) have no prototype, so constructor and
   // __proto__ read and write like any other id.

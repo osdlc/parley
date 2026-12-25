@@ -1,7 +1,9 @@
 /** Sending: which comments and asks are unsent, and marking them sent. */
 
+import { icon } from './icons.ts'
+
 /** The header's Send all button; shown while something is unsent. */
-export const SEND_ALL_HTML = `<button type="button" class="quiet send-all" id="send-all" title="Send every draft to the agent: comments, notes and questions" hidden></button>`
+export const SEND_ALL_HTML = `<button type="button" class="quiet send-all" id="send-all" title="Send every draft to the agent: comments, notes and questions" hidden>${icon('send')}</button>`
 
 /** unsent, updateSendAll, sendComment, sendChoice and the Send buttons. */
 export const SEND_JS = `\
@@ -13,7 +15,7 @@ export const SEND_JS = `\
   function updateSendAll() {
     const u = unsent(); const n = u.comments.length + u.choices.length;
     // While the server is away a send is kept in this browser and goes when it is back.
-    const b = $('#send-all'); if (b) { b.hidden = n === 0; b.textContent = (away ? 'Queue ' : 'Send ') + n + (n === 1 ? ' draft' : ' drafts'); }
+    const b = $('#send-all'); if (b) { b.hidden = n === 0; setCtl(b, (away ? 'Queue ' : 'Send ') + n + (n === 1 ? ' draft' : ' drafts')); }
   }
   function sendComment(id) { const c = answers.comments.find((c) => c.id === id); if (c && !c.sent) { c.sent = new Date().toISOString(); } }
   /**

@@ -3,6 +3,7 @@
  * holds what a reviewer sets once (style, appearance, text size, density, source links, the card,
  * export), the keys and About.
  */
+import { ctl } from './icons.ts'
 import { sheetHtml } from './sheet.ts'
 import { BUILD_ID, BUILT, version } from '../build-info.ts'
 import type { DocMeta } from '../doc.ts'
@@ -13,13 +14,14 @@ import { PREFS, prefGroup } from './preferences.ts'
 /** The id of each preference's group in Settings. */
 const SETTING_IDS = {
   style: 'style',
+  buttons: 'buttons',
   theme: 'theme',
   text: 'text-size',
   density: 'density',
 } as const
 
 /** The first-visit card: over the conversation's tabs' content, or a strip over the reading where the conversation starts closed. Its words depend on the question count, so the script fills them. */
-export const INTRO_HTML = `<section id="intro" class="intro" aria-label="How to review" hidden><span id="intro-text"></span><button type="button" id="intro-close" class="quiet">Got it</button></section>`
+export const INTRO_HTML = `<section id="intro" class="intro" aria-label="How to review" hidden><span id="intro-text"></span><button type="button" id="intro-close" class="quiet" title="Got it">${ctl('check', 'Got it')}</button></section>`
 
 /** What About shows of the server: its program file, and whether a newer build is on disk. */
 export interface ServerInfo {
@@ -65,7 +67,7 @@ export function SETTINGS_HTML(meta: DocMeta, server?: ServerInfo): string {
     <option value="copy">Copy path</option>${repo ? '\n    <option value="root">Set checkout folder…</option>' : ''}
   </select></label>${
     repo
-      ? `<div class="menu-row" id="root-row"><span class="menu-label">Checkout folder of ${escapeHtml(repo.remote)}</span><span class="root-now"><code id="root-now">Not set</code><button id="set-root" type="button" class="quiet" data-cmd="Set the checkout folder" title="Source links open in your editor once this browser knows where the repository is checked out">Change</button></span><span id="root-form" class="root-form" hidden><input id="root-input" type="text" aria-label="Checkout folder" placeholder="Checkout folder"><button id="root-save" type="button" class="quiet">Save</button><span id="root-msg" class="root-msg" role="alert"></span></span></div>`
+      ? `<div class="menu-row" id="root-row"><span class="menu-label">Checkout folder of ${escapeHtml(repo.remote)}</span><span class="root-now"><code id="root-now">Not set</code><button id="set-root" type="button" class="quiet" data-cmd="Set the checkout folder" title="Source links open in your editor once this browser knows where the repository is checked out">${ctl('pencil', 'Change')}</button></span><span id="root-form" class="root-form" hidden><input id="root-input" type="text" aria-label="Checkout folder" placeholder="Checkout folder"><button id="root-save" type="button" class="quiet" title="Save">${ctl('check', 'Save')}</button><span id="root-msg" class="root-msg" role="alert"></span></span></div>`
       : ''
   }
   </section>
@@ -85,7 +87,7 @@ export const ORIENTATION_CSS = `\
 /* The strip leaves its left end to the words. */
 .banners > .intro { grid-template-columns: 1fr auto; align-items: center; margin: 0; padding: 8px 12px; }
 .intro[hidden] { display: none; }
-.intro button { font-size: 12.5px; padding: 3px 10px; justify-self: end; }
+.intro button { justify-self: end; }
 .settings-body { gap: 14px; }
 .set-group { display: grid; gap: 10px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--line); }
 .set-group h4 { margin: 0; font-size: 13px; }

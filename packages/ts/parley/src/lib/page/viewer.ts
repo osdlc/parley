@@ -1,11 +1,11 @@
 /** The file viewer: a modal that shows a file with its comments beside it. */
 import { CROP_MAX_SIDE } from '../crop.ts'
 import { FILE_CSS, WIKILINK_SCRIPT } from '../file-view.ts'
-import { closeBtn } from './icons.ts'
+import { closeBtn, ctl, icon } from './icons.ts'
 
 /** The modal. */
 export const VIEWER_HTML = `<div id="viewer" class="viewer" hidden><div class="viewer-frame" role="dialog" aria-modal="true" aria-labelledby="viewer-path">
-  <div class="viewer-head"><span class="eyebrow">File</span><span id="viewer-path" class="path"></span><span class="spacer"></span><button type="button" id="viewer-toggle" class="quiet" hidden>Source</button><a id="viewer-tab" href="#" target="_blank" rel="noopener">Open in tab</a>${closeBtn('id="viewer-close"')}</div>
+  <div class="viewer-head"><span class="eyebrow">File</span><span id="viewer-path" class="path"></span><span class="spacer"></span><button type="button" id="viewer-toggle" class="quiet" title="Source" hidden>${ctl('code', 'Source')}</button><a id="viewer-tab" href="#" target="_blank" rel="noopener" class="bar-btn" title="Open in a tab">${ctl('expand', 'Open in tab')}</a>${closeBtn('id="viewer-close"')}</div>
   <div class="viewer-main">
     <div id="viewer-doc" class="viewer-doc"></div>
     <aside class="viewer-side" aria-label="Comments on this file">
@@ -14,7 +14,7 @@ export const VIEWER_HTML = `<div id="viewer" class="viewer" hidden><div class="v
       <div id="viewer-composer"></div>
       <div class="comments" id="viewer-comments"><ul class="comment-list"></ul></div>
       <p class="muted" id="viewer-empty">No comments on this file yet.</p>
-      <form id="viewer-form" class="viewer-form"><textarea rows="3" placeholder="A comment on the whole file…" aria-label="Comment on the whole file"></textarea><div class="form-row"><span class="spacer"></span><button type="submit" class="quiet" value="draft">Save draft</button><button type="submit" class="primary" value="send"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></button></div></form>
+      <form id="viewer-form" class="viewer-form"><textarea rows="3" placeholder="A comment on the whole file…" aria-label="Comment on the whole file"></textarea><div class="form-row"><span class="spacer"></span><button type="submit" class="quiet" value="draft" title="Save draft">${ctl('pencil', 'Save draft')}</button><button type="submit" class="primary" value="send" title="Send to agent">${icon('send')}<span class="w"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></span></button></div></form>
     </aside>
   </div>
 </div></div>`
@@ -133,7 +133,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
     if (lines && md) vview = 'source'; // a line range means lines, not the rendered page
     $('#viewer-path').textContent = path;
     $('#viewer-tab').href = BASE + '/f/' + encPath(path) + (vview ? '?view=' + vview : '') + (hash || '');
-    const toggle = $('#viewer-toggle'); toggle.hidden = !md; toggle.textContent = vview === 'source' ? 'Rendered' : 'Source';
+    const toggle = $('#viewer-toggle'); toggle.hidden = !md; setCtl(toggle, vview === 'source' ? 'Rendered' : 'Source'); toggle.title = toggle.textContent;
     viewer.hidden = false; body.classList.add('viewing'); hideAnno(); $('#viewer-close').focus({ preventScroll: true });
     vdoc.className = 'viewer-doc'; vdoc.innerHTML = '<p class="muted">Loading…</p>'; $('#viewer-note').textContent = '';
     renderComments();
