@@ -294,17 +294,18 @@ test document.
 ### Draft
 
 - **Means**: a comment the reviewer saved but has not sent.
-- **Shows as**: page "Save draft"; Answers file comment with no `sent`; CLI "unsent comments".
+- **Shows as**: page "Save draft", and "Draft" on its row; Answers file comment with no `sent`; CLI "unsent comments".
 
 ### Send
 
 - **Means**: deliver something to the agent now: a comment, an ask back, a note or a reply.
-- **Shows as**: page "Send to agent", "Send N to agent", and "Queue N to agent" while the page
+- **Shows as**: page "Send to agent", "Send N drafts", and "Queue N drafts" while the page
   can't reach the server; Answers file `sent`. A static page has no Send: exporting the answers
   file sends everything unsent.
 - **Not**: finish review, though finishing sends every unsent comment, note and ask back with the
   verdict. Answers go with the verdict, not with Send. The Questions tab says so at its head:
-  "Comments and asks go to the agent now. Answers go when you finish."
+  "Comments, replies and asks go to the agent when you send them. Drafts and answers go when you
+  finish."
 
 ### Thread
 
@@ -337,7 +338,8 @@ test document.
   later in the same thread.
 - **Shows as**: a dot on the reply, its item and its contents entry; "New reply" on a
   question; the status island's count "N new replies"; the `u` key steps to the next one. Answers file
-  `seenReplies` (message id to when it was seen).
+  `seenReplies` (message id to when it was seen), saved with the reviewer's next action; until then
+  the browser keeps it.
 - **Not**: changed, which is a question the agent edited. Not the CLI's new answers, which the
   agent has not read.
 
@@ -349,7 +351,7 @@ test document.
   any thread the agent has written in; the agent can mark any sent thread. The agent's mark takes
   the thread off the waiting list.
 - **Shows as**: page toggle "Mark seen" and "Seen ✓" next to the reply box, offered on a thread the
-  agent has written in, the status island's count "N not seen", and the line "Seen by the agent"; CLI
+  agent has written in, the status island's count "N not marked seen", and the line "Seen by the agent"; CLI
   `answers --ack <thread id>` and `--unack <thread id>`, digest lines "seen by you, no reply: …" and
   "seen by the reviewer: …"; Answers file `reviewerAck` and `agentAck` on a comment or a question's
   answer.
@@ -376,7 +378,7 @@ test document.
 - **Means**: the reviewer's act that ends a round by giving the verdict.
 - **Shows as**: page button "Finish review" and its sheet; CLI `[verdict]`.
 - **Sending**: before it records the verdict, it sends every unsent comment, note and ask back,
-  and stamps every answer `sent`. The sheet says so ("finishing sends them").
+  and stamps every answer `sent`. The sheet says so ("2 drafts; finishing sends them").
 - **Replaces**: "finish" alone in prose when it means this.
 
 ### Verdict
@@ -407,7 +409,7 @@ test document.
 - **Means**: the reviewer's optional text on the whole document for one round, given with the
   verdict. It is the one whole-document input that goes with the verdict; comments on the whole
   document go under About the whole document.
-- **Shows as**: page box "About the whole document" in the Finish review sheet; Answers file
+- **Shows as**: page box "Note with your verdict" in the Finish review sheet; Answers file
   `summary`; CLI digest first line.
 - **Lifetime**: a new round deletes it.
 - **Replaces**: General notes' "Notes on the whole document" box, and Answers file `notes`.

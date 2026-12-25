@@ -15,10 +15,9 @@ answers file holds. The skill text, `/parley:parley` and its `loop.md`, says wha
 - The page is the reading, with the contents on its left and the conversation on its right. Three
   pieces sit over it. The round contents button at the top left opens the contents; its ring fills
   as questions are answered. The status island at the top shows the answered count and the new
-  replies, and folds out into the question meter, the open questions, where answers are saved,
+  replies, then the verdict once the review is finished, and folds out into the question meter, the open questions, where answers are saved,
   whether an agent listens, what waits on the agent, Send, the new-reply count and **Finish
-  review**. The corner island at the top right has the conversation button with its thread count,
-  the light and dark switch, and a fold-out with Style, Appearance, Text size, Density, **Search**
+  review**. The corner island at the top right has the conversation button with its thread count and a fold-out with Style, Appearance, Text size, Density, **Search**
   and **Settings**. With a mouse a fold-out opens under the pointer and closes when it leaves; a
   press holds it open until `Esc`, a press elsewhere, or the focus moving elsewhere.
 - **Style** has two choices, kept per browser. **Islands**, the default, floats those pieces and
@@ -27,19 +26,28 @@ answers file holds. The skill text, `/parley:parley` and its `loop.md`, says wha
   resize by their gutters; the browser keeps which are open and how wide. `[` and `]` open and
   close the panes in both. A floating pane opened from the keyboard takes the focus, and gives it
   back when it closes. Up to 760 px one pane shows at a time, as wide as the screen.
-- A line down the right edge is the whole reading end to end. It marks every question (a ring,
-  filled once answered) and every thread (a dash, thicker with a new reply) at its place, and the
+- A line down the right edge is the whole reading end to end. It marks every question (a ring, filled
+  once answered) and every thread (a dash) at its place, blue when it has a new reply, and the
   span now in view. A click on a mark opens it, a click elsewhere goes there, and a drag scrubs
   the reading and names the marks it passes; a finger's tap opens the nearest mark. The same
   questions and threads show as pins in the margin beside their place, each tied to a faint outline
-  of what it is about; a pin opens its question or thread.
+  of what it is about; a pin opens its question or thread. A question's pin has
+  the colour of its state and a thread's is a speech bubble. The line and the pins also work beside
+  an expanded diagram: a mark on one of its steps pans to that step, and any other mark closes the
+  diagram and goes to its place.
+- **Show in page** is the one control from the conversation to a place in the reading: on a
+  thread's row, an open thread, the new-thread form, a question and the selected item. It opens the folds around the
+  place, brings it to the middle and flashes it. On a screen narrower than 1000 px the conversation
+  drops to the lower half, and a press on its head brings it back up.
 - The reading shows the blocks in order, with every item numbered. The contents is a tree: each
   block with its items under it, and a comment count on every item that has one.
 - The conversation pane is the one place for talk, in three tabs that stay at its top. **Threads**
   is a list of short rows: the quoted words, the start of the comment, and a line that says how many
   messages it has and whether one is new, waiting or a draft. A row opens its thread in the same
   panel, at its first new reply, with **Reply in this thread** kept in view under it; **All
-  threads**, `Esc` or a second press on the tab goes back to the list where it was. A reply typed
+  threads**, `Esc` or a second press on the tab goes back to the list where it was. **Delete
+  thread**, or **Delete draft**, removes it; **Undo** in the notice brings it back for five seconds,
+  and the answers file keeps the thread until then. A reply typed
   and not sent stays in its thread. The list has the selected item first, with its
   details and a **Comment** button, then every other item that has threads; filters show all,
   new replies, waiting or drafts. It shows only what the reading does not: a step's explanation,
@@ -59,9 +67,10 @@ answers file holds. The skill text, `/parley:parley` and its `loop.md`, says wha
 - Click or hover any pane and the others highlight. `j` and `k` step through items. `Tab` also
   reaches every item, and `Enter` opens it. `n` and `p` step through questions; with shift, open
   ones only. `u` steps to new replies. `c` comments on the selected words, or on the selected item
-  when no words are selected. `m` opens the Agent chat tab with the focus in its message box.
+  when no words are selected. The keys work wherever the focus is not in a text field. `m` opens the
+  Agent chat tab with the focus in its message box.
   `Esc` takes one step at a time: it closes the new-thread form with its words
-  kept, goes back from the open thread, closes the item's fold, then clears the selection, then closes
+  kept, goes back from the open thread or the question to its tab, closes the item's fold, then clears the selection, then closes
   a floating conversation. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
   a dialog, the lightbox or the file viewer is open.
 - `⌘K` on a Mac, `Ctrl+K` elsewhere (or **Search** in the corner island), opens the command palette: one
@@ -69,19 +78,23 @@ answers file holds. The skill text, `/parley:parley` and its `loop.md`, says wha
   contents' items, the questions and the other documents. Typing filters it; the arrow keys move,
   `Enter` runs and `Esc` closes. Settings and the `?` sheet list the keys from the same list, and
   a key's command runs that key.
-- The reviewer can select words in the reading or the Threads tab. A **Comment** pill appears.
-  The comment lands on the item under the selection and quotes the words. The quoted words stay
-  highlighted on later renders until they change. A click on quoted words opens their thread,
+- The reviewer can select words in the reading or the Threads tab. A **Comment** pill appears, and
+  the item under the words is not selected.
+  The comment lands on the item under the selection and quotes the words. The quoted words
+  stay highlighted on later renders until they change; a form still open on words that changed says it
+  is now on the whole item. A click on quoted words opens their thread,
   and another click opens the next thread on the same words.
 - The question meter has one segment per question: red open, amber asked back or out of date,
-  green answered; a closed question counts as answered. Its tally ("1 of 5 answered") is the
-  answered count in words; the status island shows the same count short ("1/5") while closed.
+  green answered. Its tally ("1 of 5 answered") counts the questions that are the reviewer's to
+  answer, with the ones the agent closed beside it ("2 closed"); the status island shows the same
+  count short ("1/5 answered", or "1/5" on a phone) while closed.
   `blocking` questions come first, with the tallest bar, then `high` ones, with a
   taller bar; the tally adds "N blocking, N high priority open".
 - The line over the document's title, at the head of the reading, gives the author, the revision
   and when the document was last written.
 - The status island says "Agent listening" while `answers --wait` or `--notify` runs on the
-  document, and "No agent listening" otherwise. A thread waiting on the agent says "Waiting for a
+  document, and "No agent listening" otherwise. With none listening, a send, a reopening and the
+  verdict say the agent gets it when it listens again. A thread waiting on the agent says "Waiting for a
   reply". **Settings** says where each setting is kept. This browser keeps the style, the appearance, where
   source links open, the checkout folder per repository and, in Bars, which panes are open, for
   every document. The answers file keeps whether the first-visit card is shown, so it follows the reviewer
@@ -89,9 +102,11 @@ answers file holds. The skill text, `/parley:parley` and its `loop.md`, says wha
   version, the build id and date baked in at build, and the server's `parley.mjs` (its name only
   on the local network). When a newer build is on disk than the server runs, the page says so and
   asks for a restart; the server checks the file each time it renders a page.
-- A first visit shows a card at the top of the Threads tab on how to review. While the card is
-  due, a screen 1000 px or wider opens the conversation on that tab on load, in both styles, so the
-  card shows; the browser does not keep that as the reader's choice. Once closed it
+- A first visit with questions to answer and no thread yet starts on the Questions tab, unless the
+  browser keeps another. It also shows a card on how to review. While the card is due, a screen 1000
+  px or wider opens the conversation on load, in both styles, and shows the card over its tab; the
+  browser does not keep that as the reader's choice. On a narrower screen the card is a strip over
+  the reading. Once closed it
   stays closed for that document; Settings turns it back on.
 - Every figure and diagram has an expand button that opens it full size. A wide diagram uses the
   reading pane's full width. An expanded diagram fills the screen at the size that fits it, and
@@ -184,16 +199,17 @@ answers file holds. The skill text, `/parley:parley` and its `loop.md`, says wha
   into the thread as a reply.
 - **Finish review** opens a sheet. It lists what is still open and every out-of-date answer. It
   takes an optional finish summary. Then it gives the verdict: **Request changes** or
-  **Approve**. Approve is disabled while a question is open or an answer is out of date. A
+  **Approve**. Approve is disabled while a question is open or an answer is out of date,
+  and the sheet says which. A
   `blocking` question with no current answer is named in a warning at the top of the sheet, with
   a link to it; Request changes still works.
   Finishing sends every draft and every answer.
-- After the verdict, **Change verdict** takes it back within the same round. Until then the page
-  says "Review finished. Edits are kept for the next round." Edits made after the verdict are
+- After the verdict, **Change verdict** takes it back within the same round. Until then the
+  status island shows the verdict, and the page says that edits are kept for the next round. Edits made after the verdict are
   saved and nothing locks; the verdict stands until the agent runs `--new-round`.
 - **Seen** marks a thread read without a reply. The reviewer can mark any thread, comment or
   question, that the agent has written in; the toggle sits next to the reply box and reads "Mark
-  seen", then "Seen ✓". The header counts "N not seen": threads the agent wrote last in that the
+  seen", then "Seen ✓". The status island counts "N not marked seen": threads the agent wrote last in that the
   reviewer has neither marked nor answered, and the count steps to the next. The agent runs
   `answers <id> --ack <thread id>` on any sent thread, which takes it off "waiting for a reply" and
   shows on the page as "Seen by the agent"; `--unack <thread id>` takes it back and a running
