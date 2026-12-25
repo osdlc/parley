@@ -29,7 +29,7 @@ export function islandHtml(part: { meter: string; state: string; actions: string
 export function cornerHtml(tools: string): string {
   const row = (p: (typeof PREFS)[number]) =>
     `<div class="corner-row"><span>${p.label}</span>${prefGroup(p)}</div>`
-  return `<section class="corner" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ICON_TALK}<span class="sr-only">Conversation</span><span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="theme-flip"><span class="flip-light">${ICON_SUN}</span><span class="flip-dark" hidden>${ICON_MOON}</span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ICON_SLIDERS}<span class="sr-only">Style, appearance and tools</span></button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML(ICON_SEARCH)}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ICON_GEAR}<span>Settings</span></button></div></div></section>`
+  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ICON_TALK}<span class="sr-only">Conversation</span><span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="theme-flip"><span class="flip-light">${ICON_SUN}</span><span class="flip-dark" hidden>${ICON_MOON}</span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ICON_SLIDERS}<span class="sr-only">Style, appearance and tools</span></button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML(ICON_SEARCH)}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ICON_GEAR}<span>Settings</span></button></div></div></section>`
 }
 
 /** The keys sheet `?` opens: the page's one list of keys, the same one Settings shows. */
@@ -52,8 +52,8 @@ export const CHROME_CSS = `\
 .top-title { position: fixed; z-index: 12; top: 14px; left: 64px; width: calc(min(20rem, 100vw - 16px) - 68px); height: 40px; display: flex; align-items: center; pointer-events: none; }
 .top-title h1 { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 body:not(.nav-open) .top-title { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.island, .corner { position: fixed; top: 14px; border-radius: 20px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--line); }
-.island.open, .corner.open { background: var(--pane); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+.island, .corner-island { position: fixed; top: 14px; border-radius: 20px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--line); }
+.island.open, .corner-island.open { background: var(--pane); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 .island { z-index: 10; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 120px); transition: left .22s var(--ease); }
 .island.open { z-index: 14; max-width: calc(100vw - 16px); }
 .island-bar { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; margin: 0 auto; padding: 0 16px; overflow: hidden; border: 0; border-radius: 20px; background: transparent; color: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
@@ -82,7 +82,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 .island-state .pill { flex: 0 1 auto; min-width: 0; font-size: 11.5px; white-space: normal; }
 .island-acts { margin-top: 8px; gap: 6px; }
 .island-acts button.quiet, .island-acts #finish { padding: 4px 10px; font-size: 12px; border-radius: 999px; white-space: nowrap; }
-.corner { z-index: 13; right: calc(var(--line-w) + 6px); display: flex; flex-direction: column; align-items: flex-end; max-width: calc(100vw - 16px); }
+.corner-island { z-index: 13; right: calc(var(--line-w) + 6px); display: flex; flex-direction: column; align-items: flex-end; max-width: calc(100vw - 16px); }
 .corner-bar { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 5px; }
 .corner-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 30px; padding: 0 7px; border: 0; border-radius: 15px; background: transparent; color: var(--fg); font: 600 12px var(--sans); cursor: pointer; }
 .corner-btn > span:not(.sr-only) { display: inline-flex; }
@@ -105,7 +105,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 :root[data-style="bars"] .thumb { position: relative; inset: auto; width: 32px; height: 32px; }
 :root[data-style="bars"] .top-title { position: static; width: auto; height: auto; min-width: 0; overflow: visible; clip: auto; pointer-events: auto; }
 :root[data-style="bars"] .top-title h1 { display: block; white-space: nowrap; text-overflow: ellipsis; }
-:root[data-style="bars"] :is(.island, .corner) { position: relative; inset: auto; transform: none; max-width: none; border-radius: 10px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
+:root[data-style="bars"] :is(.island, .corner-island) { position: relative; inset: auto; transform: none; max-width: none; border-radius: 10px; background: none; -webkit-backdrop-filter: none; backdrop-filter: none; box-shadow: none; }
 :root[data-style="bars"] .island-bar { height: 32px; border-radius: 10px; }
 :root[data-style="bars"] :is(.island-bar:hover, .island.open .island-bar) { background: var(--code-bg); }
 :root[data-style="bars"] .corner-bar { height: 36px; padding: 0; }
@@ -122,8 +122,8 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
   .island-bar { height: 36px; gap: 8px; padding: 0 13px; }
   body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::after { content: 'local'; }
   .island-more { width: auto; }
-  .corner { top: 10px; border-radius: 18px; }
-  .corner.open { right: 8px; }
+  .corner-island { top: 10px; border-radius: 18px; }
+  .corner-island.open { right: 8px; }
   .corner-bar { height: 36px; padding: 0 3px; }
   /* The light and dark switch is in the fold-out's Appearance row here. */
   #theme-flip { display: none; }

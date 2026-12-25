@@ -358,6 +358,44 @@ test.describe('the corner island', () => {
   })
 })
 
+test('a matrix’s corner cell stays in its table, and the corner island’s buttons are on top', async () => {
+  test.setTimeout(60_000)
+  const matrix = join(base, 'matrix.html')
+  const doc = {
+    id: 'matrix-page',
+    title: 'A matrix',
+    blocks: [
+      {
+        id: 'm',
+        type: 'matrix',
+        title: 'Stores',
+        rowsTitle: 'System',
+        columnsTitle: 'Property',
+        columns: [{ id: 'ordered', title: 'Ordered' }],
+        rows: [{ id: 'queue', title: 'Queue' }],
+      },
+    ],
+  }
+  writeFileSync(matrix, renderDoc(doc as never, undefined, { static: true }))
+  for (const init of ['', BARS]) {
+    const page = cspSafe(await browser!.newPage())
+    if (init) await page.addInitScript(init)
+    await page.setViewportSize({ width: 1280, height: 900 })
+    await page.goto(`file://${matrix}`)
+    await page.waitForFunction(`document.querySelector('#left th.corner')`, undefined, WAIT)
+    expect(
+      await page.evaluate<string>(`getComputedStyle(document.querySelector('th.corner')).position`),
+    ).toBe('static')
+    // The element at each button's centre is the button itself.
+    expect(
+      await page.evaluate<string[]>(
+        `['talk', 'theme-flip', 'corner-btn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return at.closest('button') ? at.closest('button').id : at.outerHTML.slice(0, 60) })`,
+      ),
+    ).toEqual(['talk', 'theme-flip', 'corner-btn'])
+    await page.close()
+  }
+})
+
 test.describe('the Style setting', () => {
   test('Bars sets one top bar and, on a wide screen, the panes as columns', async () => {
     test.setTimeout(60_000)
