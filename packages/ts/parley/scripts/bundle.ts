@@ -59,9 +59,9 @@ import { spawnRunner } from '@osdlc/command-seam'
 import { Git } from '@osdlc/typed-git'
 import { build, type BuildOptions, type Plugin } from 'esbuild'
 
-import { INDEX_CSS } from '../src/lib/index-page.ts'
+import { INDEX_CSS, INDEX_SCRIPT } from '../src/lib/index-page.ts'
 import { minifyCss } from '../src/lib/page/minify.ts'
-import { THEME_CSS } from '../src/lib/page/tokens.ts'
+import { SHARED_CSS } from '../src/lib/page/corner.ts'
 import { CLIENT } from '../src/lib/page/client.ts'
 import { CSS } from '../src/lib/page/styles.ts'
 import { enumsIn, NOTES_FILE, proseOf } from '../src/lib/notes-types.ts'
@@ -168,13 +168,13 @@ const shareOff: Plugin = {
   },
 }
 /**
- * The index stylesheet starts with the page stylesheet's tokens. The bundle bakes in only the
+ * The index stylesheet starts as the page stylesheet does (`SHARED_CSS`). The bundle bakes in only the
  * index's own rules and the length of the shared prefix (`index-page.ts` takes the prefix from the
- * page stylesheet), so the tokens are in the output once.
+ * page stylesheet), so that part is in the output once.
  */
-const THEME = minifyCss(THEME_CSS)
-if (!CSS.startsWith(THEME) || !INDEX_CSS.startsWith(THEME))
-  fail('the page and index stylesheets no longer start with the tokens')
+const SHARED = minifyCss(SHARED_CSS)
+if (!CSS.startsWith(SHARED) || !INDEX_CSS.startsWith(SHARED))
+  fail('the page and index stylesheets no longer start with the rules they share')
 /**
  * The browser build of the page library (`src/page.ts`, `dist/page.js` and `browser/`): each
  * Node-only import the renderer reaches resolves to a stand-in in `src/browser/`. `node:path` and
@@ -201,8 +201,9 @@ const common: BuildOptions = {
     __PARLEY_BUILD__: JSON.stringify(STAMP),
     __PARLEY_CLIENT__: JSON.stringify(CLIENT),
     __PARLEY_CSS__: JSON.stringify(CSS),
-    __PARLEY_INDEX_CSS__: JSON.stringify(INDEX_CSS.slice(THEME.length)),
-    __PARLEY_THEME_LEN__: String(THEME.length),
+    __PARLEY_INDEX_CSS__: JSON.stringify(INDEX_CSS.slice(SHARED.length)),
+    __PARLEY_SHARED_LEN__: String(SHARED.length),
+    __PARLEY_INDEX_SCRIPT__: JSON.stringify(INDEX_SCRIPT),
     __PARLEY_ENUMS__: JSON.stringify(enumsIn({ PART_NOTES, BLOCK_NOTES })),
   },
   bundle: true,

@@ -14,12 +14,11 @@ import { PALETTE_CSS } from './palette.ts'
 import { ASK_CSS, QBAR_CSS, QUESTION_CSS } from './questions.ts'
 import { NOTICE_CSS } from './status.ts'
 import { STORYBOOK_CSS } from './storybook.ts'
-import { THEME_CSS } from './tokens.ts'
+import { SHARED_CSS } from './corner.ts'
 import { CHROME_CSS } from './chrome.ts'
 import { MARKS_CSS } from './marks.ts'
 import { ROOM_MQ } from './navigation.ts'
 import { minifyCss } from './minify.ts'
-import { BUTTONS_CSS, ICONS_CSS } from './icons.ts'
 import { KEEP_CSS } from './keep.ts'
 import { SHEET_CSS } from './sheet.ts'
 import { UNREAD_CSS } from './unread.ts'
@@ -51,17 +50,6 @@ pre { margin: 0; }
 a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
 .muted { color: var(--muted); }
 button, select, textarea { font: inherit; color: var(--fg); }
-/* Controls. Primary is filled, one to a surface; quiet has an edge; bare (.bar-btn, .show-in, .x-btn) has
-   none, for heads and toolbars. 28px high, 32px in a foot. A pill is for the bar and for filters. */
-button.quiet, button.primary, .bar-btn, .show-in, .x-btn { flex: none; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 28px; height: 28px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--pane); cursor: pointer; font-size: 13px; white-space: nowrap; }
-select.quiet { padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: 8px; background: var(--pane); cursor: pointer; font-size: 13px; }
-button.primary { background: var(--accent-fill); color: #fff; border-color: transparent; font-weight: 600; }
-.bar-btn, .show-in, .x-btn { padding: 0 7px; border-color: transparent; background: none; color: var(--muted); font-size: 12px; }
-:is(button.quiet, .bar-btn, .show-in, .x-btn):hover, .bar-btn[aria-expanded="true"] { background: var(--code-bg); }
-:is(.bar-btn, .x-btn):hover, .bar-btn[aria-expanded="true"] { color: var(--fg); }
-:is(.form-row, .q-foot, .q-finish, .chat-form) > button { min-width: 32px; height: 32px; }
-/* An icon alone is round. */
-:root:not([data-buttons]) :is(button.quiet, button.primary, .bar-btn, .show-in, .x-btn):has(> .ic + .w:last-child) { padding: 0; border-radius: 50%; aspect-ratio: 1; }
 select.quiet { appearance: none; -webkit-appearance: none; padding-right: 22px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 8px) 55%; background-size: 4px 4px; background-repeat: no-repeat; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
@@ -73,11 +61,8 @@ select.quiet { appearance: none; -webkit-appearance: none; padding-right: 22px; 
 .slot { display: contents; }
 `
 
-/** The appearance switch and the save-state pill. */
+/** The save-state pill. */
 export const CONTROLS_CSS = `\
-.segmented { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--line); }
-.segmented button { padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
-.segmented button[aria-checked="true"] { background: var(--pane); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
 .pill { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pill::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--ok); }
 /* Saved in this browser: a diamond, not the server's dot, so colour is not the only difference. */
@@ -129,8 +114,12 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 @media not all and ${ROOM_MQ} {
   :root body.floating.peek.right-open .conv { top: 56vh; transition: top .22s var(--ease); animation: none; }
   body.floating.peek .conv-head { cursor: pointer; }
+  /* The strip that brings it back, clear of the tabs: a finger near a tab presses the tab. */
+  body.floating.peek .conv-grab { display: grid; place-items: center; }
   body.floating.peek .left { scroll-padding-bottom: 44vh; padding-bottom: 70vh; }
 }
+.conv-grab { display: none; flex: none; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
+.conv-grab::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
 .conv-head { flex: none; display: flex; align-items: center; padding-right: 8px; border-bottom: 1px solid var(--line); }
 .nav { flex: 1; overflow: auto; padding: 0 8px 12px; font-size: 13px; }
 .nav-top { flex: none; margin: 0; padding: 12px 8px 6px 16px; }
@@ -295,11 +284,9 @@ export const PRINT_CSS = `\
 
 /** The parts in cascade order. */
 const PARTS = [
-  THEME_CSS,
+  SHARED_CSS,
   BASE_CSS,
-  ICONS_CSS,
   SHEET_CSS,
-  BUTTONS_CSS,
   QBAR_CSS,
   CONTROLS_CSS,
   ORIENTATION_CSS,

@@ -14,7 +14,14 @@ import { embedJson, escapeHtml, priorityRank } from './doc.ts'
 import { questionHash } from './lifecycle.ts'
 import { ANNO_HTML } from './page/annotations.ts'
 import { THREAD_HEAD_HTML } from './page/thread-view.ts'
-import { cornerHtml, islandHtml, KEYS_SHEET_HTML, THUMB_HTML } from './page/chrome.ts'
+import {
+  islandHtml,
+  KEYS_SHEET_HTML,
+  SETTINGS_BTN_HTML,
+  TALK_HTML,
+  THUMB_HTML,
+} from './page/chrome.ts'
+import { cornerHtml } from './page/corner.ts'
 import { CLIENT } from './page/client.ts'
 import { CHAT_HTML, COMPOSER_HTML, sectionHtml } from './page/comments.ts'
 import { EXPORT_SHEET_HTML } from './page/export-sheet.ts'
@@ -26,7 +33,7 @@ import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
 import { INTRO_HTML, type ServerInfo, SETTINGS_HTML, STALE_SERVER } from './page/orientation.ts'
-import { PALETTE_HTML } from './page/palette.ts'
+import { PALETTE_BTN_HTML, PALETTE_HTML } from './page/palette.ts'
 import { questionLink, renderQuestionBar, SEND_RULE_HTML } from './page/questions.ts'
 import { pageStyles } from './page/scale.ts'
 import { SEND_ALL_HTML } from './page/send.ts'
@@ -214,7 +221,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     state: `${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
     actions: `${UNREAD_HTML}${SEND_ALL_HTML}<span class="grow"></span>${exportBtns}${REVIEW_STATE_HTML}`,
   })}
-  <div class="bar-right">${cornerHtml(NAME_BUTTON_HTML + SHARE_BUTTON_HTML)}</div>
+  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML })}</div>
 </header>
 ${FINISH_SHEET_HTML}
 ${SETTINGS_HTML(meta, page.server)}
@@ -246,6 +253,7 @@ ${KEYS_SHEET_HTML}
   </div>
   <div class="gutter" data-gutter="right" role="separator" aria-orientation="vertical" aria-controls="conv" aria-label="Conversation width" tabindex="0"></div>
   <aside class="conv" id="conv" aria-label="Conversation">
+    <button type="button" class="conv-grab" title="Bring the conversation back up" aria-label="Bring the conversation back up"></button>
     <div class="conv-head"><div class="tabs" role="tablist" aria-label="Conversation">
       <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true" title="Threads">${ctl('comment', 'Threads')}<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1" title="Questions">${ctl('question', 'Questions')}<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1" title="Agent chat">${ctl('chat', 'Agent chat')}<span class="tab-n" id="n-doc"></span></button>
     </div>${closeBtn('data-conv-close aria-label="Close the conversation"', 'Close', 'Close the conversation (])')}</div>

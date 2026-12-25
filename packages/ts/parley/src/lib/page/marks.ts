@@ -237,7 +237,7 @@ export const MARKS_JS = `\
   // Capture: a thread's row does not also open under its control.
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { e.stopPropagation(); const of = b.dataset.show.match(/^(.):(.*)$/s); if (of) showInPage(of[1], of[2]); } }, true);
   // The lowered conversation comes back up from a press on its head, or as the reader types in it.
-  $('#conv').addEventListener('click', (e) => { if (e.target.closest('.conv-head')) body.classList.remove('peek'); });
+  $('#conv').addEventListener('click', (e) => { const grab = e.target.closest('.conv-grab'); if (grab || e.target.closest('.conv-head')) body.classList.remove('peek'); if (grab) $('#tab-' + tab).focus({ preventScroll: true }); });
   $('#conv').addEventListener('focusin', (e) => { if (e.target.matches('textarea')) body.classList.remove('peek'); });
   /** Open a mark: its question or its thread in the conversation, and its place in the reading. */
   function openMark(m) {

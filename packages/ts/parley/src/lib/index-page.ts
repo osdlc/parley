@@ -1,14 +1,17 @@
 /**
  * The server's front page: every document in the folder as a card that says who it waits on and
- * how many agent replies are new, with filters by that state. Same tokens and top bar as the page.
+ * how many agent replies are new, with filters by that state. Same tokens and settings as the page.
  */
 import { join } from 'node:path'
 
 import { shortArg } from './cli-path.ts'
 import { escapeHtml } from './doc.ts'
-import { minifyCss } from './page/minify.ts'
+import { CORNER_JS, cornerHtml, FOLD_JS, SHARED_CSS } from './page/corner.ts'
+import { SPRITE_HTML } from './page/icons.ts'
+import { minifyCss, minifyJs } from './page/minify.ts'
+import { PREFS, PREFS_JS } from './page/preferences.ts'
+import { SCALE_CSS, scaleCss } from './page/scale.ts'
 import { CSS } from './page/styles.ts'
-import { THEME_CSS } from './page/tokens.ts'
 import type { Waits } from './waits.ts'
 import { route } from './prose-kit.ts'
 
@@ -42,17 +45,44 @@ const STATE: Record<IndexEntry['on'], [string, string]> = {
 }
 const RANK: Record<IndexEntry['on'], number> = { unreadable: 0, reviewer: 0, agent: 1, finished: 2 }
 
-/** The theme picked in Settings on a document page, applied before the first paint. */
-export const INDEX_SCRIPT = `try{const t=localStorage.getItem('parley:theme');if(t==='light'||t==='dark')document.documentElement.dataset.theme=t}catch{}`
+/**
+ * The index's one script: the settings a review page keeps in this browser, on the root before the
+ * first paint, then the same fold-out to change them. The build bakes in the minified text.
+ */
+declare const __PARLEY_INDEX_SCRIPT__: string | undefined
+export const INDEX_SCRIPT: string =
+  typeof __PARLEY_INDEX_SCRIPT__ === 'string'
+    ? __PARLEY_INDEX_SCRIPT__
+    : minifyJs(`(() => {
+  const root = document.documentElement;
+  for (const { pref, fallback, choices } of ${JSON.stringify(PREFS.map(({ pref, fallback, choices }) => ({ pref, fallback, choices })))}) {
+    try { const kept = localStorage.getItem('parley:' + pref); if (kept !== fallback && choices.includes(kept)) root.dataset[pref] = kept; } catch {}
+  }
+  document.addEventListener('DOMContentLoaded', () => {
+    const body = document.body;
+    const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
+    // The review page's parts ask about its sheets, its fields and its panes. The index has none.
+    const overlayOpen = () => false, isTyping = () => false, setFloat = () => {};
+    ${PREFS_JS}${FOLD_JS}${CORNER_JS}
+  });
+})()`)
 
 const STYLES = `\
 * { box-sizing: border-box; }
 html, body { margin: 0; }
 body { background: var(--bg); color: var(--fg); font: 13px/1.5 var(--sans); -webkit-font-smoothing: antialiased; min-height: 100vh; display: flex; flex-direction: column; }
 a { color: inherit; text-decoration: none; }
+button { font: inherit; color: inherit; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 16px; border-bottom: 1px solid var(--line); background: var(--glass); backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px); font-size: 14px; }
+/* Islands: the name and the settings over the page. Bars: one bar across the top, like a review page's. */
+:root { --line-w: 8px; --bar: 48px; }
+.top { display: flex; align-items: center; gap: 8px; min-height: 48px; padding: 6px 60px 6px 16px; font-size: 14px; }
 .top .brand { font-weight: 600; } .top .sep { color: var(--muted); }
+:root[data-style="bars"] .top { position: sticky; top: 0; z-index: 2; padding-right: 12px; border-bottom: 1px solid var(--line); background: var(--pane); }
+:root[data-style="bars"] .corner-island { margin-left: auto; }
+/* Its only tool here is the close button, which a mouse does not need. */
+@media (hover: hover) { .corner-tools { display: none; } .corner-more { padding-bottom: 8px; } }
+.corner-tools > button { margin-left: auto; }
 .split { flex: 1; display: grid; grid-template-columns: 240px minmax(0, 1fr); }
 .rail { padding: 14px 8px; background: var(--pane); border-right: 1px solid var(--line); }
 .rail h2 { margin: 0 8px 6px; font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
@@ -69,11 +99,11 @@ h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
 .card { display: flex; flex-direction: column; padding: 14px 16px; background: var(--pane); border: 1px solid var(--line); border-radius: var(--radius); }
 .card:hover { border-color: var(--line-strong); }
 .card-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 10px; justify-content: space-between; }
-.card h2 { font-size: 15px; margin: 0; }
+.card h2 { font-size: 16px; margin: 0; }
 .card p { margin: 4px 0 0; color: var(--muted); }
 .meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; margin-top: auto; padding-top: 10px; color: var(--muted); font-size: 12px; }
 .spacer { flex: 1; }
-.chip { font-size: 11.5px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
+.chip { font-size: 12px; font-weight: 600; padding: 1px 8px; border-radius: 999px; white-space: nowrap; }
 .st-you { background: var(--warn-soft); color: var(--warn-text); }
 .st-agent { background: var(--accent-soft); color: var(--accent); }
 .st-done { background: var(--ok-soft); color: var(--ok-text); }
@@ -93,15 +123,20 @@ h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
 `
 
 /**
- * The index stylesheet: the page's tokens and the index's own rules. The build bakes in only the
- * own rules, minified, and the length of the tokens, which it takes from the page stylesheet's start.
+ * The index stylesheet: what it shares with the page (`SHARED_CSS`) and its own rules. The build
+ * bakes in only the own rules, minified, and the length of the shared part, which it takes from the
+ * page stylesheet's start.
  */
 declare const __PARLEY_INDEX_CSS__: string | undefined
-declare const __PARLEY_THEME_LEN__: number
+declare const __PARLEY_SHARED_LEN__: number
 export const INDEX_CSS: string =
   typeof __PARLEY_INDEX_CSS__ === 'string'
-    ? CSS.slice(0, __PARLEY_THEME_LEN__) + __PARLEY_INDEX_CSS__
-    : minifyCss(THEME_CSS + STYLES)
+    ? CSS.slice(0, __PARLEY_SHARED_LEN__) + __PARLEY_INDEX_CSS__
+    : minifyCss(SHARED_CSS + STYLES)
+
+/** With text size and density in it, as `pageStyles` does for the page; made on first use. */
+let scaled: string | undefined
+const styles = (): string => (scaled ??= scaleCss(INDEX_CSS) + SCALE_CSS)
 
 /** Most pressing first (waiting for you, then the agent, then finished), newest first within each. */
 const when = (e: IndexEntry) => String(e.updated ?? e.created)
@@ -181,10 +216,10 @@ export function indexPage(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)} · parley</title>
 <script>${INDEX_SCRIPT}</script>
-<style>${INDEX_CSS}</style>
+<style>${styles()}</style>
 </head>
 <body>
-<header class="top"><a class="brand" href="${route('/')}">parley</a><span class="sep">/</span><span>Documents</span></header>
+<header class="top"><a class="brand" href="${route('/')}">parley</a><span class="sep">/</span><span>Documents</span>${cornerHtml()}</header>
 <div class="split">
 <nav class="rail" aria-label="Show"><h2>Show</h2>${rail}</nav>
 <main class="wrap">
@@ -193,6 +228,7 @@ export function indexPage(
   <div class="cards">${rows || `<p class="empty">${escapeHtml(empty)}</p>`}</div>
 </main>
 </div>
+${SPRITE_HTML}
 </body>
 </html>
 `
