@@ -1,4 +1,4 @@
-/** Navigation: the contents tree, the panes and tabs, selection and the item keys. */
+/** Navigation: the contents tree, the panes, their fold-outs and tabs, selection and the item keys. */
 import type { Section } from '../doc.ts'
 import { escapeHtml } from '../doc.ts'
 
@@ -70,65 +70,61 @@ function navItem(s: Section): string {
 }
 
 /**
- * Runs before the first paint: on a wide screen it collapses the panes this browser keeps as rails
- * and opens the pinned panes it left open (the contents by default, the conversation when the page
- * has questions or findings). It sets the widths it saved and the theme, text size and density, so
- * the page does not jump when the script starts.
+ * Runs before the first paint. It sets the style, theme, text size and density this browser
+ * keeps, and the pane widths it saved. In Bars on a wide screen it opens the columns the reader
+ * left open (the contents by default, the conversation when the page has questions or findings);
+ * in every other case the panes float and start closed. So the page does not jump when the script
+ * starts.
  */
-export const PANES_BOOT_JS = `(()=>{const b=document.body,g=(k)=>{try{return localStorage.getItem('parley:pane:'+k)}catch{return null}};if(matchMedia('(min-width: 1101px)').matches){const r=g('right'),o={nav:g('nav')!=='0',right:r==='1'||(r===null&&b.hasAttribute('data-details'))};for(const k in o)if(g(k+':mode')==='rail')b.classList.add(k+'-rail');else if(o[k])b.classList.add(k+'-open')}for(const k of['nav','right']){const w=g(k+':w');if(w)document.documentElement.style.setProperty('--'+k+'-w',w+'px')}for(const[k,o]of[['theme','system'],['text','normal'],['density','normal']])try{const v=localStorage.getItem('parley:'+k);if(v&&v!==o)document.documentElement.dataset[k]=v}catch{}})()`
+export const PANES_BOOT_JS = `(()=>{const b=document.body,d=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}};for(const[k,o]of[['style','islands'],['theme','system'],['text','normal'],['density','normal']]){const v=g(k);if(v&&v!==o)d.dataset[k]=v}if(d.dataset.style==='bars'&&matchMedia('(min-width: 1101px)').matches){const r=g('pane:right');if(g('pane:nav')!=='0')b.classList.add('nav-open');if(r==='1'||(r===null&&b.hasAttribute('data-details')))b.classList.add('right-open')}else b.classList.add('floating');for(const k of['nav','right']){const w=g('pane:'+k+':w');if(w)d.style.setProperty('--'+k+'-w',w+'px')}})()`
 
-/** The panes: open and close, resize, the conversation tabs, and the bottom tabs on a phone. */
+/** The panes: open and close, float or sit as columns, resize, and the conversation tabs. */
 export const DOCKS_JS = `\
-  // ---- panes: the contents (nav) and the conversation (right) open and close. Wide, they sit
-  // beside the reading and this browser remembers each one's state and width. Up to 1100 px they
-  // float over it, one at a time; up to 760 px the bottom tabs switch between them. Wide, a pane
-  // can also be a rail (see rails below): there <k>-open means its overlay is showing.
-  const body = document.body;
-  const narrowMq = matchMedia('(max-width: 1100px)');
+  // ---- panes: the contents (nav) and the conversation (right) open and close. In the Bars style
+  // on a wide screen they are columns beside the reading, and this browser remembers each one's
+  // state and width. In the Islands style, and up to 1100 px in either, they float over the reading
+  // (body.floating) and start closed; up to 760 px one shows at a time.
+  const body = document.body, root = document.documentElement;
+  const narrowMq = matchMedia('(max-width: 1100px)'), phoneMq = matchMedia('(max-width: 760px)');
   const store = (k, v) => { try { localStorage.setItem('parley:pane:' + k, v); } catch {} };
-  const panes = { nav: $('#nav-pane'), right: $('#conv') };
-  const railOf = (k) => $('[data-rail="' + k + '"]');
-  const isRail = (k) => !narrowMq.matches && body.classList.contains(k + '-rail');
+  const stored = (k) => { try { return localStorage.getItem('parley:pane:' + k); } catch { return null; } };
+  const floats = () => root.dataset.style !== 'bars' || narrowMq.matches;
   const isOpen = (k) => body.classList.contains(k + '-open');
-  // held: the overlay stays until dismissed. opens: counts opens, so a click that reopens it wins.
-  const held = {}, railT = {}, opens = { nav: 0, right: 0 };
-  let railQuiet = false;
   let tab = 'threads';
-  function syncBars() {
-    $$('[data-toggle], [data-rail]').forEach((b) => b.setAttribute('aria-expanded', String(isOpen(b.dataset.toggle || b.dataset.rail))));
-    $$('[data-pane]').forEach((x) => { x.checked = body.classList.contains(x.dataset.pane + '-open'); });
-    const view = body.classList.contains('nav-open') && narrowMq.matches ? 'nav' : body.classList.contains('right-open') ? (tab === 'questions' ? 'questions' : 'threads') : 'read';
-    $$('[data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === view)));
-  }
-  /** Open or close a pane. remember: the reader did it, so a wide screen keeps it for next time. */
+  function syncToggles() { $$('[data-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(isOpen(b.dataset.toggle)))); }
+  /** Open or close a pane. remember: the reader did it, so a column keeps it for next time. */
   function openPane(k, on, remember) {
-    const was = isOpen(k);
+    body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
-    if (on && narrowMq.matches) body.classList.remove((k === 'nav' ? 'right' : 'nav') + '-open');
-    // A rail's overlay is held until dismissed, and closing it gives the focus back to the rail.
-    if (isRail(k)) { clearTimeout(railT[k]); held[k] = on; if (on) opens[k]++; else if (was && panes[k].contains(document.activeElement)) railFocus(k); }
-    else if (remember && !narrowMq.matches) store(k, on ? '1' : '0');
-    syncBars();
+    if (on && phoneMq.matches) body.classList.remove((k === 'nav' ? 'right' : 'nav') + '-open');
+    if (remember && !floats()) store(k, on ? '1' : '0');
+    syncToggles(); marksSoon();
   }
   function openRight(on) { openPane('right', on); }
-  // Up to 1100 px the panes float, so the page opens with both closed.
-  function setNarrow() { body.classList.toggle('narrow', narrowMq.matches); if (narrowMq.matches) body.classList.remove('nav-open', 'right-open'); syncBars(); }
-  setNarrow(); narrowMq.addEventListener('change', setNarrow);
+  /** The style or the width changed. Floating panes start closed; columns come back as the reader left them. */
+  function setFloat() {
+    const f = floats(), was = body.classList.contains('floating'); if (f === was) return;
+    body.classList.toggle('floating', f);
+    const r = stored('right');
+    body.classList.toggle('nav-open', !f && stored('nav') !== '0');
+    body.classList.toggle('right-open', !f && (isOpen('right') || r === '1' || (r === null && body.hasAttribute('data-details'))));
+    syncToggles(); marksSoon();
+  }
+  narrowMq.addEventListener('change', setFloat);
+  syncToggles();
   /** Show a tab. remember: the reader picked it, so this browser opens on it next time. */
   function setTab(t, remember) {
     tab = t; if (remember) store('tab', t);
     $$('[data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !on; });
-    syncBars();
   }
   try { const t = localStorage.getItem('parley:pane:tab'); if (t && $('#tab-' + t)) setTab(t); } catch {}
   /** Open the conversation on the tab that holds el. */
   function reveal(el) { const p = el.closest('.panel'); if (p) { setTab(p.id.slice(6)); openRight(true); } }
-  /** A tab's count, beside its name and on its bottom tab. */
+  /** A tab's count, beside its name; the threads' also on the conversation button. */
   function tabCount(t, text) {
-    text = text ? String(text) : ''; const n = $('#n-' + t), v = $('#v-' + t);
-    if (n) n.textContent = text; if (v) v.textContent = text.split(' ')[0];
-    // The rail counts threads and open questions, named in words.
-    tally($('#r-' + t), parseInt(text, 10) || 0, t === 'threads' ? ' thread' : ' open question');
+    text = text ? String(text) : ''; const n = $('#n-' + t);
+    if (n) n.textContent = text;
+    if (t === 'threads') $('#talk-n').textContent = text;
   }
   const tablist = $('.tabs');
   tablist.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab, true); });
@@ -137,86 +133,59 @@ export const DOCKS_JS = `\
     e.preventDefault(); const bs = $$('[data-tab]', tablist); const b = bs[(bs.indexOf(e.target) + step + bs.length) % bs.length];
     setTab(b.dataset.tab, true); b.focus();
   });
+  // ---- fold-outs: the floating contents, the status island and the corner's settings. With a
+  // mouse one opens when the pointer rests on it and closes when the pointer leaves. A press on its
+  // button holds it open until Esc, a second press or a press elsewhere. One is open at a time.
+  // zones: what the pointer may rest on. btn: takes the focus back. can: whether hover opens it now.
+  const folds = [];
+  function foldOut(zones, btn, shown, show, can) {
+    let t = 0, held = false;
+    const has = (el) => zones.some((z) => z.contains(el));
+    const set = (on) => {
+      if (on) folds.forEach((f) => { if (f !== me) f.close(); });
+      const a = document.activeElement; const back = !on && has(a) && a !== btn;
+      show(on); if (back) btn.focus({ preventScroll: true });
+    };
+    const me = {
+      has, shown,
+      toggle() { clearTimeout(t); held = shown() ? !held : true; set(held); },
+      close() { clearTimeout(t); held = false; if (shown()) set(false); },
+    };
+    const mouse = (e) => e.pointerType === 'mouse' && (!can || can());
+    for (const z of zones) {
+      z.addEventListener('pointerenter', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!shown()) { held = false; t = setTimeout(() => set(true), 70); } });
+      z.addEventListener('pointerleave', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!held) t = setTimeout(() => { if (!held && shown() && !has(document.activeElement)) set(false); }, 260); });
+    }
+    folds.push(me); return me;
+  }
+  /** Give the focus back to el, or to the button of the fold-out that hides it. */
+  function focusBack(el) {
+    const f = el.getClientRects().length ? el : el.closest('#corner') ? $('#corner-btn') : el.closest('#island') ? $('#island-bar') : el.closest('#nav-pane') ? $('#thumb') : null;
+    if (f) f.focus({ preventScroll: true });
+  }
+  document.addEventListener('pointerdown', (e) => folds.forEach((f) => { if (!f.has(e.target)) f.close(); }));
+  // Esc closes an open fold-out first, unless it is typed in a field outside it.
+  document.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || overlayOpen()) return;
+    const open = folds.filter((f) => f.shown());
+    if (!open.length || $('#qbar-legend:not([hidden])') || (e.target.matches('textarea, input, select') && !open.some((f) => f.has(e.target)))) return;
+    e.stopImmediatePropagation(); open.forEach((f) => f.close());
+  });
+  // The contents float under the thumb; as a column, the thumb shows and hides it and nothing folds.
+  const navFold = foldOut([$('#thumb'), $('#nav-pane')], $('#thumb'), () => floats() && isOpen('nav'), (on) => openPane('nav', on), () => floats());
+  /** The thumb, the conversation button, [ and ]. */
+  function togglePane(k) { if (k === 'nav' && floats()) navFold.toggle(); else openPane(k, !isOpen(k), true); }
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-toggle]');
-    if (t) { openPane(t.dataset.toggle, !body.classList.contains(t.dataset.toggle + '-open'), true); return; }
-    // A pane's pin button picks pinned or rail in Settings, which keeps the choice.
-    const pin = e.target.closest('[data-pin]');
-    if (pin) { $('#' + pin.dataset.pin + '-mode [data-mode="' + (pin.getAttribute('aria-pressed') === 'true' ? 'rail' : 'pin') + '"]').click(); return; }
-    const v = e.target.closest('[data-view]'); if (!v) return;
-    const view = v.dataset.view;
-    if (view === 'nav') openPane('nav', true);
-    else if (view === 'read') { body.classList.remove('nav-open', 'right-open'); syncBars(); }
-    else { setTab(view, true); openPane('right', true, true); }
+    if (t) { togglePane(t.dataset.toggle); return; }
+    if (e.target.closest('.conv-close')) { openPane('right', false, true); focusBack($('#talk')); }
   });
   // [ and ] open and close the contents and the conversation.
   document.addEventListener('keydown', (e) => {
     if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('textarea, input, select') || body.classList.contains('viewing')) return;
-    const k = e.key === '[' ? 'nav' : 'right'; openPane(k, !body.classList.contains(k + '-open'), true);
+    togglePane(e.key === '[' ? 'nav' : 'right');
   });
-  // ---- rails: on a wide screen each pane is pinned (a column, as above) or a rail, a narrow strip
-  // that opens the pane over the reading. Hover opens it after a short delay and leaving closes it;
-  // focus on the rail opens it at once. A click on the rail, a click inside the pane, or an
-  // explicit open (m, c, ], the toggle) holds it open until Esc, a click on the rail or a click
-  // elsewhere. A selection opens the conversation, as in pinned mode. Settings keeps the choice
-  // per browser and pane.
-  const RAIL_OPEN_MS = 250, RAIL_CLOSE_MS = 300;
-  /** Focus the rail without opening its pane again. */
-  function railFocus(k) { railQuiet = true; railOf(k).focus({ preventScroll: true }); railQuiet = false; }
-  /** Pinned or rail. init: the stored choice on load, which opens and closes nothing. */
-  function setRail(k, on, init) {
-    const inside = panes[k].contains(document.activeElement);
-    body.classList.toggle(k + '-rail', on);
-    $$('[data-pin="' + k + '"]').forEach((b) => b.setAttribute('aria-pressed', String(!on)));
-    // Settings' open checkbox is for a pinned pane; its row goes when neither pane is pinned.
-    const box = $('[data-pane="' + k + '"]'); box.parentElement.hidden = on;
-    box.closest('.menu-row').hidden = $$('[data-pane]').every((x) => x.parentElement.hidden);
-    if (!init && !narrowMq.matches) {
-      if (on) { body.classList.remove(k + '-open'); if (inside) railFocus(k); }
-      else openPane(k, true, true);
-    }
-    syncBars();
-  }
-  /** Hover or focus: open the pane, not held. */
-  const railPeek = (k) => { if (isRail(k) && !isOpen(k)) { openPane(k, true); held[k] = false; } };
-  for (const k of ['nav', 'right']) {
-    const r = railOf(k), p = panes[k];
-    const mouse = (e) => e.pointerType === 'mouse' && isRail(k);
-    const away = (el) => !r.contains(el) && !p.contains(el);
-    r.addEventListener('pointerenter', (e) => { if (!mouse(e)) return; clearTimeout(railT[k]); if (!isOpen(k)) railT[k] = setTimeout(() => railPeek(k), RAIL_OPEN_MS); });
-    p.addEventListener('pointerenter', (e) => { if (mouse(e)) clearTimeout(railT[k]); });
-    for (const el of [r, p]) {
-      el.addEventListener('pointerleave', (e) => {
-        if (!mouse(e)) return; clearTimeout(railT[k]);
-        if (isOpen(k) && !held[k]) railT[k] = setTimeout(() => { if (!held[k] && !p.contains(document.activeElement)) openPane(k, false); }, RAIL_CLOSE_MS);
-      });
-      el.addEventListener('focusout', (e) => { if (isRail(k) && isOpen(k) && !held[k] && away(e.relatedTarget) && !p.matches(':hover')) openPane(k, false); });
-    }
-    r.addEventListener('focus', () => { if (!railQuiet) railPeek(k); });
-    r.addEventListener('click', () => {
-      if (!isRail(k)) return;
-      if (isOpen(k) && held[k]) { openPane(k, false); return; }
-      openPane(k, true);
-      const f = k === 'nav' ? $('#nav .nav-item.on') || $('#nav .nav-item, #nav .nav-block') : $('#conv [role="tab"][aria-selected="true"]');
-      if (f) f.focus({ preventScroll: true });
-    });
-    p.addEventListener('pointerdown', () => { if (isRail(k) && isOpen(k)) held[k] = true; });
-  }
-  // A click outside an open overlay closes it, unless the click opened it again.
-  document.addEventListener('click', (e) => {
-    if (e.target.closest('.sheet, #lightbox, #viewer, #anno, .qpop')) return;
-    for (const k of ['nav', 'right']) {
-      if (!isRail(k) || !isOpen(k) || railOf(k).contains(e.target) || panes[k].contains(e.target)) continue;
-      const n = opens[k]; setTimeout(() => { if (opens[k] === n && isOpen(k)) openPane(k, false); });
-    }
-  }, true);
-  // Esc closes the open overlays first, unless it is typed in a field outside them.
-  document.addEventListener('keydown', (e) => {
-    const ks = ['nav', 'right'].filter((k) => isRail(k) && isOpen(k));
-    if (e.key !== 'Escape' || !ks.length || overlayOpen() || (e.target.matches('textarea, input, select') && !e.target.closest('#nav-pane, #conv'))) return;
-    e.stopImmediatePropagation(); ks.forEach((k) => openPane(k, false));
-  });
-  // ---- resizing: drag a gutter, or focus it and use the arrow keys. Each width is kept per browser.
+  // ---- resizing: as columns, drag a gutter, or focus it and use the arrow keys. Each width is kept per browser.
   const WIDTHS = { nav: [180, 480, 260], right: [300, 760, 400] };
   function paneWidth(k) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--' + k + '-w')) || WIDTHS[k][2]; }
   function setWidth(k, w) {
@@ -287,6 +256,7 @@ export const DOCKS_JS = `\
       if (nq) { const b = sum(qb), h = sum(qh); nq.classList.toggle('pri-high', b + h > 0); if (b) nq.title += ', ' + b + ' blocking'; if (h) nq.title += ', ' + h + ' high priority'; if (b + h) nq.setAttribute('aria-label', nq.title); }
       tally($(':scope > .nav-c', row), sum(c), ' thread');
     });
+    drawIsland(); marksSoon();
   }
 
 `
@@ -310,7 +280,7 @@ export const SELECTION_JS = `\
   function select(id, opts = {}) {
     const before = selected && DATA.sectionOf[selected];
     selected = id;
-    if (!id) { if (narrowMq.matches) openRight(false); }
+    if (!id) { if (floats()) openRight(false); }
     // On a narrow screen the conversation would cover the reading, which holds the item's detail.
     else if (opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !opts.stay && !(opts.from === 'left' && narrowMq.matches)) { setTab('threads'); openRight(true); }
     const section = id && DATA.sectionOf[id];
@@ -383,7 +353,8 @@ export const SELECTION_JS = `\
     const listing = node && node.classList.contains('code-block') && e.target.closest('pre');
     if (listing && String(getSelection()).trim() && listing.contains(getSelection().anchorNode)) return;
     if (!node) return;
-    if (node.closest('#nav')) { e.preventDefault(); if (narrowMq.matches || isRail('nav')) openPane('nav', false); }
+    // On a phone the contents cover the reading, so a row picked there closes them.
+    if (node.closest('#nav')) { e.preventDefault(); if (phoneMq.matches) openPane('nav', false); }
     const from = node.closest('#right') ? 'right' : node.closest('#nav') ? 'nav' : 'left';
     select(node.dataset.node, { from });
   });

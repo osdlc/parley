@@ -1,12 +1,12 @@
 /**
  * Your name on the page. The server stamps who wrote each comment, message and answer (lib/who.ts):
- * on this machine it is the person running parley (GET /me), and the top bar's name button renames
+ * on this machine it is the person running parley (GET /me), and the corner island's name button renames
  * them (PUT /me). On the network link the page is a guest's: the browser keeps a random id and the
  * name the guest picks, asks for the name on the first visit, and sends both with each save in a
  * `parley-who` header. A static page has no server, so no name button.
  */
 
-/** The top bar's name button; hidden until the server answers GET /me. */
+/** The corner island's name button; hidden until the server answers GET /me. */
 export const NAME_BUTTON_HTML = `<button id="me" type="button" class="quiet" hidden title="The name your comments and answers carry. Click to change it">You</button>`
 
 /** The sheet that asks for the name. */

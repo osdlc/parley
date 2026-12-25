@@ -80,7 +80,7 @@ export const NOTICE_JS = `\
   function setListening(on) {
     const l = $('#listener'); if (!hosted) return;
     l.hidden = false; l.classList.toggle('on', on);
-    l.textContent = on ? 'Agent listening' : 'No agent listening'; l.dataset.short = on ? 'Listening' : 'Not listening';
+    l.textContent = on ? 'Agent listening' : 'No agent listening';
     // Waiting threads show dots or a warning from this (pendingHtml); losing the agent mid-wait is also said once.
     const was = document.body.dataset.agent; document.body.dataset.agent = on ? 'on' : 'off';
     if (was === 'on' && !on && $('.msg.pending.awaiting')) notice('The agent stopped listening. Your messages are saved; ask your agent to listen again');

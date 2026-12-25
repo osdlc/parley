@@ -219,7 +219,7 @@ server never grants. Requests on the network listener need its token in the same
 
 Each comment, message and answer carries who wrote it (`who` in the answers file). On this
 machine's page that is the person running parley: `node parley.mjs me` prints the name and
-`--name <name>` changes it, as does the name button in the page's top bar (`PUT /me`, from this
+`--name <name>` changes it, as does the name button in the page's corner island (`PUT /me`, from this
 machine only). The name is in `.parley/identity.json` at the project root when that file exists,
 else in `$XDG_CONFIG_HOME/parley/identity.json` (`~/.config/parley/identity.json`). It is made on
 first use from `git config user.name`; when the home folder cannot be written, as in a sandbox, it

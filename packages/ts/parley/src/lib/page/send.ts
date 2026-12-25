@@ -13,7 +13,7 @@ export const SEND_JS = `\
   function updateSendAll() {
     const u = unsent(); const n = u.comments.length + u.choices.length;
     // While the server is away a send is kept in this browser and goes when it is back.
-    const b = $('#send-all'); if (b) { b.hidden = n === 0; const v = away ? 'Queue ' + n : 'Send ' + n; b.textContent = v + ' to agent'; b.dataset.short = v; }
+    const b = $('#send-all'); if (b) { b.hidden = n === 0; const v = away ? 'Queue ' + n : 'Send ' + n; b.textContent = v + ' to agent'; }
   }
   function sendComment(id) { const c = answers.comments.find((c) => c.id === id); if (c && !c.sent) { c.sent = new Date().toISOString(); } }
   /**

@@ -1,6 +1,6 @@
 /**
  * New replies: agent replies the reviewer has not seen. Each one has a dot on its message, its item
- * and its contents entry, and the status bar counts them. `u` or the count steps to the next one. A
+ * and its contents entry, and the status island counts them. `u` or the count steps to the next one. A
  * reply counts as seen once it has been in view for a second: at least half of it on screen, or,
  * for a reply taller than the screen, at least half the screen full of it. The mark is kept in the
  * page and saved to the answers file (`seenReplies`) with the reviewer's next action; looking
@@ -8,10 +8,10 @@
  * without a mark: the reviewer wrote after it. A reply that arrives is said in the notice.
  */
 
-/** The status bar count. Hidden while there is nothing new. */
+/** The status island's count. Hidden while there is nothing new. */
 export const UNREAD_HTML = `<button type="button" id="unread" class="quiet unread-count" title="Go to the next reply you have not seen (u)" hidden></button><button type="button" id="unseen" class="quiet unseen-count" title="Threads the agent wrote in that you have not marked seen or answered; go to the next" hidden></button>`
 
-/** The dots and the status bar count. */
+/** The dots and the count in the status island. */
 export const UNREAD_CSS = `\
 /* new replies: an accent dot on the message, its item and its contents entry */
 .unseen-count { white-space: nowrap; border-radius: 999px; }
@@ -19,8 +19,7 @@ export const UNREAD_CSS = `\
 .unread-count::before, .msg.unread .who::after, .nav-item.unread::after { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .msg.unread .who::after { display: inline-block; margin-left: 6px; vertical-align: 1px; }
 .nav-item.unread::after { align-self: center; margin-left: auto; }
-.tabs [role="tab"].unread::after, .tabbar button.unread::after, .q-link.unread .q-link-t::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
-.tabbar button.unread::after { position: absolute; top: 4px; left: calc(50% - 16px); margin: 0; }
+.tabs [role="tab"].unread::after, .q-link.unread .q-link-t::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
 .q-pill.unread::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: currentColor; margin-right: 5px; vertical-align: 0; }
 
 `
@@ -51,15 +50,15 @@ export const UNREAD_JS = `\
     $$('.question[data-question]').forEach((q) => q.classList.toggle('unread', qs.has(q.dataset.question)));
     $$('#nav .nav-item[data-node]').forEach((n) => n.classList.toggle('unread', secs.has(n.dataset.node)));
     $$('.node[data-node]').forEach((n) => n.classList.toggle('unread', secs.has(n.dataset.node)));
-    // The tab, and its bottom tab on a phone, that holds a new reply gets a dot; so does a question's link.
+    // The tab that holds a new reply gets a dot; so do a question's link and the conversation button.
     $$('[data-nav-question]').forEach((l) => l.classList.toggle('unread', qs.has(l.dataset.navQuestion)));
-    $$('#tab-questions, [data-view="questions"]').forEach((t) => t.classList.toggle('unread', qs.size > 0));
-    // The whole document's replies dot its own tab; on a phone the Threads bottom tab opens the conversation pane.
+    $('#tab-questions').classList.toggle('unread', qs.size > 0);
+    // The whole document's replies dot its own tab.
     $('#tab-threads').classList.toggle('unread', [...secs].some((s) => s !== DATA.doc));
     $('#tab-doc').classList.toggle('unread', secs.has(DATA.doc));
-    $('[data-view="threads"]').classList.toggle('unread', secs.size > 0);
-    const b = $('#unread'); b.hidden = !list.length; b.textContent = list.length + (list.length === 1 ? ' new reply' : ' new replies'); b.dataset.short = list.length + ' new';
-    watchUnread(list); renderUnseen();
+    $('#talk').classList.toggle('unread', list.length > 0); $('#talk-new').textContent = list.length ? ', new replies' : '';
+    const b = $('#unread'); b.hidden = !list.length; b.textContent = list.length + (list.length === 1 ? ' new reply' : ' new replies');
+    watchUnread(list); renderUnseen(); drawIsland(); marksSoon();
   }
   // A new reply shown for a second is seen. The observer finds the ones at least partly on screen; a closed pane is
   // on screen too, only hidden, so one shared timer checks them every quarter second. It runs only
@@ -106,7 +105,7 @@ export const UNREAD_JS = `\
     const q = els.map((m) => m.closest('.question')).find(Boolean); if (q) markAnswered(q.dataset.question);
     scheduleUnread();
   }
-  // Threads the agent wrote last in, that the reviewer has neither marked seen nor answered. The status bar counts them; the count steps to the next.
+  // Threads the agent wrote last in, that the reviewer has neither marked seen nor answered. The status island counts them; the count steps to the next.
   function unseenThreads() {
     const need = (t) => !!t && !!t.sent && (t.replies || []).length > 0 && agentReplied(t) && !acked(t, 'reviewer');
     return [...answers.comments.filter(need).map((c) => '[data-comment="' + CSS.escape(c.id) + '"]'), ...DATA.questions.filter((q) => need(answers.choices[q.id])).map((q) => '.question[data-question="' + CSS.escape(q.id) + '"]')];
@@ -114,7 +113,7 @@ export const UNREAD_JS = `\
   let unseenAt = -1;
   function renderUnseen() {
     const n = unseenThreads().length; const b = $('#unseen');
-    b.hidden = !n; b.textContent = n + ' not seen'; b.dataset.short = n + ' unseen';
+    b.hidden = !n; b.textContent = n + ' not seen';
   }
   $('#unseen').addEventListener('click', () => {
     const list = unseenThreads(); if (!list.length) return;
@@ -122,7 +121,7 @@ export const UNREAD_JS = `\
     const el = $$(list[unseenAt]).find((x) => !x.closest('.qpop')); const m = el && $$('.msg.agent[data-msg]', el).pop();
     if (m) showReply(m);
   });
-  // u and the status bar count step through the new replies in page order, back to the first after the last.
+  // u and the status island's count step through the new replies in page order, back to the first after the last.
   let unreadAt = null;
   function nextUnread() {
     const list = unreadReplies();

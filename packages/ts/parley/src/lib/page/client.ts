@@ -11,6 +11,8 @@ import { SHARE_JS } from './lan-share.ts'
 import { FINISH_JS } from './finish.ts'
 import { LIGHTBOX_JS } from './lightbox.ts'
 import { LINE_LINKS_JS } from './line-links.ts'
+import { CHROME_JS } from './chrome.ts'
+import { MARKS_JS } from './marks.ts'
 import { DOCKS_JS, DOCS_MENU_JS, SELECTION_JS } from './navigation.ts'
 import { PREFERENCES_JS } from './preferences.ts'
 import { CHECKS_JS } from './checks.ts'
@@ -80,7 +82,7 @@ export const BOOT_JS = `\
     let carried = null; try { carried = (JSON.parse(sessionStorage.getItem('parley:scroll:' + DATA.doc) || 'null') || {}).seen; } catch {}
     if (Array.isArray(carried)) { carried.forEach((k) => seen.set(k, 0)); primed = true; }
     hydrateChoices(); renderComments(); checkChips(); keepToggles(); primed = true;
-    probe();
+    showIntro(); probe();
     const first = location.hash.slice(1);
     const restored = restoreScroll();
     if (first) select(first, restored ? { from: 'none' } : {});
@@ -91,6 +93,8 @@ export const BOOT_JS = `\
 const PARTS = [
   STATE_JS,
   DOCKS_JS,
+  MARKS_JS,
+  CHROME_JS,
   SYNC_JS,
   DETAIL_JS,
   SELECTION_JS,

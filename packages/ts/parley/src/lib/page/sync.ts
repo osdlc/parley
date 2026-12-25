@@ -745,7 +745,7 @@ export const SWAP_JS = `\
     $$('[data-live] details').forEach((d) => { const k = detailsKey(d); if (ui.open.has(k)) d.open = ui.open.get(k); });
     ui.auto.forEach((id) => { const d = document.getElementById(id); if (d) d.dataset.auto = ''; });
     $$('#nav [aria-expanded]').forEach((b) => { if (ui.folded.has(foldKey(b))) b.setAttribute('aria-expanded', 'false'); });
-    hydrateChoices(); renderComments();
+    hydrateChoices(); renderComments(); watchMarks();
     const fields = fieldsByKey();
     ui.values.forEach((v, k) => { const f = fields.get(k); if (!f) return; f.value = v; if (f.closest('.reply-form')) { f.style.height = 'auto'; f.style.height = f.scrollHeight + 'px'; } });
     const moved = rehome(ui, fields);

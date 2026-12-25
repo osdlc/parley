@@ -5,7 +5,7 @@
  * sheet shows the link for each of this machine's network addresses with Copy.
  */
 
-/** The top bar's button; hidden until the server answers. */
+/** The corner island's button; hidden until the server answers. */
 export const SHARE_BUTTON_HTML = `<button id="share" type="button" class="quiet" hidden title="Share this page on your local network">Share</button>`
 
 /** The sheet. */

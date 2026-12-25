@@ -1,37 +1,67 @@
 /**
- * Per-browser preferences: appearance, text size, density, and the editor and checkout folder that
- * source links open in. Settings shows them.
+ * Per-browser preferences: style, appearance, text size, density, and the editor and checkout
+ * folder that source links open in. Settings shows them all; the corner island's fold-out shows the
+ * first four again.
  */
+import { escapeHtml } from '../doc.ts'
 import { SOURCE_URLS_JS } from './source-urls.ts'
+
+/**
+ * The choices a reader makes with a row of buttons. `pref` is the key under `parley:` in the
+ * browser's storage and the root's `data-<pref>`; the `fallback` choice sets nothing on the root.
+ */
+export const PREFS = [
+  { pref: 'style', label: 'Style', fallback: 'islands', choices: ['islands', 'bars'] },
+  { pref: 'theme', label: 'Appearance', fallback: 'system', choices: ['system', 'light', 'dark'] },
+  { pref: 'text', label: 'Text size', fallback: 'normal', choices: ['small', 'normal', 'large'] },
+  { pref: 'density', label: 'Density', fallback: 'normal', choices: ['compact', 'normal', 'cozy'] },
+] as const
+
+const word = (s: string) => s[0]!.toUpperCase() + s.slice(1)
+
+/**
+ * One preference as a radio group. Every group of a preference on the page shows the same choice
+ * (`PREFERENCES_JS`). `id` is for the one in Settings, whose buttons also name a palette command.
+ */
+export function prefGroup(p: (typeof PREFS)[number], id?: string): string {
+  const cmd = (c: string) => (id ? ` data-cmd="${escapeHtml(`${p.label}: ${word(c)}`)}"` : '')
+  return `<div class="segmented"${id ? ` id="${id}"` : ''} role="radiogroup" aria-label="${p.label}" data-pref="${p.pref}">${p.choices
+    .map(
+      (c) =>
+        `<button type="button" role="radio" data-${p.pref}-choice="${c}"${cmd(c)} aria-checked="${c === p.fallback}"${c === p.fallback ? '' : ' tabindex="-1"'}>${word(c)}</button>`,
+    )
+    .join('')}</div>`
+}
 
 /** Theme, text size, density, editor scheme and checkout folder. */
 export const PREFERENCES_JS = `\
-  // ---- appearance, text size and density: each a radio group stored per browser. System follows
-  // the OS; Light and Dark pin the page. Normal text and normal density set nothing on the root.
-  // The checked button takes Tab, the arrow keys move the choice.
-  function radioGroup(ctl, choiceKey, storeKey, fallback, apply) {
-    const bs = $$('button', ctl);
+  // ---- style, appearance, text size and density: each a radio group stored per browser, shown in
+  // Settings and again in the corner island. System follows the OS; Light and Dark pin the page.
+  // The fallback choice sets nothing on the root. The checked button takes Tab, the arrow keys
+  // move the choice. prefs[name](choice) picks one from anywhere else on the page.
+  const prefs = {};
+  for (const { pref, fallback } of ${JSON.stringify(PREFS.map(({ pref, fallback }) => ({ pref, fallback })))}) {
+    const key = pref + 'Choice', ctls = $$('[data-pref="' + pref + '"]');
     const show = (choice) => {
-      apply(choice);
-      bs.forEach((b) => { const on = b.dataset[choiceKey] === choice; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+      if (choice === fallback) delete root.dataset[pref]; else root.dataset[pref] = choice;
+      for (const ctl of ctls) $$('button', ctl).forEach((b) => { const on = b.dataset[key] === choice; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+      if (pref === 'style') setFloat();
+      if (pref === 'theme') drawFlip();
     };
-    const pick = (b) => { show(b.dataset[choiceKey]); try { localStorage.setItem(storeKey, b.dataset[choiceKey]); } catch {} };
+    const pick = prefs[pref] = (choice) => { show(choice); try { localStorage.setItem('parley:' + pref, choice); } catch {} };
     let stored = null;
-    try { stored = localStorage.getItem(storeKey); } catch {}
-    show(bs.some((b) => b.dataset[choiceKey] === stored) ? stored : fallback);
-    ctl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b); });
-    ctl.addEventListener('keydown', (e) => {
-      const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last' }[e.key]; if (!step) return;
-      e.preventDefault(); const b = step === 'first' ? bs[0] : step === 'last' ? bs[bs.length - 1] : bs[(bs.indexOf(e.target) + step + bs.length) % bs.length];
-      pick(b); b.focus();
-    });
+    try { stored = localStorage.getItem('parley:' + pref); } catch {}
+    show($('[data-' + pref + '-choice="' + CSS.escape(stored || '') + '"]', ctls[0]) ? stored : fallback);
+    for (const ctl of ctls) {
+      const bs = $$('button', ctl);
+      ctl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset[key]); });
+      ctl.addEventListener('keydown', (e) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last' }[e.key]; if (!step) return;
+        e.preventDefault(); const b = step === 'first' ? bs[0] : step === 'last' ? bs[bs.length - 1] : bs[(bs.indexOf(e.target) + step + bs.length) % bs.length];
+        pick(b.dataset[key]); b.focus();
+      });
+    }
   }
-  const rootAttr = (name, off) => (choice) => { if (choice === off) delete document.documentElement.dataset[name]; else document.documentElement.dataset[name] = choice; };
-  radioGroup($('#theme'), 'themeChoice', 'parley:theme', 'system', rootAttr('theme', 'system'));
-  radioGroup($('#text-size'), 'textChoice', 'parley:text', 'normal', rootAttr('text', 'normal'));
-  radioGroup($('#density'), 'densityChoice', 'parley:density', 'normal', rootAttr('density', 'normal'));
-  // Each side pane pinned or a rail (DOCKS_JS); the boot script applied the stored choice already.
-  for (const k of ['nav', 'right']) { let init = true; radioGroup($('#' + k + '-mode'), 'mode', 'parley:pane:' + k + ':mode', 'pin', (m) => setRail(k, m === 'rail', init)); init = false; }
 
   // ---- source links: the page holds repo paths, and absolute paths only in data-path. Each
   // browser keeps its own checkout folder per repository and its editor choice. A page opened as a

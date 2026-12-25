@@ -9,8 +9,8 @@ export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" 
 
 /**
  * The expand button and the overlay. On a wide screen the overlay leaves room for the conversation
- * pane (`--right-w`), so a step picked in the expanded figure shows its comments beside it. On a narrow
- * screen the pane is full width and opens on top of the overlay. `lb-open` is on the body while the
+ * pane (`--right-w`), so a step picked in the expanded figure shows its comments beside it. Where the
+ * pane floats, it opens on top of the overlay. `lb-open` is on the body while the
  * overlay is open.
  */
 export const LIGHTBOX_CSS = `\
@@ -37,8 +37,9 @@ export const LIGHTBOX_CSS = `\
 .lb-stage.zoomed { cursor: grab; }
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
-/* layout while a figure is expanded: wide, the overlay stops at the conversation pane; narrow, the pane covers it from below the top bar, so the close button above the pane stays reachable */
-body.lb-open.right-open:not(.narrow) .lightbox { right: var(--right-w, 400px); }
+/* layout while a figure is expanded: the overlay stops at a conversation column; a floating conversation covers it from below the corner island, so the close button above the pane stays reachable */
+body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-w, 400px) + var(--line-w)); }
+@media (min-width: 1000px) { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + 406px); } }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .qpop, body.lb-open .anno { z-index: 52; }
 `
@@ -53,7 +54,7 @@ export const LIGHTBOX_JS = `\
   const lightbox = $('#lightbox'); const lbBody = $('.lb-body', lightbox);
   let lbOpener = null, zv = null;
   // The page behind the overlay (all but the conversation pane) is inert, so Tab stays in the figure and the panel.
-  const lbBehind = () => $$('header.top, #nav-pane, .gutter, .center, footer.status, .tabbar');
+  const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center, #line');
   function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; sideDetail(); renderRects(); $('.lb-close', lightbox).focus(); }
   const lbReset = () => { lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {
