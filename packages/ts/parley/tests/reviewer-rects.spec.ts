@@ -156,6 +156,28 @@ test('a click on a figure still selects it and draws nothing', async () => {
   await page.close()
 })
 
+test('a drag that starts on a box of the agent draws a box, wherever on it the press lands', async () => {
+  const page = await open()
+  const cancelled = `window.cancelled = 0; document.addEventListener('pointercancel', () => window.cancelled++, true)`
+  await page.evaluate(cancelled)
+  await page.locator(`${FIG} > img`).scrollIntoViewIfNeeded()
+  const box = (await page.locator(`${FIG} .rg`).first().boundingBox())!
+  for (const fy of [0.1, 0.3, 0.5, 0.7, 0.9])
+    for (const dy of [0, 0.5]) {
+      const x = box.x + box.width * 0.4
+      const y = box.y + box.height * fy + dy
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      await page.mouse.move(x + 200, y + 90, { steps: 5 })
+      await page.mouse.up()
+      await expect(page.locator('#composer'), `from ${fy}, ${dy}`).toBeVisible()
+      await page.keyboard.press('Escape')
+      await expect(page.locator('#composer')).toBeHidden()
+    }
+  expect(await page.evaluate('window.cancelled')).toBe(0)
+  await page.context().close()
+})
+
 test('a press on an image keeps an open comment, on a box or on words', async () => {
   const page = await open()
   await drag(page, FIG, 0.1, 0.3, 0.5, 0.6)

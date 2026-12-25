@@ -132,6 +132,9 @@ export const RECT_JS = `\
     if (!rd.moved) { hideAnno(); rd.stage.appendChild(rd.el); getSelection().removeAllRanges(); rd.stage.classList.add('drawing'); try { rd.img.setPointerCapture(e.pointerId); } catch {} }
     rd.moved = true; rdBox(dragRect(e, rd));
   });
+  // A press on an agent's box keeps its default, so the browser may start a drag of the image under it,
+  // which would cancel the pointer and lose the box.
+  document.addEventListener('dragstart', (e) => { if (rd && rd.id != null) e.preventDefault(); });
   function rdUp(e) {
     if (!rd || rd.id !== e.pointerId) return; rd.id = null;
     if (rd.moved && e.type === 'pointerup' && rd.g.w >= 1 && rd.g.h >= 1) { rdEat = true; setTimeout(() => { rdEat = false; }); rdTake(); }
