@@ -133,7 +133,7 @@ test.describe('detail in the reading', () => {
     await context.close()
   })
 
-  test('Go to scrolls the reading back to the selected item and flashes it; the tab is called Chat', async () => {
+  test('Go to scrolls the reading back to the selected item and flashes it; the tab is called Agent chat', async () => {
     const { page, context } = await open('orders-design-review')
     await page.click('#left [data-node="op-backfill"]')
     await page.evaluate(`document.querySelector('#left').scrollTop = 0`)
@@ -148,7 +148,7 @@ test.describe('detail in the reading', () => {
     ).toBe(true)
     expect(
       await page.evaluate<string>(`document.querySelector('#tab-doc').firstChild.textContent`),
-    ).toBe('Chat')
+    ).toBe('Agent chat')
     await context.close()
   })
 

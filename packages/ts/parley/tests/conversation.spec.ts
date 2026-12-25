@@ -1,8 +1,8 @@
 /**
- * The whole document conversation in a real browser: one running thread in the Chat tab
+ * The whole document conversation in a real browser: one running thread in the Agent chat tab
  * with a message box under it. `m` or the palette opens it from anywhere; the first message starts
  * a comment on the whole document and later ones reply in it. The agent's reply arrives over the
- * event stream, dots the Chat tab while unseen, and is seen once in view. At 400 px the
+ * event stream, dots the Agent chat tab while unseen, and is seen once in view. At 400 px the
  * box stays inside the conversation.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -18,7 +18,7 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { main as answersMain } from '../src/commands/answers.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { pressIn, showTab } from './panes.ts'
+import { openThread, pressIn, showTab } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -142,7 +142,7 @@ test('m opens the message box; the first message starts a thread on the whole do
   expect(errors).toEqual([])
 })
 
-test("the agent's reply arrives live, dots the Chat tab while unseen, and is seen once in view", async () => {
+test("the agent's reply arrives live, dots the Agent chat tab while unseen, and is seen once in view", async () => {
   test.setTimeout(60_000)
   seed([{ id: 'c1', node: 'demo', text: 'Is this ready?', at: SENT, sent: SENT }])
   const { page, errors } = await open()
@@ -240,6 +240,7 @@ test('m typed in a reply box is text, not the key', async () => {
   const { page, errors } = await open()
   await showTab(page, 'threads')
   await page.click('#left [data-node="intro"]')
+  await openThread(page, 'c1')
   await page.click('[data-reply-comment="c1"] textarea')
   await page.keyboard.type('mm')
   expect(

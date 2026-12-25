@@ -101,14 +101,6 @@ test('comment box and print shots', async () => {
       await page.keyboard.press('c')
       await sleep(300)
       await shot(page, 'box', width, theme)
-      if (TAG === 'after') {
-        await page.evaluate(`(() => {
-          const g = document.querySelector('#anno-move'); g.focus();
-        })()`)
-        for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowRight')
-        await sleep(200)
-        await shot(page, 'moved', width, theme)
-      }
       await page.close()
     }
 

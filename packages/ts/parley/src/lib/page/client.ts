@@ -24,6 +24,7 @@ import { ORIENTATION_JS } from './orientation.ts'
 import { NOTICE_JS } from './status.ts'
 import { FINDINGS_JS } from './findings.ts'
 import { STEPS_JS } from './steps.ts'
+import { THREAD_VIEW_JS } from './thread-view.ts'
 import { STORYBOOK_JS } from './storybook.ts'
 import { ackKitJs, matchKitJs, minifyJs, proseKitJs } from './minify.ts'
 import { KEYS, PALETTE_JS } from './palette.ts'
@@ -101,6 +102,7 @@ const PARTS = [
   COMMENTS_JS,
   ANNOTATIONS_JS,
   COMMENT_FORMS_JS,
+  THREAD_VIEW_JS,
   CHOICES_JS,
   SEND_JS,
   CHECKS_JS,

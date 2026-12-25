@@ -29,10 +29,9 @@ parley; this file is for people changing it.
   and numbers them in document order.
 - A comment on selected words stores a `TextQuoteSelector` beside the item id, the same
   selector shape the anchors use, and is painted with the CSS Highlight API so the DOM is
-  never mutated. Its comment box opens below the words, else above or beside them, so it does
-  not cover them. Its handle moves it by drag or by the arrow keys; the hover card over the
-  words has the same handle. A move is local: the page keeps the place in memory for the
-  session, so the card over the words opens there, but it is never saved or sent.
+  never mutated. A button beside the selection starts it. It is written in the conversation pane,
+  in the form every new thread uses, and the words stay marked while the form is open, so nothing
+  lies over the reading.
 - Print shows the reading on light tokens: the dark tokens are scoped to `screen`. The bars,
   the contents, the overlays and the conversation's controls drop out. Printing opens every fold
   and data disclosure in the reading (a source excerpt and a diagram's source stay shut). The
@@ -42,7 +41,7 @@ parley; this file is for people changing it.
 - A block returns `{ left, sections }`; the shell does the rest. Adding a block type touches
   nothing else.
 - The shell is the reading with two panes: a
-  contents tree and a conversation pane with Threads, Questions and Chat
+  contents tree and a conversation pane with Threads, Questions and Agent chat
   tabs. Each kind of thing has one home: questions in the Questions tab, threads in Threads,
   settings in Settings, status in the status island. The command palette (`src/lib/page/palette.ts`) is
   the one list of what the page can do: `KEYS` holds the single-key actions, Settings lists them and
@@ -61,6 +60,12 @@ parley; this file is for people changing it.
   card); an item with no slot gets a fold after its block that shows its title and one-line summary.
   A block whose item is fully shown in the reading returns an empty section html and gets no fold.
   The Threads tab holds threads and links to questions only.
+- The Threads tab shows a list or one open thread (`src/lib/page/thread-view.ts`), named by
+  `data-thread` on the pane. Every thread is whole in the page in both, and the stylesheet hides
+  what a row leaves out, on a screen only. So the new-reply marks, the filters, a typed reply and
+  print read the same elements, and a reply hidden in its row is not in view and does not count as
+  seen. Whatever goes to a thread (a row, a pin, the line, quoted words, a region, `u`) opens it
+  through one function.
 - The chrome is three pieces (`src/lib/page/chrome.ts`): the contents button, the status island and
   the corner island. One markup serves two styles, laid out by the stylesheet from the root's
   `data-style`, so a style change moves no element. Islands floats the pieces and both panes over
@@ -75,8 +80,8 @@ parley; this file is for people changing it.
   does not open on hover: its button, `]`, a selection or the first-visit card opens it.
 - What closes gives the focus back. A pane gives it to where the keyboard opened it from, else to
   its button; a sheet to what opened it, or to the button of the fold-out that now hides that.
-- Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then the item's fold,
-  then the selection, then a floating conversation.
+- Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then the new-thread form, the open thread, the
+  item's fold, the selection, then a floating conversation.
 - A click on an item opens the conversation on a screen wider than 1100px, in both styles; in
   Islands the reading moves aside for it. On a narrower screen the conversation would cover the
   reading, so the item's details open in the reading instead.
@@ -104,7 +109,7 @@ parley; this file is for people changing it.
   while the review is still going. Each sent comment or ask is a thread: the agent's messages and
   the reviewer's replies sit under it in order, a reply is sent as it is added and wakes the agent
   under the same id, and the page draws the thread as a conversation with a reply field at its foot.
-  Quoted words in the reading or the Threads tab show their thread on hover and go to it on click.
+  A click on quoted words in the reading opens their thread. Nothing previews it over the words.
 - Every question offers "None of these, or I have a question", which keeps it open until the
   agent replies and the reviewer chooses. Words typed with no option ticked tick it, so they
   reach the agent as a question rather than sitting as a note with no answer.

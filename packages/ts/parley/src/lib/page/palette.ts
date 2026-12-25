@@ -24,7 +24,8 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
   {
     key: 'Escape',
     show: 'Esc',
-    label: 'Close the fold, then clear the selection, then close a floating conversation',
+    label:
+      'Close the form or the open thread, then the fold, clear the selection, close a floating conversation',
   },
   { key: '?', label: 'Show or hide the keyboard shortcuts' },
 ]
@@ -80,7 +81,7 @@ export const PALETTE_JS = `\
     // A control in Settings or in the status island's fold-out is there while its parent is closed.
     const usable = (el) => el && !el.disabled && !el.closest('[hidden]:not(#settings, #island-more)');
     KEYS.forEach((k) => add('Command', k.label, () => pressKey(k.key), k.show || k.key));
-    [['threads', 'Threads'], ['questions', 'Questions'], ['doc', 'Chat']].forEach(([t, n]) => add('Command', 'Show the ' + n + ' tab', () => { setTab(t, true); openRight(true); }));
+    [['threads', 'Threads'], ['questions', 'Questions'], ['doc', 'Agent chat']].forEach(([t, n]) => add('Command', 'Show the ' + n + ' tab', () => { setTab(t, true); openRight(true); }));
     for (const [sel, label] of [['#send-all', 'Send all to the agent'], ['#finish', 'Finish review'], ['#change-verdict', 'Change verdict'], ['#export', 'Export answers'], ['#export-download', 'Download answers']])
       if (usable($(sel))) add('Command', label, () => $(sel).click());
     // The copies are links in Settings, which may be closed; a link click needs no visible parent.

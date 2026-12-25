@@ -15,6 +15,15 @@ export async function showTab(
   )
 }
 
+/** Open a thread from its row in the Threads list, with a real click. An open thread goes back to the list first. */
+export async function openThread(
+  page: Evaluates & { click(selector: string): Promise<unknown> },
+  id: string,
+): Promise<void> {
+  await showTab(page, 'threads')
+  await page.click(`#right [data-open-thread="${id}"]`)
+}
+
 export const showQuestions = (page: Evaluates): Promise<void> => showTab(page, 'questions')
 
 /** Open or close a pane or a fold-out by its button, unless it is already so. */

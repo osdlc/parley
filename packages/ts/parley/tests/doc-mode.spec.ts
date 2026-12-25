@@ -86,7 +86,7 @@ test('the markdown file is the page: headings fill the contents, sections take c
   ).toBe('s-steps')
   expect(await page.locator('#left [data-node="s-steps"] ol li').count()).toBe(2)
   // The comment controls: the comment box and the whole-document message box.
-  expect(await page.locator('#anno-form').count()).toBe(1)
+  expect(await page.locator('#composer').count()).toBe(1)
   expect(await page.locator('#chat textarea').count()).toBe(1)
   expect(errors).toEqual([])
   await context.close()
@@ -115,9 +115,9 @@ test('a comment on selected words lands in the answers file beside the markdown 
   const words = await selectWords(page, '#left [data-node="s-goals"] p')
   await page.waitForFunction(`!document.querySelector('#anno').hidden`, undefined, WAIT)
   await page.keyboard.press('c')
-  await page.waitForFunction(`!document.querySelector('#anno-form').hidden`, undefined, WAIT)
-  await page.fill('#anno-text', 'Which freeze?')
-  await page.click('#anno-form button[value="send"]')
+  await page.waitForFunction(`!document.querySelector('#composer').hidden`, undefined, WAIT)
+  await page.fill('#composer textarea', 'Which freeze?')
+  await page.click('#composer button[value="send"]')
   await expect
     .poll(() => {
       try {

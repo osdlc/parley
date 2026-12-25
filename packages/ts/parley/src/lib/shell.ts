@@ -1,6 +1,6 @@
 /**
  * The page shell every kind renders into: the reading, with the contents on its left and the
- * conversation on its right (Threads, Questions, Chat). Around it sit the contents button, the
+ * conversation on its right (Threads, Questions, Agent chat). Around it sit the contents button, the
  * status island and the corner island (`page/chrome.ts`), and a line down the right edge that
  * marks every question and thread (`page/marks.ts`). The Style setting floats those pieces over
  * the reading (Islands) or sets them in one top bar, with the two panes as columns on a wide
@@ -13,6 +13,7 @@ import type { DocMeta, Question, Section } from './doc.ts'
 import { embedJson, escapeHtml, priorityRank } from './doc.ts'
 import { questionHash } from './lifecycle.ts'
 import { ANNO_HTML } from './page/annotations.ts'
+import { THREAD_HEAD_HTML } from './page/thread-view.ts'
 import { cornerHtml, islandHtml, KEYS_SHEET_HTML, THUMB_HTML } from './page/chrome.ts'
 import { CLIENT } from './page/client.ts'
 import { CHAT_HTML, COMPOSER_HTML, sectionHtml } from './page/comments.ts'
@@ -243,13 +244,14 @@ ${KEYS_SHEET_HTML}
   <div class="gutter" data-gutter="right" role="separator" aria-orientation="vertical" aria-controls="conv" aria-label="Conversation width" tabindex="0"></div>
   <aside class="conv" id="conv" aria-label="Conversation">
     <div class="conv-head"><div class="tabs" role="tablist" aria-label="Conversation">
-      <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true">Threads<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1">Chat<span class="tab-n" id="n-doc"></span></button>
+      <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true">Threads<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1">Agent chat<span class="tab-n" id="n-doc"></span></button>
     </div><button type="button" class="bar-btn conv-close" title="Close the conversation (])"><span aria-hidden="true">×</span><span class="sr-only">Close the conversation</span></button></div>
     <div class="panel" id="panel-threads" role="tabpanel" aria-labelledby="tab-threads">
       ${INTRO_HTML}
       <div class="here" id="here" hidden><span class="eyebrow">On this item</span><button type="button" id="goto-here" class="quiet" title="Scroll the reading to this item">Go to</button><button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${COMMENT_ICON}<span>Comment</span></button></div>
-      <div class="composer-slot">${COMPOSER_HTML}</div>
+      <div class="composer-slot" id="composer-slot">${COMPOSER_HTML}</div>
       <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="chip" data-filter="" aria-pressed="true">All</button><button type="button" class="chip" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="chip" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="chip" data-filter="draft" aria-pressed="false">Drafts</button></div>
+      ${THREAD_HEAD_HTML}
       <div class="pane right" id="right" data-live="right">
         ${page.nav.map((e) => sectionHtml(e.id, { heading: `${e.n != null ? `${e.n}. ` : ''}${escapeHtml(e.title)}`, questions: qLinks(e.id) })).join('\n')}
         <p class="elsewhere eyebrow" hidden>Elsewhere</p>

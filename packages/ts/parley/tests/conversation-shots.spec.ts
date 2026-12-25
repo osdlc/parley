@@ -1,5 +1,5 @@
 /**
- * Shots of the Chat tab, the conversation about the whole document, at 1440 and 400 px,
+ * Shots of the Agent chat tab, the conversation about the whole document, at 1440 and 400 px,
  * light and dark, on the orders design review. Runs only with PARLEY_SHOTS=<folder>;
  * PARLEY_SHOTS_TAG names the shots (default `after`; `before` on the old code).
  */

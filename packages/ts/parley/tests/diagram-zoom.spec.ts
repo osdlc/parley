@@ -561,10 +561,10 @@ test.describe('diagram room and zoom', () => {
     }
   })
 
-  test('fixed popovers sit next to their anchor beside the diagram', async () => {
+  test('the button on selected words sits above them beside the diagram', async () => {
     test.setTimeout(30_000)
     const page = await open(SEQ, 1440, 900)
-    // Select words in the entry line just above the diagram: the comment popover sits above them.
+    // Select words in the entry line just above the diagram: the Comment button sits above them.
     const sel = await page.evaluate<{ l: number; t: number; w: number }>(`(() => {
       const el = document.querySelector('#left .trace-input'); const text = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())
       const r = document.createRange(); r.setStart(text, 1); r.setEnd(text, 20)
@@ -577,25 +577,6 @@ test.describe('diagram room and zoom', () => {
     )
     expect(Math.abs(anno.b - (sel.t - 8))).toBeLessThanOrEqual(2)
     expect(Math.abs(anno.c - (sel.l + sel.w / 2))).toBeLessThanOrEqual(2)
-    // Save it as a draft: hovering the painted words shows the hover card just below them.
-    await page.click('#anno-start')
-    await page.fill('#anno-text', 'about these words')
-    await page.click('#anno-form button[value="draft"]')
-    await page.waitForFunction(`document.querySelector('#anno').hidden`)
-    await page.evaluate(`getSelection().removeAllRanges()`)
-    // Saving opens the details pane, so the words have moved: find them again once they rest.
-    await page.waitForFunction(SETTLED)
-    const words = await page.evaluate<{ l: number; t: number; b: number; w: number }>(
-      `(() => { const r = [...CSS.highlights.get('parley-anno')][0].getClientRects()[0]; return { l: r.left, t: r.top, b: r.bottom, w: r.width } })()`,
-    )
-    await page.mouse.move(words.l + 4, words.t + 4)
-    await page.waitForFunction(`!document.querySelector('.qpop').hidden`)
-    const q = await page.evaluate<{ l: number; t: number; w: number }>(
-      `(() => { const r = document.querySelector('.qpop').getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width } })()`,
-    )
-    expect(Math.abs(q.t - (words.b + 8))).toBeLessThanOrEqual(2)
-    // The card is centred under the words, as the comment box is.
-    expect(Math.abs(q.l + q.w / 2 - (words.l + words.w / 2))).toBeLessThanOrEqual(2)
     await page.close()
   })
 

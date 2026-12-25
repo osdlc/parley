@@ -25,7 +25,8 @@ export const RECT_JS = `\
   // the comment form; the saved box draws over its image, and it and its thread select each other.
   // Nothing starts while the comment form is open, so a press on an image never drops a draft.
   const rectImgs = () => $$('#left img, #lightbox .lb-body img');
-  const formOpen = () => !$('#anno-form').hidden;
+  // A form behind a closed dock does not hold up a new box, which takes over its words.
+  const formOpen = () => !!composeOn && formShows();
   /** The image's box: the figure's stage, or a new one around a bare image, inline when the image is. */
   function stageOf(img) {
     let s = img.parentElement;
@@ -81,8 +82,8 @@ export const RECT_JS = `\
   function rdTake() {
     const t = rectTarget(rd.img), g = rd.g, el = rd.el, stage = rd.stage, back = btnOf(rd.img); rdEnd(!!t); if (!t) return;
     const f = (v) => Math.round(v * 100) / 100;
-    pendingSel = { node: t.node, selector: { type: 'FragmentSelector', conformsTo: 'http://www.w3.org/TR/media-frags/', value: 'xywh=percent:' + [g.x, g.y, g.w, g.h].map(f).join(','), ...(t.src ? { src: t.src } : {}) }, el, back, rect: el.getBoundingClientRect(), crop: hosted ? cropOf(stage, g) : null };
-    showAnnoForm('Region');
+    const on = { node: t.node, selector: { type: 'FragmentSelector', conformsTo: 'http://www.w3.org/TR/media-frags/', value: 'xywh=percent:' + [g.x, g.y, g.w, g.h].map(f).join(','), ...(t.src ? { src: t.src } : {}) }, el, back, crop: hosted ? cropOf(stage, g) : null };
+    openForm(DATA.sectionOf[t.node] || '', on, 'Region');
   }
   const RD_START = { x: 35, y: 35, w: 30, h: 30 };
   document.addEventListener('click', (e) => {
@@ -90,7 +91,7 @@ export const RECT_JS = `\
     const b = e.target.closest('.rect-btn'), rv = e.target.closest('.region.rv');
     if (b) {
       e.preventDefault(); e.stopImmediatePropagation();
-      if (formOpen()) { $('#anno-text').focus(); return; }
+      if (formOpen()) { $('textarea', composer).focus(); return; }
       hideAnno(); rdStart($('img', b.parentElement), true); rdBox({ ...RD_START });
       rd.el.tabIndex = 0; rd.el.setAttribute('role', 'application'); rd.el.setAttribute('aria-label', 'New region: arrows move it, Shift+arrows size it, Enter comments, Escape cancels');
       rd.el.focus();
