@@ -18,9 +18,11 @@
  *    with `--out build/packs/`.
  * 4. Replace packs/ (.claude-plugin, .agents, .cursor-plugin and .pi in it) with the output, and
  *    THIRD-PARTY-NOTICES at the root with the skill folder's, the licenses of the packages
- *    `parley.mjs` bundles.
+ *    `parley.mjs` bundles. No pack file is left executable: the Version Packages pull request is
+ *    committed through the GitHub API, and the commit step refuses any changed file with an
+ *    executable mode. The skill runs `parley.mjs` as `node parley.mjs`.
  * 5. Check the result: every pack's manifest names the package's version, every pack's
- *    `parley.mjs` is the built one, and its stamp names HEAD.
+ *    `parley.mjs` is the built one, its stamp names HEAD, and no pack file is executable.
  *
  * `pnpm run version-packages` runs this after `changeset version`, so the Version Packages pull
  * request carries the packs for the version it releases. The checked-in packs otherwise change
@@ -28,12 +30,14 @@
  */
 import { execFileSync } from 'node:child_process'
 import {
+  chmodSync,
   cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
   readFileSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { join, resolve } from 'node:path'
@@ -108,6 +112,24 @@ export function packProblems(
   return problems
 }
 
+/** The files under `dir` with an executable bit set. */
+export function executableFiles(dir: string): string[] {
+  const found: string[] = []
+  for (const entry of readdirSync(dir, { recursive: true, withFileTypes: true })) {
+    if (!entry.isFile()) continue
+    const path = join(entry.parentPath, entry.name)
+    if (statSync(path).mode & 0o111) found.push(path)
+  }
+  return found
+}
+
+/** Clears the executable bits of every file under `dir`, and returns the paths it changed. */
+export function dropExecutable(dir: string): string[] {
+  const changed = executableFiles(dir)
+  for (const path of changed) chmodSync(path, statSync(path).mode & 0o666)
+  return changed
+}
+
 /** The environment that makes the bundle's build stamp name `head` as given. */
 export const bundleEnv = (head: string): Record<string, string> => ({ PARLEY_BUILD_COMMIT: head })
 
@@ -154,12 +176,14 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     throw new Error(`skillwright built ${unexpected.join(', ')}, which no pack owns`)
   rmSync(DEST, { recursive: true, force: true })
   cpSync(OUT, DEST, { recursive: true })
+  dropExecutable(DEST)
   cpSync(join(SKILL, NOTICES), join(ROOT, NOTICES))
 
   const bundle = readFileSync(join(SKILL, 'parley.mjs'))
   const problems = [
     ...packProblems(DEST, version, bundle, readOrUndefined),
     ...stampProblems(bundle.toString('utf8'), head),
+    ...executableFiles(DEST).map((path) => `${path} is executable`),
   ]
   if (problems.length) {
     process.stderr.write(`build-packs: ${problems.join('\n  ')}\n`)
