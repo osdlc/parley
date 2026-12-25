@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "pr": 23,
+  "head": null,
+  "base": null,
+  "round": 0,
+  "claim": {
+    "owner": "KellyMBP.local:claude-xrrxud",
+    "at": "2026-12-25T14:05:26.771Z"
+  },
+  "findings": []
+}
