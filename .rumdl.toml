@@ -1,0 +1,47 @@
+# Markdown lint and format for this repository. The package's markdown export test
+# (packages/ts/parley/tests/md-export.test.ts) checks rendered markdown against it.
+
+[global]
+flavor = "obsidian"
+# Disabled rules, by reason:
+#   MD033  HTML is left to review.
+#   MD041  frontmatter precedes the body H1.
+#   MD045  flags ![[embeds]] as alt-less images.
+#   MD071  inserts a blank line after frontmatter.
+#   MD024  structured documents repeat sibling section names.
+#   MD018  its fix turns a `#token` that reflow moved to a line start into a heading.
+#   MD051, MD052, MD057  link checks; relative links are checked by `moon run root:links`.
+extend-disable = ["MD033", "MD041", "MD045", "MD071", "MD024", "MD018", "MD051", "MD052", "MD057"]
+exclude = [
+  # Rendered by `parley render --out x.md` and by the build; the renderer's bytes are the contract.
+  "packages/ts/parley/build",
+  # Generated copies of the skill folder.
+  ".claude-plugin",
+  ".agents",
+  ".cursor-plugin",
+  ".pi",
+  "**/node_modules",
+]
+
+[MD003]
+style = "atx"
+
+[MD004]
+style = "dash"
+
+[MD013]
+line-length = 100
+reflow = true
+# Line length applies to prose only: headings, fenced code and tables are exempt.
+headings = false
+code-blocks = false
+tables = false
+
+[MD025]
+front-matter-title = ""
+
+[MD029]
+style = "ordered"
+
+[MD046]
+style = "fenced"

@@ -1,0 +1,8 @@
+{
+  "shared": [
+    "^\\.github/workflows/packages-ci\\.yml$",
+    "^package\\.json$",
+    "^pnpm-workspace\\.yaml$",
+    "^pnpm-lock\\.yaml$"
+  ]
+}

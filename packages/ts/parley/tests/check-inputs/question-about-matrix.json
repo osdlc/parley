@@ -1,0 +1,57 @@
+{
+  "id": "question-about-matrix",
+  "title": "question-about-matrix",
+  "created": "2026-10-17",
+  "questions": [
+    {
+      "id": "q-clients",
+      "kind": "single",
+      "prompt": "Which client first?",
+      "about": "mx",
+      "options": [
+        {
+          "id": "web",
+          "title": "Web"
+        },
+        {
+          "id": "ios",
+          "title": "iOS"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "type": "matrix",
+      "id": "mx",
+      "title": "Clients",
+      "rows": [
+        {
+          "id": "r-web",
+          "title": "Web"
+        },
+        {
+          "id": "r-ios",
+          "title": "iOS"
+        }
+      ],
+      "columns": [
+        {
+          "id": "c-read",
+          "title": "Read"
+        },
+        {
+          "id": "c-write",
+          "title": "Write"
+        }
+      ],
+      "cells": [
+        {
+          "row": "r-web",
+          "column": "c-read",
+          "state": "valid"
+        }
+      ]
+    }
+  ]
+}

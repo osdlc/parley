@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Report a security problem
+    url: https://github.com/osdlc/parley/security/advisories/new
+    about: Report a vulnerability privately. Do not open a public issue for it.
+  - name: How parley works
+    url: https://osdlc.github.io/parley/
+    about: The site, with a short deck on how a review works and a page to try a document.

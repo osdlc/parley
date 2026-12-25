@@ -1,0 +1,82 @@
+# moon project: the repository root. Repo-wide tasks only; the package's tasks are in
+# packages/ts/parley/moon.yml. `moon run :check` runs every project's `check`.
+# https://moonrepo.dev/docs/config/project
+$schema: './.moon/cache/schemas/project.json'
+
+layer: 'configuration'
+language: 'javascript'
+
+tasks:
+  # Every task that runs a package tool depends on this, so a fresh clone needs only
+  # `moon run :check`.
+  install:
+    command: 'pnpm install --frozen-lockfile'
+    toolchains: 'system'
+    inputs:
+      - '/package.json'
+      - '/pnpm-lock.yaml'
+      - '/pnpm-workspace.yaml'
+      - '/packages/ts/*/package.json'
+    options:
+      runInCI: true
+
+  # Relative markdown links resolve to a file in this repository. Wikilinks are not checked.
+  links:
+    command: 'pnpm run links'
+    toolchains: 'system'
+    deps:
+      - '~:install'
+    inputs:
+      - '/**/*.md'
+      - '/scripts/check-links.ts'
+
+  # The tests and the typecheck of the repository scripts in scripts/.
+  scripts-test:
+    command: 'pnpm run test:scripts'
+    toolchains: 'system'
+    deps:
+      - '~:install'
+    inputs:
+      - '/scripts/*.ts'
+
+  scripts-typecheck:
+    command: 'pnpm run typecheck:scripts'
+    toolchains: 'system'
+    deps:
+      - '~:install'
+    inputs:
+      - '/scripts/*.ts'
+      - '/scripts/tsconfig.json'
+
+  # The package shape rules the published packages follow (@osdlc/package-checks): the same check
+  # CI runs. It packs the package, and `pnpm pack` runs the package's `prepack`, which rebuilds
+  # dist/; so it runs after the package's gate, whose tests, conformance, smoke and size read dist/.
+  package-checks:
+    command: 'pnpm run check:packages'
+    toolchains: 'system'
+    deps:
+      - '~:install'
+      - 'parley:check'
+    options:
+      cache: false
+
+  # Rebuilds the plugin packs at the repository root from plugin/ and the built skill folder:
+  #   moon run :build-packs
+  # The Version Packages pull request runs it (`pnpm run version-packages`), so the packs on main
+  # carry the released version. Run it by hand to try the packs locally.
+  build-packs:
+    command: 'pnpm run build-packs'
+    toolchains: 'system'
+    deps:
+      - '~:install'
+    options:
+      cache: false
+      runInCI: false
+
+  check:
+    toolchains: 'system'
+    deps:
+      - '~:links'
+      - '~:scripts-test'
+      - '~:scripts-typecheck'
+      - '~:package-checks'

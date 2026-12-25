@@ -1,0 +1,124 @@
+import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+import ts from 'typescript'
+import { describe, expect, it } from 'vitest'
+
+import { renderDoc, type ParleyDoc } from '../src/lib/compose.ts'
+import { CLIENT } from '../src/lib/page/client.ts'
+import { minifyCss, minifyJs } from '../src/lib/page/minify.ts'
+import { pageStyles } from '../src/lib/page/scale.ts'
+import { CSS } from '../src/lib/page/styles.ts'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+/** The skill bundle `pnpm run bundle` builds. */
+const BUNDLE = join(HERE, '../build/skill/parley/parley.mjs')
+
+const doc: ParleyDoc = {
+  doc: 'minify',
+  title: 'Minify',
+  blocks: [{ type: 'prose', id: 'p', text: 'Hello.' }],
+} as unknown as ParleyDoc
+
+/** The text of the page's one inline script, the one that is not data. */
+function pageScript(html: string): string {
+  const scripts = [
+    ...html.matchAll(/<script(?![^>]*type="application\/json")[^>]*>([\s\S]*?)<\/script>/g),
+  ]
+  const last = scripts.at(-1)
+  if (!last) throw new Error('no script in the page')
+  return last[1]!
+}
+
+/** The string literal in `code` that starts with `head` (esbuild picks the quotes), decoded. */
+function literalAt(code: string, head: string): string | undefined {
+  const at = code.indexOf(head)
+  const q = code[at - 1]
+  if (at < 1 || !q || !'"\'`'.includes(q)) return undefined
+  let end = at
+  while (code[end] !== q) end += code[end] === '\\' ? 2 : 1
+  return new Function(`return ${q}${code.slice(at, end)}${q}`)() as string
+}
+
+describe('PARLEY_UNMINIFIED', () => {
+  const code = '// note\n(() => { function longName() {} longName() })()'
+  const run = (flag: string | undefined) => {
+    const before = process.env.PARLEY_UNMINIFIED
+    if (flag === undefined) delete process.env.PARLEY_UNMINIFIED
+    else process.env.PARLEY_UNMINIFIED = flag
+    try {
+      return [minifyJs(code), minifyCss('/* c */ a { color: red }')]
+    } finally {
+      if (before === undefined) delete process.env.PARLEY_UNMINIFIED
+      else process.env.PARLEY_UNMINIFIED = before
+    }
+  }
+
+  it('keeps the script and stylesheet readable when set to 1', () => {
+    expect(run('1')).toEqual([code, '/* c */ a { color: red }'])
+    expect(run(undefined)[0]).not.toContain('longName')
+  })
+
+  it('stops a build', () => {
+    const r = spawnSync('npx', ['tsx', 'scripts/bundle.ts', '--check'], {
+      cwd: join(HERE, '..'),
+      env: { ...process.env, PARLEY_UNMINIFIED: '1' },
+      encoding: 'utf8',
+    })
+    expect(r.status).toBe(1)
+    expect(r.stderr).toContain('always minifies')
+    // A cold tsx start and bundle: 60 s so a loaded machine does not time it out.
+  }, 60_000)
+})
+
+describe('the page script and stylesheet', () => {
+  it('ship minified in a rendered page, and the script still parses', () => {
+    const html = renderDoc(doc)
+    const js = pageScript(html)
+    expect(js).toBe(CLIENT)
+    // Unminified the script is thousands of lines; minified it has next to none.
+    expect(js.split('\n').length).toBeLessThan(50)
+    expect(js).not.toMatch(/\/\/ [A-Za-z]/)
+    expect(js).not.toContain('function dict(o)')
+    expect(() => new Function(js)).not.toThrow()
+    expect(html).toContain(pageStyles(CSS, ''))
+    expect(CSS.split('\n').length).toBeLessThan(50)
+    expect(CSS).not.toMatch(/\/\*/)
+  })
+
+  it('minify code and drop comments', () => {
+    expect(
+      minifyJs('// c\n(() => { function long_name(a) { return a + 1 } long_name(1) })()'),
+    ).not.toContain('long_name')
+    expect(minifyCss('/* c */\na {\n  color: red;\n}\n')).toBe('a{color:red}')
+  })
+
+  it('are baked into parley.mjs, which carries no esbuild call', () => {
+    const text = readFileSync(BUNDLE, 'utf8')
+    expect(literalAt(text, CLIENT.slice(0, 40))).toBe(CLIENT)
+    expect(literalAt(text, CSS.slice(0, 20))).toBe(CSS)
+    expect(text).not.toMatch(/transformSync|PARLEY_UNMINIFIED/)
+  })
+
+  it('keeps function names and has no comments but legal ones', () => {
+    const text = readFileSync(BUNDLE, 'utf8')
+    // keepNames records each name as a string, so stack traces and errors still show it.
+    expect(text).toContain('"renderDoc"')
+    const file = ts.createSourceFile('parley.mjs', text, ts.ScriptTarget.ESNext, true)
+    const comments: string[] = []
+    const visit = (node: ts.Node) => {
+      for (const r of [
+        ...(ts.getLeadingCommentRanges(text, node.getFullStart()) ?? []),
+        ...(ts.getTrailingCommentRanges(text, node.getEnd()) ?? []),
+      ])
+        comments.push(text.slice(r.pos, r.end))
+      node.getChildren(file).forEach(visit)
+    }
+    visit(file)
+    // The generated-file header and any legal comment (`/*!`, `@license`) may stay.
+    const other = comments.filter((c) => !/^\/\*[!*]?\s*(?:!|[\s\S]*@(?:license|preserve))/.test(c))
+    expect(other.filter((c) => !c.startsWith('// Generated by the parley build.'))).toEqual([])
+  })
+})

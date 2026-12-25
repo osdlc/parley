@@ -1,0 +1,3 @@
+# The one prettier style for this repository, from npm. Its markdown override sets requirePragma,
+# which leaves .md to rumdl (.rumdl.toml). The site in site/ has its own.
+'@osdlc/prettier-config'

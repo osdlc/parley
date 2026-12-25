@@ -1,0 +1,194 @@
+{
+  "id": "bookshop-launch-recut",
+  "title": "Bookshop launch: recut",
+  "created": "2026-10-11",
+  "summary": "The launch plan for the online bookshop, cut down to what the first release needs.",
+  "revision": 4,
+  "blocks": [
+    {
+      "id": "scope",
+      "type": "prose",
+      "title": "The recut",
+      "text": "The launch plan was too big for one release. This page cuts it to a storefront with search, checkout and returns, and moves the rest to later releases."
+    },
+    {
+      "id": "rollout",
+      "type": "plan",
+      "title": "Rollout",
+      "phases": [
+        {
+          "id": "ph-launch",
+          "title": "Launch",
+          "status": "todo",
+          "workstreams": [
+            {
+              "id": "ws-catalog",
+              "title": "Catalogue and search",
+              "tasks": [
+                {
+                  "id": "t-catalog",
+                  "title": "Import the catalogue",
+                  "status": "todo",
+                  "detail": "Titles, authors, prices and covers from the supplier feed."
+                },
+                {
+                  "id": "t-search",
+                  "title": "Search page",
+                  "status": "todo",
+                  "detail": "Type-ahead over titles and authors."
+                }
+              ]
+            },
+            {
+              "id": "ws-pay",
+              "title": "Checkout",
+              "tasks": [
+                {
+                  "id": "t-cart",
+                  "title": "Cart and checkout",
+                  "status": "todo",
+                  "detail": "One page, guest checkout allowed."
+                },
+                {
+                  "id": "t-returns",
+                  "title": "Returns form",
+                  "status": "todo",
+                  "detail": "A buyer starts a return from the order page."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "later",
+      "type": "prose",
+      "title": "Later releases",
+      "text": "Reviews, gift cards and the mobile app wait. None of them block a first sale."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-surface",
+      "kind": "single",
+      "prompt": "Which storefront does the first release cover?",
+      "options": [
+        {
+          "id": "web",
+          "title": "The website only"
+        },
+        {
+          "id": "both",
+          "title": "The website and the mobile app"
+        }
+      ],
+      "about": "scope",
+      "status": "closed",
+      "resolution": "Website only for the first release; the app follows."
+    },
+    {
+      "id": "q-currency",
+      "kind": "single",
+      "prompt": "Which currencies does the first release price in?",
+      "options": [
+        {
+          "id": "one",
+          "title": "One currency"
+        },
+        {
+          "id": "many",
+          "title": "Several currencies"
+        }
+      ],
+      "about": "scope",
+      "status": "closed",
+      "resolution": "One currency; prices in others wait for tax rules."
+    },
+    {
+      "id": "q-payments",
+      "kind": "single",
+      "prompt": "Which payment provider handles checkout?",
+      "options": [
+        {
+          "id": "cards",
+          "title": "Card payments only"
+        },
+        {
+          "id": "wallets",
+          "title": "Cards and wallets"
+        }
+      ],
+      "about": "t-cart"
+    },
+    {
+      "id": "q-shipping",
+      "kind": "single",
+      "prompt": "How are shipping costs shown?",
+      "options": [
+        {
+          "id": "flat",
+          "title": "One flat rate"
+        },
+        {
+          "id": "table",
+          "title": "A rate by weight"
+        }
+      ],
+      "about": "ws-pay",
+      "recommended": "flat"
+    },
+    {
+      "id": "q-search",
+      "kind": "single",
+      "prompt": "What does search cover at launch?",
+      "options": [
+        {
+          "id": "title",
+          "title": "Titles and authors"
+        },
+        {
+          "id": "full",
+          "title": "Titles, authors and descriptions"
+        }
+      ],
+      "about": "t-search"
+    },
+    {
+      "id": "q-returns",
+      "kind": "single",
+      "prompt": "Who pays for a return?",
+      "options": [
+        {
+          "id": "shop",
+          "title": "The shop"
+        },
+        {
+          "id": "buyer",
+          "title": "The buyer"
+        },
+        {
+          "id": "split",
+          "title": "It depends on the reason"
+        }
+      ],
+      "about": "t-returns"
+    },
+    {
+      "id": "q-reviews",
+      "kind": "single",
+      "prompt": "Do reviews ship in the first release?",
+      "options": [
+        {
+          "id": "yes",
+          "title": "Yes"
+        },
+        {
+          "id": "later",
+          "title": "No, later"
+        }
+      ],
+      "about": "ph-launch"
+    }
+  ]
+}

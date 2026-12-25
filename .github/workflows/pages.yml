@@ -1,6 +1,14 @@
 # The site in site/: built and checked on each pull request that changes it, and deployed to
-# GitHub Pages (https://osdlc.github.io/parley/) on each push to main that changes it. A plugin
-# release changes npm/, whose dist/page.js and examples the site serves under lib/.
+# GitHub Pages (https://osdlc.github.io/parley/) on each push to main that changes it, and after
+# each run of packages-publish on main, so a release reaches the site.
+#
+# The site serves the page library at lib/page.js, with lib/version.json and four examples, which
+# site/scripts/copy-lib.ts copies from an npm package folder (PARLEY_NPM). That folder is the
+# published @osdlc/parley: the version packages/ts/parley/package.json names when npm has it (it
+# does once packages-publish has run for it), else the latest on npm, with a notice. The site never
+# serves an unpublished build.
+#
+# Every third-party action is pinned to a commit; the comment names its release.
 name: site
 
 on:
@@ -8,13 +16,15 @@ on:
     branches: [main]
     paths:
       - 'site/**'
-      - 'npm/**'
       - '.github/workflows/pages.yml'
   pull_request:
     paths:
       - 'site/**'
-      - 'npm/**'
       - '.github/workflows/pages.yml'
+  workflow_run:
+    workflows: [packages-publish]
+    types: [completed]
+    branches: [main]
   workflow_dispatch:
 
 permissions:
@@ -27,24 +37,55 @@ concurrency:
 
 jobs:
   build:
+    # After packages-publish, only when it passed.
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-latest
     defaults:
       run:
         working-directory: site
     steps:
-      - uses: actions/checkout@v7
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
 
-      - uses: pnpm/action-setup@v6
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
         with:
           package_json_file: site/package.json
 
-      - uses: actions/setup-node@v7
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
         with:
           node-version: 24
           cache: pnpm
           cache-dependency-path: site/pnpm-lock.yaml
 
-      - run: pnpm install --frozen-lockfile
+      - name: Get the published package
+        working-directory: ${{ runner.temp }}
+        # Right after packages-publish, the registry can take a few minutes to list the version it
+        # just published, so a run it started asks again, up to 10 times 30 s apart.
+        run: |
+          want=$(node -p "require('$GITHUB_WORKSPACE/packages/ts/parley/package.json').version")
+          tries=1
+          if [ "$GITHUB_EVENT_NAME" = workflow_run ]; then tries=10; fi
+          version=""
+          for i in $(seq "$tries"); do
+            if npm view "@osdlc/parley@$want" version >/dev/null 2>&1; then
+              version="$want"
+              break
+            fi
+            if [ "$i" -lt "$tries" ]; then sleep 30; fi
+          done
+          if [ -z "$version" ]; then
+            version=$(npm view @osdlc/parley version)
+            echo "::notice::@osdlc/parley@$want is not on npm yet; the site serves $version"
+          fi
+          npm pack "@osdlc/parley@$version" --pack-destination .
+          tar -xzf osdlc-parley-*.tgz
+          echo "PARLEY_NPM=$RUNNER_TEMP/package" >> "$GITHUB_ENV"
+          echo "page.js from @osdlc/parley@$version"
+
+      # site/ sits under the root pnpm workspace but is not one of its packages; without
+      # --ignore-workspace, pnpm installs the root workspace instead of the site.
+      - run: pnpm install --frozen-lockfile --ignore-workspace
 
       - run: pnpm run typecheck
 
@@ -58,7 +99,7 @@ jobs:
       - run: pnpm run leak-check
 
       - if: github.event_name != 'pull_request'
-        uses: actions/upload-pages-artifact@v5
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.0
         with:
           path: site/dist
 
@@ -74,4 +115,4 @@ jobs:
       url: ${{ steps.deployment.outputs.page_url }}
     steps:
       - id: deployment
-        uses: actions/deploy-pages@v5
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.0

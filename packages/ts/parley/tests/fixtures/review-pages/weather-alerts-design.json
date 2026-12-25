@@ -1,0 +1,151 @@
+{
+  "id": "weather-alerts-design",
+  "title": "Weather app: scheduled alerts",
+  "created": "2026-10-11",
+  "summary": "How the weather app sends alerts on a schedule: where the loop runs, what it stores and how it is limited.",
+  "revision": 3,
+  "blocks": [
+    {
+      "id": "scope",
+      "type": "prose",
+      "title": "What changes",
+      "text": "The app sends a severe-weather warning the moment one is issued, and a daily digest each morning. Both run from one alert loop that reads the forecast feed and decides what is due."
+    },
+    {
+      "id": "plan",
+      "type": "plan",
+      "title": "Alert plan",
+      "phases": [
+        {
+          "id": "ph-core",
+          "title": "Phase 1: the loop",
+          "status": "todo",
+          "workstreams": [
+            {
+              "id": "ws-core",
+              "title": "Alert loop",
+              "tasks": [
+                {
+                  "id": "t-due",
+                  "title": "Work out which alerts are due",
+                  "status": "todo",
+                  "detail": "A pure function over the saved cities, the last-sent times and the clock."
+                },
+                {
+                  "id": "t-send",
+                  "title": "Send and record",
+                  "status": "todo",
+                  "detail": "Push the alert, then write the last-sent time."
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "limits",
+      "type": "prose",
+      "title": "Limits",
+      "text": "Push services throttle apps that send too many alerts. The loop needs its own caps so that a digest never delays a severe warning."
+    }
+  ],
+  "questions": [
+    {
+      "id": "q-process",
+      "kind": "single",
+      "prompt": "Does the alert loop run inside the existing server or on its own?",
+      "options": [
+        {
+          "id": "same",
+          "title": "One more loop in the server",
+          "detail": "One process to keep alive and one pause switch. A slow weather fetch delays an alert pass."
+        },
+        {
+          "id": "own",
+          "title": "A separate alert worker",
+          "detail": "Alerts keep running when the server restarts. A second process to deploy and watch."
+        }
+      ],
+      "about": "scope",
+      "group": "Process",
+      "recommended": "same"
+    },
+    {
+      "id": "q-store",
+      "kind": "single",
+      "prompt": "Where does the last-sent time live?",
+      "options": [
+        {
+          "id": "file",
+          "title": "A local file",
+          "detail": "Machine-local and written whole. Lost if the folder is deleted, which only means one extra alert."
+        },
+        {
+          "id": "db",
+          "title": "The alerts table",
+          "detail": "One place for every device. Needs a migration and a write on every send."
+        }
+      ],
+      "about": "scope",
+      "group": "State",
+      "recommended": "file"
+    },
+    {
+      "id": "q-tz",
+      "kind": "single",
+      "prompt": "Which time zone do quiet hours use?",
+      "options": [
+        {
+          "id": "device",
+          "title": "The device time zone"
+        },
+        {
+          "id": "city",
+          "title": "The time zone of the saved city"
+        }
+      ],
+      "about": "t-due",
+      "group": "State"
+    },
+    {
+      "id": "q-limit",
+      "kind": "single",
+      "prompt": "How are alert limits organised?",
+      "options": [
+        {
+          "id": "pools",
+          "title": "A cap per kind of alert",
+          "detail": "Severe warnings, daily digests and rain notices each get their own hourly cap."
+        },
+        {
+          "id": "flat",
+          "title": "One cap for all alerts",
+          "detail": "The smallest change. A busy digest can crowd out a severe warning."
+        }
+      ],
+      "about": "limits",
+      "group": "Limits",
+      "recommended": "pools"
+    },
+    {
+      "id": "q-devices",
+      "kind": "single",
+      "prompt": "How does an alert reach a user with several devices?",
+      "options": [
+        {
+          "id": "all",
+          "title": "Every device",
+          "detail": "Simple, and noisy."
+        },
+        {
+          "id": "latest",
+          "title": "The device used most recently",
+          "detail": "Needs a last-active time on every device."
+        }
+      ],
+      "about": "t-send",
+      "group": "Process"
+    }
+  ]
+}

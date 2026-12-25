@@ -1,0 +1,5 @@
+# Tool pins for proto (https://moonrepo.dev/proto). Keep pnpm in step with `packageManager` in
+# package.json.
+moon = "2.4.3"
+node = "24.13.0"
+pnpm = "10.28.0"

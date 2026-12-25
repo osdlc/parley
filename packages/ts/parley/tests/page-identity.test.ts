@@ -1,0 +1,19 @@
+/**
+ * The pages and markdown of every example are byte-identical to the ones rendered before blocks
+ * moved to `defineBlock`. To record new hashes after a deliberate change, run
+ * `PARLEY_WRITE_PAGES=1 npx vitest run tests/page-identity.test.ts`.
+ */
+import { readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { expect, test } from 'vitest'
+
+import { pageHashes } from './page-identity.ts'
+
+const FIXTURE = join(import.meta.dirname, 'fixtures', 'example-pages.json')
+
+test('every example page and markdown is unchanged', () => {
+  const now = pageHashes()
+  if (process.env.PARLEY_WRITE_PAGES) writeFileSync(FIXTURE, JSON.stringify(now, null, 2) + '\n')
+  expect(now).toEqual(JSON.parse(readFileSync(FIXTURE, 'utf8')))
+})

@@ -1,0 +1,35 @@
+{
+  "id": "schema-default-zero",
+  "title": "schema-default-zero",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "schema",
+      "id": "sc",
+      "tables": [
+        {
+          "id": "t-orders",
+          "name": "orders",
+          "purpose": "Orders.",
+          "columns": [
+            {
+              "name": "id",
+              "type": "bigint",
+              "pk": true
+            },
+            {
+              "name": "qty",
+              "type": "int",
+              "default": 0
+            },
+            {
+              "name": "paid",
+              "type": "boolean",
+              "default": false
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

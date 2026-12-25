@@ -1,0 +1,9 @@
+{
+  "id": "gauge-demo",
+  "title": "Gauge demo",
+  "created": "2026-10-22",
+  "blocks": [
+    { "id": "intro", "type": "prose", "text": "A page with a custom block." },
+    { "id": "cpu", "type": "gauge", "label": "CPU", "value": 40 }
+  ]
+}

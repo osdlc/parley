@@ -1,0 +1,27 @@
+name: Feature request
+description: Something parley should do, or do differently.
+labels: ['enhancement']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Read ROADMAP.md first: it says what is being built now and in what order.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What you are trying to do, and what gets in the way today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: What you propose
+      description: A block type, a command, a flag, a page behaviour. Say how an agent and a reviewer would use it.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: What you tried instead
+      description: Other blocks, commands or tools that come close, and why they fall short.

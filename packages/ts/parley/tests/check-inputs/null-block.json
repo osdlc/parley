@@ -1,0 +1,6 @@
+{
+  "id": "null-block",
+  "title": "T",
+  "created": "2026-10-17",
+  "blocks": [{ "id": "p", "type": "prose", "text": "hi" }, null]
+}

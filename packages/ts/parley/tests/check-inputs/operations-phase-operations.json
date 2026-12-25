@@ -1,0 +1,28 @@
+{
+  "id": "operations-phase-operations",
+  "title": "operations-phase-operations",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "operations",
+      "id": "ops",
+      "operations": [
+        {
+          "id": "op1",
+          "kind": "add-column",
+          "title": "Add column",
+          "detail": "Adds it.",
+          "risk": "low",
+          "reversible": true
+        }
+      ],
+      "phases": [
+        {
+          "id": "ph1",
+          "title": "Expand",
+          "operations": ["op1"]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "id": "figure-missing-file",
+  "title": "figure-missing-file",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "figure",
+      "id": "fig",
+      "src": "x/missing.png",
+      "alt": "Mockup"
+    }
+  ]
+}

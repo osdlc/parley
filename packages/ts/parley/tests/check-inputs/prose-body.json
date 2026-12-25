@@ -1,0 +1,12 @@
+{
+  "id": "prose-body",
+  "title": "prose-body",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "prose",
+      "id": "p1",
+      "body": "Hello there."
+    }
+  ]
+}

@@ -1,0 +1,49 @@
+# Releases @osdlc/parley with Changesets on every push to main: packages-ci.yml first, then
+# ts-packages-release.yml from osdlc/osdlc, pinned to a commit. When the package's version is not
+# on npm yet, it publishes it, tags it `@osdlc/parley@<version>` and makes the GitHub release from
+# the CHANGELOG entry. When changesets are pending under .changeset/, it opens or updates the
+# Version Packages pull request, whose branch runs `pnpm run version-packages`: `changeset
+# version`, the changelog rewrite, the lockfile refresh and the plugin packs at the root, rebuilt
+# for the new version (scripts/build-packs.ts). Merging that pull request is the release.
+#
+# npm auth is trusted publishing (OIDC) only, with provenance. npm checks the calling workflow, so
+# the package's trusted publisher on npmjs.com names this file, packages-publish.yml, and the file
+# keeps its name. The `release` job grants `id-token: write`, which ts-packages-release.yml gives
+# only to its `publish` job.
+#
+# The Version Packages pull request is opened as a GitHub App, osdlc-release, so that its own checks
+# run. The App's client ID is not a secret and is written below, as in osdlc/skills. Its private key
+# is the organisation secret RELEASE_PLZ_APP_PRIVATE_KEY. The `release` job passes the key by name;
+# ts-packages-release.yml says why.
+#
+# The tag and the release are made with the workflow's own token, which starts no other workflow.
+# The site (pages.yml) and the skill bundle's upload to the release (claude-skill.yml) therefore
+# listen for this workflow's completion instead of the release.
+name: packages-publish
+
+on:
+  push:
+    branches: [main]
+
+permissions: {}
+
+concurrency:
+  group: packages-publish-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    permissions:
+      contents: read
+    uses: ./.github/workflows/packages-ci.yml
+
+  release:
+    needs: verify
+    permissions:
+      contents: write
+      id-token: write
+    uses: osdlc/osdlc/.github/workflows/ts-packages-release.yml@448c6965d4ef96a84ae75082c69a55cef52548f2 # osdlc/osdlc main, 2026-12-22
+    with:
+      app-client-id: Iv23liYTGAl78fzN8YWm # osdlc-release
+    secrets:
+      RELEASE_PLZ_APP_PRIVATE_KEY: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY }}

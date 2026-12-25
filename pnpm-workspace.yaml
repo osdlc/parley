@@ -1,0 +1,8 @@
+# One pnpm workspace over the TypeScript packages. The site in site/ has its own lockfile and is
+# not a workspace package.
+packages:
+  - 'packages/ts/*'
+
+# esbuild's install script checks its platform binary.
+onlyBuiltDependencies:
+  - esbuild

@@ -1,0 +1,5 @@
+node_modules/
+dist/
+coverage/
+# Playwright writes failure traces and screenshots here.
+test-results/
