@@ -1,0 +1,7 @@
+{
+  "id": "hostile-ids",
+  "title": "T",
+  "created": "2026-10-17",
+  "blocks": [{ "id": { "toString": 1 }, "type": { "toString": 1 }, "text": "hi" }],
+  "questions": [{ "id": { "toString": 1 }, "kind": "text", "prompt": "Why?" }]
+}

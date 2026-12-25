@@ -1,0 +1,14 @@
+# moon workspace: project discovery and version pin.
+# https://moonrepo.dev/docs/config/workspace
+$schema: './cache/schemas/workspace.json'
+
+projects:
+  # `root` holds the repo-wide tasks (install, links, the scripts' tests); `parley` is the package.
+  root: '.'
+  parley: 'packages/ts/parley'
+
+versionConstraint: '>=2.4.0'
+
+vcs:
+  client: 'git'
+  defaultBranch: 'main'

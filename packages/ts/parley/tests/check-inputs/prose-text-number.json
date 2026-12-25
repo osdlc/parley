@@ -1,0 +1,12 @@
+{
+  "id": "prose-text-number",
+  "title": "prose-text-number",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "prose",
+      "id": "p1",
+      "text": 42
+    }
+  ]
+}

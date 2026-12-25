@@ -1,0 +1,25 @@
+{
+  "id": "anchor-splits-emoji",
+  "title": "anchor-splits-emoji",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "annotated-text",
+      "id": "at",
+      "text": "ship it 🚀 now",
+      "steps": [
+        {
+          "id": "s1",
+          "title": "Rocket",
+          "summary": "The rocket.",
+          "detail": "It ships.",
+          "anchor": {
+            "type": "TextPositionSelector",
+            "start": 8,
+            "end": 9
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,32 @@
+{
+  "id": "matrix-no-cells",
+  "title": "matrix-no-cells",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "matrix",
+      "id": "mx",
+      "title": "Clients",
+      "rows": [
+        {
+          "id": "r-web",
+          "title": "Web"
+        },
+        {
+          "id": "r-ios",
+          "title": "iOS"
+        }
+      ],
+      "columns": [
+        {
+          "id": "c-read",
+          "title": "Read"
+        },
+        {
+          "id": "c-write",
+          "title": "Write"
+        }
+      ]
+    }
+  ]
+}

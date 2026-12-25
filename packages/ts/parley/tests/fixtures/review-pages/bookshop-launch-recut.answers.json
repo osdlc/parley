@@ -1,0 +1,147 @@
+{
+  "doc": "bookshop-launch-recut",
+  "updated": "2026-10-11T06:16:32.700Z",
+  "verdict": "approved",
+  "comments": [
+    {
+      "id": "cmv360ec7",
+      "node": "t-search",
+      "text": "Do we have a ticket for this, and can we link it?",
+      "at": "2026-10-11T01:49:17.335Z",
+      "sent": "2026-10-11T01:49:17.335Z",
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Linked. Search and the catalogue import now carry their ticket as a source link.",
+          "at": "2026-10-11T01:52:00.000Z",
+          "action": "revised",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c4ad6e",
+          "revision": 3
+        }
+      ]
+    },
+    {
+      "id": "cmv36bq1k",
+      "node": "ws-pay",
+      "text": "Guest checkout is the right call for a first release.",
+      "at": "2026-10-11T02:10:44.100Z",
+      "sent": "2026-10-11T02:10:44.100Z",
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Kept as written.",
+          "at": "2026-10-11T02:12:10.000Z",
+          "action": "answered",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c4cc5d",
+          "revision": 3
+        }
+      ]
+    }
+  ],
+  "choices": {
+    "q-payments": {
+      "selected": ["wallets"],
+      "at": "2026-10-11T05:40:52.935Z",
+      "hash": "e43f42af252d",
+      "revision": 4
+    },
+    "q-shipping": {
+      "selected": ["flat"],
+      "note": "What does a flat rate mean for heavy boxes?",
+      "at": "2026-10-11T06:15:25.406Z",
+      "sent": "2026-10-11T06:15:25.420Z",
+      "hash": "8a2ef8377371",
+      "revision": 4,
+      "replies": [
+        {
+          "from": "agent",
+          "text": "A flat rate is one price per order, whatever the weight. A box over 10 kg goes to a manual quote.",
+          "at": "2026-10-11T05:49:04.320Z",
+          "action": "answered",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c4eb4c",
+          "revision": 4
+        },
+        {
+          "from": "reviewer",
+          "text": "Is a manual quote enough for launch?",
+          "at": "2026-10-11T06:16:32.000Z",
+          "sent": "2026-10-11T06:16:32.100Z",
+          "id": "ma1b2c50a3b"
+        }
+      ]
+    },
+    "q-search": {
+      "selected": ["title"],
+      "at": "2026-10-11T05:53:16.737Z",
+      "hash": "7cbe3c9d132a",
+      "revision": 4
+    },
+    "q-returns": {
+      "selected": ["split"],
+      "note": "Maybe it depends on the reason.",
+      "at": "2026-10-11T06:15:59.613Z",
+      "sent": "2026-10-11T06:15:59.700Z",
+      "hash": "c0ac7bfa880f",
+      "revision": 4,
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Agreed. The shop pays when the book is damaged or wrong; the buyer pays otherwise.",
+          "at": "2026-10-11T05:52:57.921Z",
+          "action": "revised",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c5292a",
+          "revision": 4
+        }
+      ]
+    },
+    "q-reviews": {
+      "selected": ["later"],
+      "note": "What kind of reviews do we mean?",
+      "at": "2026-10-11T06:16:08.435Z",
+      "sent": "2026-10-11T06:16:08.500Z",
+      "hash": "130cb88f4c2b",
+      "revision": 4,
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Star ratings and a short text from a buyer. They need moderation, which is why they wait.",
+          "at": "2026-10-11T05:53:24.040Z",
+          "action": "answered",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c54819",
+          "revision": 4
+        }
+      ]
+    }
+  },
+  "seen": {
+    "q-surface": "402024dd4994",
+    "q-currency": "68a7558e29c1",
+    "q-payments": "e43f42af252d",
+    "q-shipping": "8a2ef8377371",
+    "q-search": "7cbe3c9d132a",
+    "q-returns": "c0ac7bfa880f",
+    "q-reviews": "130cb88f4c2b"
+  },
+  "agentReadAt": "2026-10-11T07:18:15.139Z",
+  "finished": "2026-10-11T06:16:32.693Z"
+}

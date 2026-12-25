@@ -1,0 +1,22 @@
+#!/usr/bin/env bash
+# Run the pinned Skillwright CLI with the given arguments.
+#
+# Skillwright (osdlc/skillwright) builds the parley plugin packs from the vault's skillwright.md
+# (plugin/skillwright.md); scripts/build-packs.ts runs it. The pin is the exact `@osdlc/skillwright`
+# version in the root package.json, installed by `pnpm install`, so every caller runs this script
+# rather than a binary on PATH.
+#
+# Override: SKILLWRIGHT_BIN runs this binary instead, such as a local build.
+set -euo pipefail
+
+if [[ -n "${SKILLWRIGHT_BIN:-}" ]]; then
+  exec "$SKILLWRIGHT_BIN" "$@"
+fi
+
+here="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
+bin="$here/node_modules/.bin/skillwright"
+if [[ ! -x "$bin" ]]; then
+  echo "skillwright: $bin is missing; run pnpm install at the repository root" >&2
+  exit 1
+fi
+exec "$bin" "$@"

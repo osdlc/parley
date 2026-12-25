@@ -1,0 +1,9 @@
+# Prettier reads .prettierignore only from the directory it runs in, so this package keeps its own.
+# Build and test output; prettier writes nothing for an ignored path.
+**/node_modules/
+**/dist/
+**/build/
+**/coverage/
+**/playwright-report/
+**/test-results/
+**/pnpm-lock.yaml

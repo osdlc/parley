@@ -1,0 +1,6 @@
+{
+  "id": "prototype-key",
+  "title": "T",
+  "created": "2026-10-17",
+  "blocks": [{ "id": "p", "type": "prose", "text": "hi", "constructor": 1, "__proto__": 2 }]
+}

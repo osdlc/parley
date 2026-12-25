@@ -1,0 +1,34 @@
+{
+  "name": "parley",
+  "version": "0.0.0",
+  "private": true,
+  "description": "The workspace root of osdlc/parley: the package @osdlc/parley under packages/ts/, the plugin notes under plugin/, and the plugin packs built from them.",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "typecheck": "pnpm -r --if-present run typecheck",
+    "build": "pnpm -r --if-present run build",
+    "test": "pnpm -r --if-present run test",
+    "lint": "pnpm -r --if-present run lint",
+    "format:check": "pnpm -r --if-present run format:check",
+    "check:packages": "package-checks ts",
+    "test:scripts": "node --test scripts/changeset-version.test.ts scripts/build-packs.test.ts",
+    "typecheck:scripts": "tsc -p scripts/tsconfig.json",
+    "links": "node scripts/check-links.ts",
+    "build-packs": "node scripts/build-packs.ts",
+    "version-packages": "node scripts/changeset-version.ts && pnpm install --lockfile-only && node scripts/build-packs.ts"
+  },
+  "devDependencies": {
+    "@changesets/cli": "^3.2.0",
+    "@osdlc/package-checks": "^0.6.0",
+    "@osdlc/prettier-config": "^0.3.1",
+    "@osdlc/skillwright": "0.7.0",
+    "@types/node": "^26.1.1",
+    "oxlint": "~1.74.0",
+    "prettier": "3.9.6",
+    "typescript": "~6.0.3"
+  }
+}

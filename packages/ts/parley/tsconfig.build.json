@@ -1,0 +1,10 @@
+{
+  // Declarations for the published dist/: `scripts/bundle.ts --dist` runs tsc with this config to
+  // emit them, and esbuild bundles the JavaScript. The dev tsconfig.json stays noEmit.
+  "extends": ["./tsconfig.json", "@osdlc/tsconfig/build"],
+  "compilerOptions": {
+    "rootDir": "src"
+  },
+  // tests/ and scripts/ are never emitted.
+  "include": ["src"]
+}

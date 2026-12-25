@@ -1,0 +1,6 @@
+{
+  "id": "shot-path-number",
+  "title": "T",
+  "created": "2026-10-17",
+  "blocks": [{ "id": "st", "type": "story", "shots": [{ "path": 5 }] }]
+}

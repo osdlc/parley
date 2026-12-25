@@ -1,0 +1,12 @@
+{
+  "id": "unknown-type",
+  "title": "unknown-type",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "paragraph",
+      "id": "p1",
+      "text": "Hi."
+    }
+  ]
+}

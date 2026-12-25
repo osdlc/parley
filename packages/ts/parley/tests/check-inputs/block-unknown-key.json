@@ -1,0 +1,13 @@
+{
+  "id": "block-unknown-key",
+  "title": "block-unknown-key",
+  "created": "2026-10-17",
+  "blocks": [
+    {
+      "type": "prose",
+      "id": "p1",
+      "text": "Hi.",
+      "extra": 1
+    }
+  ]
+}

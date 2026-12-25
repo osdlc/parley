@@ -1,0 +1,6 @@
+{
+  "id": "plain",
+  "title": "Plain",
+  "created": "2026-10-22",
+  "blocks": [{ "id": "intro", "type": "prose", "text": "No custom block here." }]
+}

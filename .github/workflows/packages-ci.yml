@@ -1,0 +1,80 @@
+# Checks the package under packages/ts/ on every pull request. On a push to main,
+# packages-publish.yml calls this workflow and releases only if it passes.
+#
+# The `packages` job calls ts-packages-ci.yml, the shared CI of osdlc/osdlc, pinned to a commit;
+# its header says what it checks. Its jobs report as `packages / changes` and
+# `packages / verify (<os>, node <n>)`; a ruleset on main requires the `verify` ones. On Ubuntu
+# and macOS, on Node 22 and 24, it installs, builds, typechecks, runs `check:extra` (the skill
+# bundle, the conformance suite and the size budget), the unit tests, the smoke test, lint and the
+# format check, and on Node 24 `package-checks ts` (the tarball, publint and attw). `changes` also
+# runs the repository scripts' tests and typecheck.
+#
+# `browser` runs the Playwright tests, which the shared CI leaves out, on one runner. It is the
+# only job that retries: a browser test can fail on a slow runner for no reason of its own, so
+# Playwright reruns a failed test up to twice before it counts.
+#
+# Every job reads the repository only. A pull request from a fork gets a read-only token and no
+# secrets, which is all these jobs need. Every third-party action is pinned to a commit; the
+# comment names its release.
+name: packages
+
+on:
+  pull_request:
+  workflow_call:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels this workflow's older run, whose result no longer
+# matters. Other events get a group of their own, so a push to main or a call from another
+# workflow is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  packages:
+    uses: osdlc/osdlc/.github/workflows/ts-packages-ci.yml@448c6965d4ef96a84ae75082c69a55cef52548f2 # osdlc/osdlc main, 2026-12-22
+    with:
+      # The package has its own conformance suite (`check:extra`); the shared registry is not used.
+      conformance: false
+      repo-checks: |
+        pnpm run test:scripts
+        pnpm run typecheck:scripts
+
+  browser:
+    name: browser tests (ubuntu-latest, node 24)
+    needs: packages
+    # Runs when the pick holds the package, even when a `verify` job failed.
+    if: >-
+      !cancelled() && contains(fromJSON(needs.packages.outputs.packages || '[]'), 'packages/ts/parley')
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
+
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+          cache: pnpm
+
+      - name: Install
+        run: pnpm install --frozen-lockfile
+
+      # The page library's browser test loads dist/page.js, and several tests read the built skill
+      # folder.
+      - name: Build
+        run: |
+          pnpm --filter @osdlc/parley run build
+          pnpm --filter @osdlc/parley run bundle
+
+      - name: Install Chromium
+        run: pnpm --filter @osdlc/parley exec playwright install --with-deps chromium
+
+      - name: Browser tests
+        run: pnpm --filter @osdlc/parley exec playwright test --config tests/playwright.config.ts --retries=2

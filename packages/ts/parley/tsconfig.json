@@ -1,0 +1,21 @@
+{
+  "extends": "@osdlc/tsconfig/node-lib",
+  // The examples import the package by name; for `tsc` the names are `src/`, as the alias in
+  // vitest.config.ts has it for the run. tsconfig.build.json emits `src/` only.
+  "compilerOptions": {
+    "paths": {
+      "@osdlc/parley": ["./src/index.ts"],
+      "@osdlc/parley/page": ["./src/page.ts"],
+      "@osdlc/parley/server": ["./src/server.ts"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "examples/**/*.ts",
+    "tests/**/*.ts",
+    "conformance/**/*.ts",
+    "scripts/**/*.ts",
+    "fuzz/**/*.ts",
+    "vitest.config.ts"
+  ]
+}

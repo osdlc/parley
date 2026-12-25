@@ -1,0 +1,16 @@
+node_modules/
+.moon/cache/
+.moon/docker/
+# The skill folder `moon run parley:bundle` builds, which the tests and the pack build read.
+packages/ts/parley/build/
+packages/ts/parley/dist/
+# The pack build's assembled vault and output (`pnpm run build-packs`); the packs themselves are
+# committed at the root.
+/build/
+test-results/
+playwright-report/
+.DS_Store
+
+# Claude Code project-local files, except the shared settings.
+.claude/*
+!.claude/settings.json

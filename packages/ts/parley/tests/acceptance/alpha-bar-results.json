@@ -1,0 +1,166 @@
+{
+  "id": "alpha-bar-results",
+  "title": "Parley alpha bar results",
+  "summary": "Each row of the alpha bar, whether it passed, and the numbers behind it.",
+  "created": "2026-10-18",
+  "blocks": [
+    {
+      "id": "intro",
+      "type": "prose",
+      "text": "The alpha bar from the parley alpha milestone, one row per line, with the Firefox and WebKit smoke run at the end. Each row has a script in `packages/parley/tests/acceptance/`.\n\n**How to rerun.** From `packages/parley`, run `npm run acceptance`. It runs rows 1 to 3, 7 to 9 and the smoke run, prints pass or fail per row, and rewrites this page. `npm run acceptance -- --only 3,9` reruns some rows and keeps the rest. `--runs N` sets how many times row 1 runs in a row; the bar is 50, the default.\n\n**Exit codes.** `npm run acceptance` judges the whole bar from this page, not only the rows it just ran. It exits 0 when every row 1 to 9 and the smoke run passed, 1 when any row failed, and 3 when none failed but some row is still pending (row 4 before its eval is recorded, row 5 until a person runs the cold review). The last line it prints names the rows that are not met.\n\nRows 4 and 5 are recorded runs. Row 4: see `authoring-eval/README.md`; its checker writes the row with `--record`. Row 5: see `cold-reviewer/README.md`; the notes go into the row 5 block of this page by hand.\n\nNot covered: Windows and deno."
+    },
+    {
+      "id": "bar",
+      "type": "matrix",
+      "title": "The bar",
+      "rowsTitle": "Row",
+      "rows": [
+        {
+          "id": "row-1",
+          "title": "1. No known way to lose an answer"
+        },
+        {
+          "id": "row-2",
+          "title": "2. No script runs from content"
+        },
+        {
+          "id": "row-3",
+          "title": "3. The server stays up and responsive"
+        },
+        {
+          "id": "row-4",
+          "title": "4. An agent writes a valid document from the skill alone"
+        },
+        {
+          "id": "row-5",
+          "title": "5. A cold reviewer finishes a review without help"
+        },
+        {
+          "id": "row-7",
+          "title": "7. The page says what is true"
+        },
+        {
+          "id": "row-8",
+          "title": "8. Keyboard and WCAG AA basics"
+        },
+        {
+          "id": "row-9",
+          "title": "9. Installable, with a README that shows a document"
+        },
+        {
+          "id": "row-smoke",
+          "title": "Smoke",
+          "detail": "Firefox and WebKit smoke run of the main review flow"
+        }
+      ],
+      "columns": [
+        {
+          "id": "result",
+          "title": "Result"
+        }
+      ],
+      "cells": [
+        {
+          "row": "row-1",
+          "column": "result",
+          "state": "valid"
+        },
+        {
+          "row": "row-2",
+          "column": "result",
+          "state": "valid"
+        },
+        {
+          "row": "row-3",
+          "column": "result",
+          "state": "valid"
+        },
+        {
+          "row": "row-4",
+          "column": "result",
+          "state": "valid"
+        },
+        {
+          "row": "row-5",
+          "column": "result",
+          "state": "warn",
+          "reason": "Not run yet: a person new to parley does the five tasks in cold-reviewer/script.md."
+        },
+        {
+          "row": "row-7",
+          "column": "result",
+          "state": "valid"
+        },
+        {
+          "row": "row-8",
+          "column": "result",
+          "state": "valid"
+        },
+        {
+          "row": "row-9",
+          "column": "result",
+          "state": "valid"
+        },
+        {
+          "row": "row-smoke",
+          "column": "result",
+          "state": "valid"
+        }
+      ]
+    },
+    {
+      "id": "row-1-notes",
+      "type": "prose",
+      "title": "Row 1: No known way to lose an answer",
+      "text": "**Pass.** 50 of 50 runs in a row passed, 7 tests in each run.\n\n- Tests: two-tabs.test.ts, one-writer.test.ts, serve-events.test.ts, filtered to 7 named two-tab, CLI-reply-during-save and split UTF-8 tests. Each must run and pass in every run."
+    },
+    {
+      "id": "row-2-notes",
+      "type": "prose",
+      "title": "Row 2: No script runs from content",
+      "text": "**Pass.** Escape, SVG and CSP tests: 17 pass, 0 fail, 0 skip. Escape and CSP fuzzers: passed.\n\n- Tests: escape.test.ts, page-escape.test.ts, page-csp.test.ts, files.test.ts, server-input.test.ts, filtered to 17 named escape, x/ SVG, PDF viewer and CSP tests. Each must run and pass.\n- Fuzzers (seed 7):\n  - ok escape: 400 documents, 0 failing\n  - ok csp: one walk, 0 failing"
+    },
+    {
+      "id": "row-3-notes",
+      "type": "prose",
+      "title": "Row 3: The server stays up and responsive",
+      "text": "**Pass.** 72 of 72 malformed Host, PUT and answers-file requests got a 4xx and the server stayed up. Server fuzzer: passed. Seven tabs each saved within one second: yes.\n\n- 15 malformed Host headers on /, /d/demo and /a/demo; 10 malformed PUT requests; 18 malformed answers files as PUT bodies.\n- A Host that names localhost with a bad port (localhost:abc) is served, as tests/files.test.ts intends; it is not in this list.\n- Server fuzzer (seed 7):\n  - ok server: 1200 bodies (247 accepted), 466 changes (57 accepted), 13 URLs, 0 failing\n- Seven-tab test (keep-edits.test.ts AC-2: seven open tabs): 1 pass, 0 fail, 0 skip."
+    },
+    {
+      "id": "row-4-notes",
+      "type": "prose",
+      "title": "Row 4: An agent writes a valid document from the skill alone",
+      "text": "**Pass.** 3 of 3 briefed documents pass check by the second run and render; check never crashed.\n\n- Checked with authoring-eval/check-docs.ts.\n- block-heavy: orders-status-column.json passes check on run 1 and renders (5 blocks: prose, schema, operations, matrix, question).\n- narrative: why-we-stream-exports.json passes check on run 1 and renders (1 block: prose).\n- mixed: search-cache-pr.json passes check on run 1 and renders (6 blocks: prose, metrics, diff, tradeoffs, question)."
+    },
+    {
+      "id": "row-5-notes",
+      "type": "prose",
+      "title": "Row 5: A cold reviewer finishes a review without help",
+      "text": "**Pending.** Not run yet: a person new to parley does the five tasks in cold-reviewer/script.md."
+    },
+    {
+      "id": "row-7-notes",
+      "type": "prose",
+      "title": "Row 7: The page says what is true",
+      "text": "**Pass.** No-listener header, server-stopped banner and static-page tests: 5 of 5 runs in a row passed.\n\n- Tests: page-status.test.ts AC-1, AC-2 and AC-3. Each must run and pass.\n- The script requires 5 of 5 runs in a row to pass. This is stricter than the bar, which sets no repeat count.\n- Run 1: 3 pass, 0 fail, 0 skip.\n- Run 2: 3 pass, 0 fail, 0 skip.\n- Run 3: 3 pass, 0 fail, 0 skip.\n- Run 4: 3 pass, 0 fail, 0 skip.\n- Run 5: 3 pass, 0 fail, 0 skip."
+    },
+    {
+      "id": "row-8-notes",
+      "type": "prose",
+      "title": "Row 8: Keyboard and WCAG AA basics",
+      "text": "**Pass.** axe-core, Tab order and j/k tests: 10 pass, 0 fail, 0 skip.\n\n- Tests: tests/a11y.test.ts."
+    },
+    {
+      "id": "row-9-notes",
+      "type": "prose",
+      "title": "Row 9: Installable, with a README that shows a document",
+      "text": "**Pass.** Installed from the packed tarball; --version, check and serve of the README document all worked.\n\n- npm pack: osdlc-parley-0.1.0.tgz.\n- npm install <tarball> in an empty folder: ok.\n- parley --version: 0.1.0.\n- parley check docs/parley/pick-a-cache.json: docs/parley/pick-a-cache.json: ok\n- parley serve: GET /d/pick-a-cache is 200 and shows \"Which cache should the orders API use?\"."
+    },
+    {
+      "id": "row-smoke-notes",
+      "type": "prose",
+      "title": "Firefox and WebKit smoke run of the main review flow",
+      "text": "**Pass.** Passed on Firefox and WebKit.\n\n- On orders-design-review: load and save, answer a question, send a comment, read an agent reply sent with parley answers --reply, and Finish review with Request changes."
+    }
+  ]
+}

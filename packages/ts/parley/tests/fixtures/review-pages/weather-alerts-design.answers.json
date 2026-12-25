@@ -1,0 +1,161 @@
+{
+  "doc": "weather-alerts-design",
+  "updated": "2026-10-11T06:28:54.583Z",
+  "verdict": "reviewing",
+  "comments": [
+    {
+      "id": "cmv3fn1ur",
+      "node": "ws-core",
+      "text": "We need to say what happens when two cities are saved. I would start simple.",
+      "at": "2026-10-11T06:18:50.787Z",
+      "sent": "2026-10-11T06:18:50.787Z",
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Agreed. The simplest start: the loop treats each saved city as its own alert source, so two cities mean two independent checks. A later round can merge them into one digest.",
+          "at": "2026-10-11T06:21:02.114Z",
+          "action": "answered",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c3f3d4",
+          "revision": 3
+        }
+      ]
+    },
+    {
+      "id": "cmv3fq8wd",
+      "node": "scope",
+      "text": "Can the digest time be changed per user?",
+      "at": "2026-10-11T06:19:40.001Z",
+      "sent": "2026-10-11T06:19:40.001Z",
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Yes. The digest time is a setting on the user, and the loop reads it each pass.",
+          "at": "2026-10-11T06:21:30.870Z",
+          "action": "answered",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c412c3",
+          "revision": 3
+        }
+      ]
+    }
+  ],
+  "choices": {
+    "q-process": {
+      "selected": ["same"],
+      "note": "To be replaced by a worker later.",
+      "at": "2026-10-11T06:24:23.971Z",
+      "sent": "2026-10-11T06:24:23.982Z",
+      "hash": "f1bcfe56c182",
+      "revision": 2,
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Noted: one more loop in the server for now. To keep the move cheap, the due calculation goes in its own module with no dependence on the loop, so a worker can call the same functions later.",
+          "at": "2026-10-11T06:26:10.440Z",
+          "action": "revised",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c431b2",
+          "revision": 3
+        }
+      ]
+    },
+    "q-store": {
+      "selected": [],
+      "note": "A file locally, but we need to backlog how to handle two devices running at once.",
+      "at": "2026-10-11T06:25:41.683Z",
+      "sent": "2026-10-11T06:25:41.694Z",
+      "hash": "c08fa39a9998",
+      "revision": 3,
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Noted: a local file for now. The two-device case goes on the backlog as its own item.",
+          "at": "2026-10-11T06:26:40.100Z",
+          "action": "answered",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c450a1",
+          "revision": 3
+        }
+      ]
+    },
+    "q-tz": {
+      "selected": ["device"],
+      "at": "2026-10-11T06:25:55.098Z",
+      "hash": "27e58830e032",
+      "revision": 3
+    },
+    "q-limit": {
+      "selected": [],
+      "note": "I think there should be a limit on alerts per hour, separate from the daily digest. They are different kinds of message, so each needs its own cap.",
+      "at": "2026-10-11T06:27:03.752Z",
+      "sent": "2026-10-11T06:27:03.811Z",
+      "hash": "f488e6e92c97",
+      "revision": 3,
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Agreed: a cap per kind of alert, with the digest in its own pool. A severe warning is never held back by the digest cap.",
+          "at": "2026-10-11T06:28:00.500Z",
+          "action": "revised",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c46f90",
+          "revision": 3
+        }
+      ]
+    },
+    "q-devices": {
+      "selected": [],
+      "note": "I would like one entry point for all devices, so the user sees one alert. To start, send to every device.",
+      "at": "2026-10-11T06:28:09.116Z",
+      "sent": "2026-10-11T06:28:09.986Z",
+      "hash": "1734354a2a1b",
+      "revision": 3,
+      "history": [
+        {
+          "selected": [],
+          "note": "I would like one entry point",
+          "at": "2026-10-11T06:27:21.076Z",
+          "revision": 2
+        }
+      ],
+      "replies": [
+        {
+          "from": "agent",
+          "text": "Noted. For this round: every device gets the alert. A single entry point goes on the backlog.",
+          "at": "2026-10-11T06:29:30.200Z",
+          "action": "answered",
+          "by": {
+            "model": "claude-opus-5-5",
+            "harness": "claude-code"
+          },
+          "id": "ma1b2c48e7f",
+          "revision": 3
+        }
+      ]
+    }
+  },
+  "agentReadAt": "2026-10-11T07:18:11.402Z",
+  "seen": {
+    "q-process": "f1bcfe56c182",
+    "q-store": "c08fa39a9998",
+    "q-tz": "27e58830e032",
+    "q-limit": "f488e6e92c97",
+    "q-devices": "1734354a2a1b"
+  }
+}

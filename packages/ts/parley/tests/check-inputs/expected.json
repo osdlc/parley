@@ -1,0 +1,92 @@
+{
+  "anchor-splits-emoji.json": {
+    "errors": [
+      "blocks[0] (annotated-text at).steps[0] (id s1).anchor: TextPositionSelector 8-9 splits a character at 9; offsets count UTF-16 units, so an emoji takes two"
+    ],
+    "warnings": []
+  },
+  "block-unknown-key.json": {
+    "errors": [],
+    "warnings": [
+      "blocks[0] (prose p1): unknown field `extra`; known fields: id, type, title, source, text, tone, cite"
+    ]
+  },
+  "errors-and-warnings.json": {
+    "errors": ["blocks[0] (prose p1): `text` is required"],
+    "warnings": [
+      "questions[0] (id q1).options[0] (id a): `title` \"A (recommended)\" says \"recommended\"; use `recommended`"
+    ]
+  },
+  "figure-missing-file.json": {
+    "errors": ["blocks[0] (figure fig): `src` x/missing.png does not exist"],
+    "warnings": []
+  },
+  "hostile-ids.json": {
+    "errors": [
+      "blocks[0] (? ?): unknown type \"?\"; use one of: prose, heading, code, figure, story, steps, finding, question, annotated-text, schema, operations, matrix, trace, precedence, plan, checklist, code-flow, workflow, diff, metrics, table, chart, timeline, tree, tradeoffs",
+      "questions[0]: `id` must be a string"
+    ],
+    "warnings": []
+  },
+  "matrix-no-cells.json": {
+    "errors": [],
+    "warnings": []
+  },
+  "null-block.json": {
+    "errors": ["`blocks[1]` must be an object"],
+    "warnings": []
+  },
+  "null-document.json": {
+    "errors": ["the document must be a JSON object with id, title, created and blocks"],
+    "warnings": []
+  },
+  "operations-phase-operations.json": {
+    "errors": [
+      "blocks[0] (operations ops).phases[0] (id ph1): `ops` is required; found `operations`, rename it to `ops`"
+    ],
+    "warnings": []
+  },
+  "prose-body.json": {
+    "errors": ["blocks[0] (prose p1): `text` is required; found `body`, rename it to `text`"],
+    "warnings": []
+  },
+  "prose-text-number.json": {
+    "errors": ["blocks[0] (prose p1): `text` must be a string"],
+    "warnings": []
+  },
+  "prototype-key.json": {
+    "errors": [],
+    "warnings": [
+      "blocks[0] (prose p): unknown field `constructor`; known fields: id, type, title, source, text, tone, cite",
+      "blocks[0] (prose p): unknown field `__proto__`; known fields: id, type, title, source, text, tone, cite"
+    ]
+  },
+  "question-about-matrix-column.json": {
+    "errors": [],
+    "warnings": []
+  },
+  "question-about-matrix.json": {
+    "errors": [],
+    "warnings": [
+      "questions[0] (id q-clients): `about` \"mx\" is a block with several sections; nothing beside it will link to the question. Name one of: r-web, r-ios"
+    ]
+  },
+  "schema-default-zero.json": {
+    "errors": [],
+    "warnings": []
+  },
+  "shot-path-number.json": {
+    "errors": ["blocks[0] (story st).shots[0]: `path` must be a string"],
+    "warnings": []
+  },
+  "source-null.json": {
+    "errors": ["blocks[0] (prose p1): `source[0].uri` is required"],
+    "warnings": []
+  },
+  "unknown-type.json": {
+    "errors": [
+      "blocks[0] (paragraph p1): unknown type \"paragraph\"; use one of: prose, heading, code, figure, story, steps, finding, question, annotated-text, schema, operations, matrix, trace, precedence, plan, checklist, code-flow, workflow, diff, metrics, table, chart, timeline, tree, tradeoffs"
+    ],
+    "warnings": []
+  }
+}

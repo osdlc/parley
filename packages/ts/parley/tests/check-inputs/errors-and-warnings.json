@@ -1,0 +1,29 @@
+{
+  "id": "errors-and-warnings",
+  "title": "errors-and-warnings",
+  "created": "2026-10-17",
+  "questions": [
+    {
+      "id": "q1",
+      "kind": "single",
+      "prompt": "Pick",
+      "options": [
+        {
+          "id": "a",
+          "title": "A (recommended)"
+        },
+        {
+          "id": "b",
+          "title": "B"
+        }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "type": "prose",
+      "id": "p1",
+      "text": ""
+    }
+  ]
+}

@@ -1,0 +1,206 @@
+# moon project: @osdlc/parley, typed review documents served as one page, with the reviewer's
+# answers in an answers file the agent reads back.
+# https://moonrepo.dev/docs/config/project
+$schema: '../../../.moon/cache/schemas/project.json'
+
+# A library with a `parley` bin. The parley skill ships a single-file bundle of it (`bundle` below),
+# which the plugin packs are built from.
+layer: 'library'
+language: 'typescript'
+
+# Every task runs a package.json script through pnpm, on the node and pnpm from PATH.
+tasks:
+  typecheck:
+    command: 'pnpm run typecheck'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+
+  lint:
+    command: 'pnpm run lint'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+    inputs:
+      - '**/*'
+      - '/.oxlintrc.json'
+
+  # Formats in place, so never cached. `fmt-check` is the gate.
+  fmt:
+    command: 'pnpm run format'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+    options:
+      cache: false
+
+  fmt-check:
+    command: 'pnpm run format:check'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+    inputs:
+      - '**/*'
+      - '/.prettierrc'
+
+  # The skill folder, built for local use into build/skill/parley/: what the parley plugin ships
+  # (parley.mjs, the examples, the docs and the hand-written notes from
+  # /plugin/plugins/parley/skills/parley/). The tests, `size` and the plugin packs read it. Also
+  # rewrites the field reference, docs/guide/blocks.md and docs/guide/schema.json.
+  bundle:
+    command: 'pnpm run bundle'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+    inputs:
+      - '**/*'
+      - '!build/**/*'
+      - '/plugin/plugins/parley/skills/parley/**/*'
+    outputs:
+      - 'build/skill'
+
+  # The Claude skill bundle, from the skill folder `bundle` built: build/claude-skill/parley/ (the
+  # skill in the Agent Skills format, parley.md rendered as SKILL.md) and parley-skill.zip, for an
+  # upload to claude.ai or an unzip into Claude Code's skills folder. Checks the frontmatter, the
+  # zip and that parley.mjs runs from the unpacked folder. See scripts/claude-skill.ts.
+  claude-skill:
+    command: 'pnpm run claude-skill'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+      - '~:bundle'
+    inputs:
+      - 'build/skill/parley/**/*'
+      - 'scripts/claude-skill.ts'
+      - 'scripts/folder.ts'
+      - 'scripts/skill-notes.ts'
+      - 'package.json'
+    outputs:
+      - 'build/claude-skill'
+
+  # Fails when docs/guide/blocks.md or docs/guide/schema.json is stale, or a hand-written skill note breaks a
+  # rule the build checks. Uncached so a stale pass is never served.
+  bundle-check:
+    command: 'pnpm run bundle:check'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+    options:
+      cache: false
+
+  # Playwright's Chromium, for the browser tests and the gate. A no-op once installed.
+  browsers:
+    command: 'pnpm exec playwright install chromium'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+    inputs:
+      - 'package.json'
+
+  # The vitest unit tests (`pnpm run test`: no browser, which is what the shared CI runs). Several
+  # tests read the built skill folder.
+  test:
+    command: 'pnpm run test'
+    toolchains: 'system'
+    # Nothing may rewrite build/skill/ while the tests spawn the bundle from it: `bundle` runs
+    # first, `bundle-check` and `build` write elsewhere, and `export-dev.ts` (run by a test) builds
+    # into a folder of its own. A rebuild under a running test gave block-notes a child with no
+    # parley.mjs or no working directory, and so a wrong hash.
+    deps:
+      - 'root:install'
+      - '~:bundle'
+      - '~:bundle-check'
+      - '~:build'
+    inputs:
+      - '**/*'
+      - '!build/**/*'
+      - '/plugin/plugins/parley/skills/parley/**/*'
+      - '/.rumdl.toml'
+
+  # The Playwright browser tests (`pnpm run test:e2e`; `pnpm run test:browser` also installs
+  # Chromium, which `browsers` does here). The page library's browser test loads dist/page.js. After
+  # `test`, so the two never run side by side, as before the split.
+  test-browser:
+    command: 'pnpm run test:e2e'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+      - '~:test'
+      - '~:browsers'
+      - '~:build'
+    inputs:
+      - '**/*'
+      - '!build/**/*'
+      - '/plugin/plugins/parley/skills/parley/**/*'
+
+  # The black-box conformance suite (conformance/README.md) against the built dist/parley.js.
+  # `PARLEY_CMD=<binary> pnpm run conformance` runs it against another parley.
+  conformance:
+    command: 'pnpm run conformance'
+    toolchains: 'system'
+    deps:
+      - '~:build'
+    inputs:
+      - 'conformance/**/*'
+      - 'examples/**/*'
+      - 'dist/**/*'
+
+  # Prints the size of parley.mjs, of the largest rendered example page and of dist/page.js, and fails above the
+  # limits in scripts/size-budget.ts. Uncached so the numbers are always printed.
+  size:
+    command: 'pnpm run size'
+    toolchains: 'system'
+    deps:
+      - '~:bundle'
+      - '~:build'
+    options:
+      cache: false
+
+  # The npm package's dist/.
+  build:
+    command: 'pnpm run build'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+    inputs:
+      - '**/*'
+      - '!build/**/*'
+      - '!dist/**/*'
+    outputs:
+      - 'dist'
+
+  # Runs the built library and bin under node (tests/smoke.mjs); the tests run the TypeScript sources.
+  smoke:
+    command: 'pnpm run smoke'
+    toolchains: 'system'
+    deps:
+      - '~:build'
+    options:
+      cache: false
+
+  # The size and render gate a parley PR pastes under `## Size` (scripts/gate.ts). Not part of
+  # `check`: it needs the base ref and takes about a minute. Pass flags after `--`.
+  gate:
+    command: 'pnpm run gate'
+    toolchains: 'system'
+    deps:
+      - 'root:install'
+      - '~:browsers'
+    options:
+      cache: false
+      runInCI: false
+
+  # The local gate: `moon run :check`.
+  check:
+    toolchains: 'system'
+    deps:
+      - '~:typecheck'
+      - '~:lint'
+      - '~:fmt-check'
+      - '~:bundle-check'
+      - '~:claude-skill'
+      - '~:test'
+      - '~:test-browser'
+      - '~:conformance'
+      - '~:size'
+      - '~:smoke'

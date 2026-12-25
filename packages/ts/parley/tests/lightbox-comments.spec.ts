@@ -1,0 +1,315 @@
+/**
+ * Comments on an expanded figure, in a real browser. The reader expands a diagram, picks a step in
+ * the expanded view, and the comment panel opens beside it (on top of it on a narrow screen). They
+ * can write and send a comment there, and closing the figure leaves the panel on the same thread
+ * and puts focus back on the expand button. With PARLEY_SHOTS=<folder> it also writes screenshots;
+ * PARLEY_SHOTS_TAG=before names the pre-fix shots. Runs under `@playwright/test`; a missing
+ * Chromium fails the run.
+ */
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
+
+import { chromium, expect, test, type Browser, type Page } from '@playwright/test'
+
+import { startServer, type Server } from '../src/commands/serve.ts'
+import type { Answers } from '../src/lib/doc.ts'
+import { cspSafe } from './csp-wait.ts'
+
+const DOC = join(import.meta.dirname, '../examples/code/ship-order-flow.json')
+const STEP = 'f-load'
+const OTHER = 'f-guard'
+
+test.describe('comments on an expanded figure', () => {
+  let base: string
+  let server: Server
+  let port: number
+  let browser: Browser
+
+  test.beforeAll(async () => {
+    browser = await chromium.launch()
+    base = mkdtempSync(join(tmpdir(), 'parley-lb-comments-'))
+    copyFileSync(DOC, join(base, 'ship-order-flow.json'))
+    const px =
+      'data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22200%22 height=%22100%22%3E%3Crect width=%22200%22 height=%22100%22 fill=%22%23888%22/%3E%3C/svg%3E'
+    writeFileSync(
+      join(base, 'with-image.json'),
+      JSON.stringify({
+        id: 'with-image',
+        title: 'Image',
+        created: '2026-10-21',
+        blocks: [{ type: 'figure', id: 'shot', src: px, alt: 'a grey box' }],
+      }),
+    )
+    server = startServer({ dir: base, port: 0 })
+    port = await server.ready
+  })
+  test.afterAll(async () => {
+    test.setTimeout(60_000)
+    await browser?.close()
+    await server?.close()
+    rmSync(base, { recursive: true, force: true })
+  })
+
+  const open = async (width: number, height = 900): Promise<Page> => {
+    const page = cspSafe(await browser.newPage({ viewport: { width, height } }))
+    await page.goto(`http://127.0.0.1:${port}/d/ship-order-flow`)
+    await page.waitForFunction(`document.querySelector('.diagram-wrap .expand')`)
+    await page.waitForFunction(
+      `document.querySelector('#persist')?.textContent === 'saved to server'`,
+    )
+    return page
+  }
+  const expand = async (page: Page) => {
+    await page.locator('.diagram-wrap').first().hover()
+    await page.locator('.diagram-wrap .expand').first().click()
+    await expect(page.locator('#lightbox')).toBeVisible()
+  }
+  const step = (page: Page, id: string) => page.locator(`#lightbox [data-select="${id}"]`)
+  const answers = (): Answers => {
+    try {
+      return JSON.parse(readFileSync(join(base, 'ship-order-flow.answers.json'), 'utf8')) as Answers
+    } catch {
+      return { comments: [] } as unknown as Answers
+    }
+  }
+
+  test('a step in the expanded view opens its comments beside the figure', async () => {
+    const page = await open(1280)
+    expect(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)).toBe(
+      false,
+    )
+    await expand(page)
+    await step(page, STEP).click()
+    await expect(page.locator('body')).toHaveClass(/right-open/)
+    const seen = await page.evaluate<{
+      overlayRight: number
+      paneLeft: number
+      hit: boolean
+      section: boolean
+    }>(`(() => {
+      const r = document.querySelector('#right').getBoundingClientRect()
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return {
+        overlayRight: document.querySelector('#lightbox').getBoundingClientRect().right,
+        paneLeft: r.left,
+        hit: !!hit && !!hit.closest('#right'),
+        section: !!document.querySelector('#node-${STEP}')?.getBoundingClientRect().height,
+      }
+    })()`)
+    expect(seen.hit).toBe(true)
+    expect(seen.section).toBe(true)
+    expect(Math.round(seen.overlayRight)).toBe(Math.round(seen.paneLeft))
+    // The step's detail shows in the panel, beside the figure, not only its title.
+    const detail = page.locator(`#node-${STEP} .side-detail`)
+    await expect(detail).toBeVisible()
+    await expect(detail).toContainText('One primary-key read.')
+    await expect(detail).toContainText('db.orders.get(orderId)')
+    await expect(detail.locator('a', { hasText: 'mark-shipped.ts' })).toBeVisible()
+    // Another step brings its own detail, which stays in the panel once the figure closes.
+    await step(page, 'f-notfound').click()
+    await expect(page.locator(`#node-${STEP} .side-detail`)).toHaveCount(0)
+    await expect(page.locator('#node-f-notfound .side-detail')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeHidden()
+    await expect(page.locator('#right .side-detail')).toHaveCount(1)
+    await page.close()
+  })
+
+  test('the reader writes and sends a comment from the expanded view; Escape leaves the panel on it', async () => {
+    const page = await open(1280)
+    await expand(page)
+    await step(page, STEP).click()
+    await page.locator(`#comment-here`).click()
+    await page.locator(`#composer textarea`).fill('from the expanded view')
+    await page.locator(`#composer button[value="send"]`).click()
+    for (const end = Date.now() + 10_000; Date.now() < end; await sleep(100))
+      if (answers().comments.some((c) => c.text === 'from the expanded view')) break
+    const mine = answers().comments.find((c) => c.text === 'from the expanded view')
+    expect(mine?.node).toBe(STEP)
+    expect(mine?.sent).toBeDefined()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeHidden()
+    await expect(page.locator('body')).toHaveClass(/right-open/)
+    expect(
+      await page.evaluate<boolean>(
+        `document.querySelector('#node-${STEP}').classList.contains('on')`,
+      ),
+    ).toBe(true)
+    expect(
+      await page.evaluate<boolean>(`document.activeElement.classList.contains('expand')`),
+    ).toBe(true)
+    await page.close()
+  })
+
+  test('the step in the expanded copy shows as selected, and the mark moves', async () => {
+    const page = await open(1280)
+    await expand(page)
+    await step(page, STEP).click()
+    const marked = () =>
+      page.evaluate<string[]>(
+        `[...document.querySelectorAll('#lightbox [data-select].on')].map((e) => e.dataset.select)`,
+      )
+    expect(await marked()).toEqual([STEP])
+    await step(page, OTHER).click()
+    expect(await marked()).toEqual([OTHER])
+    // A copy opened while a step is selected shows that step, and only that one.
+    await page.keyboard.press('Escape')
+    await expand(page)
+    expect(await marked()).toEqual([OTHER])
+    // The page never sees the copy's steps as nodes.
+    expect(
+      await page.evaluate<number>(`document.querySelectorAll('#lightbox [data-node]').length`),
+    ).toBe(0)
+    await page.close()
+  })
+
+  test('keyboard: Tab to a step, Enter selects it and keeps focus, Tab leaves for the panel, j k n p do nothing', async () => {
+    const page = await open(1280)
+    await expand(page)
+    const focusStep = async (id: string) => {
+      await step(page, id).focus()
+      await page.keyboard.press('Enter')
+    }
+    await focusStep(STEP)
+    await expect(page.locator('body')).toHaveClass(/right-open/)
+    expect(await page.evaluate<string>(`document.activeElement.dataset.select`)).toBe(STEP)
+    const state = () =>
+      page.evaluate<string>(
+        `document.querySelector('#lightbox [data-select].on')?.dataset.select + '|' + document.activeElement.dataset.select`,
+      )
+    const before = await state()
+    for (const k of ['j', 'k', 'n', 'p']) await page.keyboard.press(k)
+    expect(await state()).toBe(before)
+    // Tab from the last item goes to the panel; Shift+Tab comes back.
+    const last = await page.evaluate<string>(
+      `(() => { const s = [...document.querySelectorAll('#lightbox [data-select][tabindex]')]; return s[s.length - 1].dataset.select })()`,
+    )
+    await step(page, last).focus()
+    await page.keyboard.press('Tab')
+    expect(await page.evaluate<boolean>(`!!document.activeElement.closest('#right')`)).toBe(true)
+    await page.keyboard.press('Shift+Tab')
+    expect(await page.evaluate<boolean>(`!!document.activeElement.closest('#lightbox')`)).toBe(true)
+    await page.close()
+  })
+
+  test('narrow screen: the overlay stays full width and the panel opens on top of it', async () => {
+    const page = await open(700)
+    await expand(page)
+    expect(
+      await page.evaluate<number>(
+        `document.querySelector('#lightbox').getBoundingClientRect().right`,
+      ),
+    ).toBe(700)
+    await step(page, STEP).click()
+    await expect(page.locator('body')).toHaveClass(/right-open/)
+    const seen = await page.evaluate<{ right: number; hit: boolean }>(`(() => {
+      const r = document.querySelector('#right').getBoundingClientRect()
+      const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
+      return { right: document.querySelector('#lightbox').getBoundingClientRect().right, hit: !!hit && !!hit.closest('#right') }
+    })()`)
+    expect(seen.right).toBe(700)
+    expect(seen.hit).toBe(true)
+    // The close button sits above the panel, so the figure can still be closed by touch.
+    expect(
+      await page.evaluate<boolean>(
+        `(() => { const r = document.querySelector('.lb-close').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === document.querySelector('.lb-close') })()`,
+      ),
+    ).toBe(true)
+    await page.close()
+  })
+
+  test('Escape with focus in the panel leaves the figure open; elsewhere it closes it', async () => {
+    const page = await open(1280)
+    await expand(page)
+    await step(page, STEP).click()
+    await page.locator(`#comment-here`).click()
+    await page.locator(`#composer textarea`).fill('draft')
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeVisible()
+    expect(await page.locator(`#composer textarea`).inputValue()).toBe('draft')
+    await step(page, STEP).focus()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeHidden()
+    await page.close()
+  })
+
+  test('Escape with focus on a panel button leaves the figure, the selection and the marks alone', async () => {
+    const page = await open(1280)
+    await expand(page)
+    await step(page, STEP).click()
+    await page.locator('#comment-here').focus()
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeVisible()
+    await expect(step(page, STEP)).toHaveClass(/\bon\b/)
+    await expect(page.locator('body')).toHaveClass(/right-open/)
+    await page.close()
+  })
+
+  test('the page behind the figure is inert: Tab stays in the figure and the panel, or leaves the page', async () => {
+    const page = await open(1280)
+    await expand(page)
+    await step(page, STEP).click()
+    const where = () =>
+      page.evaluate<string>(
+        `document.activeElement.closest('#lightbox') ? 'figure' : document.activeElement.closest('#conv') ? 'panel' : document.activeElement.tagName`,
+      )
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Tab')
+      expect(['figure', 'panel', 'BODY']).toContain(await where())
+    }
+    for (let i = 0; i < 60; i++) {
+      await page.keyboard.press('Shift+Tab')
+      expect(['figure', 'panel', 'BODY']).toContain(await where())
+    }
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeHidden()
+    expect(await page.evaluate<number>(`document.querySelectorAll('[inert]').length`)).toBe(0)
+    await page.close()
+  })
+
+  test('an expanded image closes with Escape and focus returns to its expand button', async () => {
+    const page = cspSafe(await browser.newPage({ viewport: { width: 1280, height: 900 } }))
+    await page.goto(`http://127.0.0.1:${port}/d/with-image`)
+    await page.waitForFunction(`document.querySelector('.fig .expand')`)
+    await page.locator('.fig').first().hover()
+    await page.locator('.fig .expand').first().click()
+    await expect(page.locator('#lightbox')).toBeVisible()
+    expect(await page.evaluate<boolean>(`document.body.classList.contains('lb-open')`)).toBe(true)
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeHidden()
+    expect(
+      await page.evaluate<boolean>(
+        `document.activeElement.classList.contains('expand') && !!document.activeElement.closest('.fig')`,
+      ),
+    ).toBe(true)
+    expect(await page.evaluate<boolean>(`document.body.classList.contains('lb-open')`)).toBe(false)
+    await page.close()
+  })
+
+  test('the screenshots', async () => {
+    const shots = process.env.PARLEY_SHOTS
+    test.skip(!shots, 'PARLEY_SHOTS names the folder to write')
+    const tag = process.env.PARLEY_SHOTS_TAG ?? 'after'
+    for (const [name, width, height] of [
+      ['wide', 1280, 800],
+      ['narrow', 700, 800],
+    ] as const) {
+      const page = await open(width, height)
+      await expand(page)
+      for (const theme of ['light', 'dark']) {
+        await page.evaluate(`document.querySelector('[data-theme-choice="${theme}"]')?.click()`)
+        // Before the fix the copy has no clickable steps: click the drawn step and nothing happens.
+        const target =
+          tag === 'before' ? page.locator('#lightbox svg .band').nth(1) : step(page, STEP)
+        await target.click({ force: true })
+        await sleep(300)
+        await page.screenshot({
+          path: join(shots!, `lightbox-comments--${name}--${tag}--${theme}.png`),
+        })
+      }
+      await page.close()
+    }
+  })
+})

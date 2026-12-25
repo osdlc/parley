@@ -1,0 +1,47 @@
+{
+  "at": "2026-10-09T22:53:00.000Z",
+  "startBudgetS": 150,
+  "replyBudgetS": 180,
+  "results": [
+    {
+      "harness": "claude",
+      "launched": true,
+      "waitSeenAfterMs": 5100,
+      "replyAfterMs": 4500,
+      "by": {
+        "model": "claude-sonnet-5-5",
+        "harness": "claude"
+      }
+    },
+    {
+      "harness": "codex",
+      "launched": true,
+      "waitSeenAfterMs": 12300,
+      "replyAfterMs": 3500,
+      "by": {
+        "model": "gpt-6",
+        "harness": "codex"
+      }
+    },
+    {
+      "harness": "cursor-agent",
+      "launched": true,
+      "waitSeenAfterMs": 11300,
+      "replyAfterMs": 5500,
+      "by": {
+        "model": "composer",
+        "harness": "cursor-agent"
+      }
+    },
+    {
+      "harness": "pi",
+      "launched": true,
+      "note": "never started the wait; pane tail: No API key found for the selected model."
+    },
+    {
+      "harness": "opencode",
+      "launched": true,
+      "note": "never started the wait; pane tail: a TypeError while opencode loaded a local plugin on this machine"
+    }
+  ]
+}

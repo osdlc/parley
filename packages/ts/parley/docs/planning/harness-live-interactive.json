@@ -1,0 +1,37 @@
+{
+  "at": "2026-10-10T03:53:55.121Z",
+  "startBudgetS": 150,
+  "replyBudgetS": 180,
+  "results": [
+    {
+      "harness": "claude",
+      "launched": true,
+      "waitSeenAfterMs": 6224,
+      "replyAfterMs": 4517,
+      "by": {
+        "model": "claude-sonnet-5-5",
+        "harness": "claude"
+      }
+    },
+    {
+      "harness": "codex",
+      "launched": true,
+      "waitSeenAfterMs": 9330,
+      "replyAfterMs": 8031,
+      "by": {
+        "model": "gpt-6",
+        "harness": "codex"
+      }
+    },
+    {
+      "harness": "cursor-agent",
+      "launched": true,
+      "waitSeenAfterMs": 15787,
+      "replyAfterMs": 7029,
+      "by": {
+        "model": "composer",
+        "harness": "cursor-agent"
+      }
+    }
+  ]
+}

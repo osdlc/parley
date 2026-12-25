@@ -1,0 +1,7 @@
+# moon toolchains. Every task runs with `toolchains: 'system'`: node and pnpm come from PATH
+# (node 22 or later, pnpm 10 from package.json's packageManager), not from a moon-managed download.
+# https://moonrepo.dev/docs/config/toolchain
+$schema: './cache/schemas/toolchains.json'
+
+javascript:
+  packageManager: 'pnpm'
