@@ -3,10 +3,11 @@
  * full size. An expanded diagram fills the overlay at the size that fits it, and zooms and pans by
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
+import { closeBtn } from './icons.ts'
 import { ROOM_MQ } from './navigation.ts'
 
 /** The overlay. */
-export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden><button type="button" class="lb-close" title="Close (Esc)">×</button><div class="lb-body"></div></div>`
+export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden>${closeBtn('data-lb-close')}<div class="lb-body"></div></div>`
 
 /**
  * The expand button and the overlay. On a wide screen the overlay leaves room for the conversation
@@ -27,7 +28,7 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lightbox img { display: block; max-width: none; width: auto; height: auto; }
 .lightbox svg.diagram { max-width: none; }
 .lightbox .lb-cap { font-size: 12.5px; color: var(--muted); padding: 8px 2px 0; }
-.lightbox .lb-close { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--pane); color: var(--fg); font-size: 20px; cursor: pointer; z-index: 1; }
+.lightbox > .x-btn { position: absolute; top: 16px; right: 16px; z-index: 1; background: var(--pane); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
 /* an expanded diagram: a toolbar row, then a stage the diagram fits into; zoom and pan move its viewBox */
 .lightbox.lb-diagram { padding: 12px; }
 .lightbox.lb-diagram .lb-body { width: 100%; height: 100%; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
@@ -57,7 +58,7 @@ export const LIGHTBOX_JS = `\
   let lbOpener = null, zv = null;
   // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works beside it: its marks take no Tab.
   const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center');
-  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.lb-close', lightbox).focus(); }
+  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.x-btn', lightbox).focus(); }
   const lbReset = () => { const st = $('.lb-stage', lightbox); if (st) marksRo.unobserve(st); lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {
     lbReset();
@@ -117,7 +118,7 @@ export const LIGHTBOX_JS = `\
     if (zDragged && e.target.closest('#lightbox')) { zDragged = false; e.preventDefault(); e.stopPropagation(); return; }
     const z = e.target.closest('[data-zoom]'); if (z && zv) { e.preventDefault(); e.stopPropagation(); zKey(ZOOM_KEYS[z.dataset.zoom]); return; }
     // The backdrop closes unless the press began elsewhere (a drag that ended on it); a click with no press, such as a script's, closes.
-    if (e.target.closest('.lb-close') || (e.target === lightbox && down !== false)) closeLightbox();
+    if (e.target.closest('[data-lb-close]') || (e.target === lightbox && down !== false)) closeLightbox();
   }, true);
   document.addEventListener('keydown', (e) => {
     if (lightbox.hidden) return;

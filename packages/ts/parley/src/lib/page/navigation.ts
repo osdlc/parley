@@ -207,10 +207,6 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     const to = [el, fold && fold.btn, other, el && el.closest('#conv') && PANES.right.btn].find(there);
     if (to) to.focus({ preventScroll: true });
   }
-  // ---- sheets: one keeps what had the focus when it opened, and gives the focus back as it closes
-  const sheetFrom = new Map();
-  function showSheet(s) { if (s.hidden) sheetFrom.set(s, document.activeElement); s.hidden = false; }
-  function hideSheet(s) { if (!s.hidden) { s.hidden = true; focusBack(sheetFrom.get(s)); } }
   document.addEventListener('pointerdown', (e) => folds.forEach((f) => { if (!f.has(e.target)) f.close(); }));
   // Esc closes an open fold-out first, unless it is typed in a field outside it.
   document.addEventListener('keydown', (e) => {
@@ -230,7 +226,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     const t = e.target.closest('[data-toggle]');
     // A click with no detail came from the keyboard or a screen reader.
     if (t) { togglePane(t.dataset.toggle, !e.detail); return; }
-    if (e.target.closest('.conv-close')) openPane('right', false, true);
+    if (e.target.closest('[data-conv-close]')) openPane('right', false, true);
   });
   // [ and ] open and close the contents and the conversation.
   document.addEventListener('keydown', (e) => {

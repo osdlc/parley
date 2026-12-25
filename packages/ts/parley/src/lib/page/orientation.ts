@@ -3,6 +3,7 @@
  * holds what a reviewer sets once (style, appearance, text size, density, source links, the card,
  * export), the keys and About.
  */
+import { sheetHtml } from './sheet.ts'
 import { BUILD_ID, BUILT, version } from '../build-info.ts'
 import type { DocMeta } from '../doc.ts'
 import { escapeHtml, repoKey } from '../doc.ts'
@@ -43,9 +44,12 @@ function aboutHtml(server: ServerInfo | undefined): string {
  */
 export function SETTINGS_HTML(meta: DocMeta, server?: ServerInfo): string {
   const repo = meta.repo
-  return `<div id="settings" class="sheet" hidden><div class="sheet-body settings-body" role="dialog" aria-modal="true" aria-labelledby="settings-title">
-  <h3 id="settings-title">Settings</h3>
-  <section class="set-group" aria-labelledby="set-browser"><h4 id="set-browser">This browser</h4><p class="set-where">Kept in this browser, for every document.</p>
+  return sheetHtml({
+    id: 'settings',
+    name: 'settings',
+    title: 'Settings',
+    cls: 'settings-body',
+    body: `<section class="set-group" aria-labelledby="set-browser"><h4 id="set-browser">This browser</h4><p class="set-where">Kept in this browser, for every document.</p>
   ${PREFS.map((p) => `<div class="menu-row"><span class="menu-label">${p.label}</span>${prefGroup(p, SETTING_IDS[p.pref])}</div>`).join('\n  ')}
   <label class="menu-row" id="editor-row" hidden><span class="menu-label">Source links open in</span><select id="editor" class="quiet"${repo ? ` data-remote="${escapeHtml(repo.remote)}" data-repo-key="${escapeHtml(repoKey(repo.remote))}"` : ''}>
     <optgroup label="Open in">
@@ -71,9 +75,8 @@ export function SETTINGS_HTML(meta: DocMeta, server?: ServerInfo): string {
   <div class="menu-row if-served" id="copy-row"><span class="menu-label">A copy of this page</span><span class="copy-links"><a id="dl-html" download>Download page (.html)</a> <a id="dl-md" download>Download markdown (.md)</a></span></div>
   </section>
   <section class="set-group" aria-labelledby="set-keys"><h4 id="set-keys">Keys</h4>${KEYS_HTML}</section>
-  ${aboutHtml(server)}
-  <div class="form-row"><button type="button" id="settings-close" class="quiet">Close</button></div>
-</div></div>`
+  ${aboutHtml(server)}`,
+  })
 }
 
 /** The first-visit card and Settings. */
@@ -83,7 +86,7 @@ export const ORIENTATION_CSS = `\
 .banners > .intro { grid-template-columns: 1fr auto; align-items: center; margin: 0; padding: 8px 12px; }
 .intro[hidden] { display: none; }
 .intro button { font-size: 12.5px; padding: 3px 10px; justify-self: end; }
-.settings-body { gap: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
+.settings-body { gap: 14px; }
 .set-group { display: grid; gap: 10px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--line); }
 .set-group h4 { margin: 0; font-size: 13px; }
 .set-where { margin: -8px 0 0; font-size: 12px; color: var(--muted); }
@@ -108,21 +111,11 @@ export const ORIENTATION_CSS = `\
  * and opens the conversation for the card on the first load.
  */
 export const ORIENTATION_JS = `\
-  // ---- Settings: a dialog; Close, Esc or a click outside closes it and gives the focus back
+  // ---- Settings: a sheet. What it opens closes it.
   const settings = $('#settings'); const settingsBtn = $('#settings-btn');
-  function setSettings(on) { settings.hidden = !on; if (on) $('[role="radio"][tabindex="0"]', settings).focus(); else if (!overlayOpen()) focusBack(settingsBtn); }
-  settingsBtn.addEventListener('click', () => setSettings(true));
-  $('#settings-close').addEventListener('click', () => setSettings(false));
-  settings.addEventListener('click', (e) => { if (e.target === settings || e.target.closest('#export, #export-download')) setSettings(false); });
-  // Tab stays inside the dialog: past the last control it wraps to the first, and back.
-  settings.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab') return;
-    const f = $$('button, select, input', settings).filter((x) => x.tabIndex >= 0 && x.getClientRects().length);
-    const end = e.shiftKey ? f[0] : f[f.length - 1];
-    if (e.target === end) { e.preventDefault(); (e.shiftKey ? f[f.length - 1] : f[0]).focus(); }
-  });
-  // In the checkout-folder field Esc closes that form alone, which its own handler does.
-  window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !settings.hidden && !e.target.closest('.root-form')) { e.stopPropagation(); setSettings(false); } }, true);
+  const openSettings = () => showSheet(settings, $('[role="radio"][tabindex="0"]', settings));
+  settingsBtn.addEventListener('click', openSettings);
+  settings.addEventListener('click', (e) => { if (e.target.closest('#export, #export-download')) hideSheet(settings); });
   // The update time arrives as an ISO stamp; show it in the reader's time zone.
   function localTimes() {
     $$('time[data-local-time]').forEach((t) => {

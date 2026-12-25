@@ -21,7 +21,7 @@ import { EXPORT_SHEET_HTML } from './page/export-sheet.ts'
 import { NAME_BUTTON_HTML, NAME_SHEET_HTML } from './page/identity.ts'
 import { SHARE_BUTTON_HTML, SHARE_SHEET_HTML } from './page/lan-share.ts'
 import { FINISH_SHEET_HTML, REVIEW_PROGRESS_HTML, REVIEW_STATE_HTML } from './page/finish.ts'
-import { COMMENT_ICON, showBtn } from './page/icons.ts'
+import { closeBtn, icon, showBtn, SPRITE_HTML } from './page/icons.ts'
 import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
@@ -196,7 +196,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
       .filter((p) => p.place === 'section' && p.section === id)
       .map((p) => questionLink(p.q))
       .join('')
-  const exportBtns = `<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">Export</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" aria-label="Download answers JSON">↓</button></span>`
+  const exportBtns = `<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">Export</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" aria-label="Download answers JSON">${icon('download')}</button></span>`
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -248,10 +248,10 @@ ${KEYS_SHEET_HTML}
   <aside class="conv" id="conv" aria-label="Conversation">
     <div class="conv-head"><div class="tabs" role="tablist" aria-label="Conversation">
       <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true">Threads<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1">Agent chat<span class="tab-n" id="n-doc"></span></button>
-    </div><button type="button" class="bar-btn conv-close" title="Close the conversation (])"><span aria-hidden="true">×</span><span class="sr-only">Close the conversation</span></button></div>
+    </div>${closeBtn('data-conv-close', 'Close the conversation', 'Close the conversation (])')}</div>
     ${INTRO_HTML}
     <div class="panel" id="panel-threads" role="tabpanel" aria-labelledby="tab-threads">
-      <div class="here" id="here" hidden><span class="eyebrow">On this item</span>${showBtn('', ' id="show-here"')}<button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${COMMENT_ICON}<span>Comment on item</span></button></div>
+      <div class="here" id="here" hidden><span class="eyebrow">On this item</span>${showBtn('', ' id="show-here"')}<button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${icon('comment')}<span>Comment on item</span></button></div>
       <div class="composer-slot" id="composer-slot">${COMPOSER_HTML}</div>
       <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="chip" data-filter="" aria-pressed="true">All</button><button type="button" class="chip" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="chip" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="chip" data-filter="draft" aria-pressed="false">Drafts</button></div>
       ${THREAD_HEAD_HTML}
@@ -279,6 +279,7 @@ ${KEYS_SHEET_HTML}
 ${LINE_HTML}
 ${NOTICE_HTML}
 ${ANNO_HTML}
+${SPRITE_HTML}
 <script id="parley-data" type="application/json">${embedJson(data)}</script>
 <script>${CLIENT}</script>
 </body>

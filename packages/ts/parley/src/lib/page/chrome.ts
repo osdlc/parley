@@ -6,9 +6,10 @@
  * columns. The markup is the same in both: the stylesheet lays it out from the root's
  * `data-style`. Nothing here knows how the reading is laid out; `marks.ts` holds what does.
  */
-import { ICON_GEAR, ICON_SEARCH, ICON_SLIDERS, ICON_TALK } from './icons.ts'
+import { icon } from './icons.ts'
 import { KEYS_HTML, PALETTE_BTN_HTML } from './palette.ts'
 import { PREFS, prefGroup } from './preferences.ts'
+import { sheetHtml } from './sheet.ts'
 
 /** The contents button: a ring that fills with the share of questions answered. */
 export const THUMB_HTML = `<button type="button" class="thumb" id="thumb" data-toggle="nav" aria-controls="nav-pane" aria-expanded="false" title="Contents ([)"><svg viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle class="thumb-fill" cx="20" cy="20" r="18" pathLength="100"/></svg><span class="thumb-lines" aria-hidden="true"></span><span class="sr-only">Contents</span></button>`
@@ -29,11 +30,16 @@ export function islandHtml(part: { meter: string; state: string; actions: string
 export function cornerHtml(tools: string): string {
   const row = (p: (typeof PREFS)[number]) =>
     `<div class="corner-row"><span>${p.label}</span>${prefGroup(p)}</div>`
-  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ICON_TALK}<span class="sr-only">Conversation</span><span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ICON_SLIDERS}<span class="sr-only">Style, appearance and tools</span></button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML(ICON_SEARCH)}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ICON_GEAR}<span>Settings</span></button></div></div></section>`
+  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${icon('talk')}<span class="sr-only">Conversation</span><span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${icon('sliders')}<span class="sr-only">Style, appearance and tools</span></button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML(icon('search'))}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${icon('gear')}<span>Settings</span></button></div></div></section>`
 }
 
 /** The keys sheet `?` opens: the page's one list of keys, the same one Settings shows. */
-export const KEYS_SHEET_HTML = `<div id="keys" class="sheet" hidden><div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="keys-title"><h3 id="keys-title">Keyboard shortcuts</h3>${KEYS_HTML}<div class="form-row"><button type="button" id="keys-close" class="quiet">Close</button></div></div></div>`
+export const KEYS_SHEET_HTML = /* @__PURE__ */ sheetHtml({
+  id: 'keys',
+  name: 'keys',
+  title: 'Keyboard shortcuts',
+  body: KEYS_HTML,
+})
 
 /** The thumb, the two islands and their fold-outs, in Islands and in Bars. */
 export const CHROME_CSS = `\
@@ -183,21 +189,11 @@ export const CHROME_JS = `\
   cornerBtn.addEventListener('click', () => cornerFold.toggle());
   // Each tool opens a sheet of its own.
   $('.corner-tools').addEventListener('click', (e) => { if (e.target.closest('button')) cornerFold.close(); });
-  // ---- ? shows the keys: a sheet, so the page's single keys wait while it is open
+  // ---- ? shows the keys, and closes them
   const keysSheet = $('#keys');
-  function setKeys(on) { if (on) { showSheet(keysSheet); $('#keys-close').focus(); } else hideSheet(keysSheet); }
-  $('#keys-close').addEventListener('click', () => setKeys(false));
-  keysSheet.addEventListener('click', (e) => { if (e.target === keysSheet) setKeys(false); });
   window.addEventListener('keydown', (e) => {
-    if (!keysSheet.hidden) {
-      // Its one control keeps the focus; any other key but Enter and Space stays in the sheet.
-      if (e.key === 'Escape' || e.key === '?') { e.preventDefault(); e.stopPropagation(); setKeys(false); }
-      else if (e.key === 'Tab') { e.preventDefault(); $('#keys-close').focus(); }
-      else if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();
-      return;
-    }
-    if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || overlayOpen()) return;
-    e.preventDefault(); e.stopPropagation(); setKeys(true);
+    if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || (keysSheet.hidden && overlayOpen())) return;
+    e.preventDefault(); e.stopPropagation(); if (keysSheet.hidden) showSheet(keysSheet); else hideSheet(keysSheet);
   }, true);
 
 `

@@ -20,6 +20,7 @@ import { KEEP_JS } from './keep.ts'
 import { CHOICES_JS, QUESTIONS_JS } from './questions.ts'
 import { SEEN_JS } from './seen.ts'
 import { SEND_JS } from './send.ts'
+import { SHEET_JS } from './sheet.ts'
 import { ORIENTATION_JS } from './orientation.ts'
 import { NOTICE_JS } from './status.ts'
 import { FINDINGS_JS } from './findings.ts'
@@ -96,6 +97,7 @@ export const BOOT_JS = `\
 const PARTS = [
   STATE_JS,
   DOCKS_JS,
+  SHEET_JS,
   MARKS_JS,
   CHROME_JS,
   SYNC_JS,

@@ -172,7 +172,7 @@ test('a press on an image keeps an open comment, on a box or on words', async ()
   await expect(page.locator('#composer')).toBeVisible()
   await expect(page.locator('#composer textarea')).toHaveValue('About the words')
   // Behind a closed dock the form does not hold up a new box, which starts empty.
-  await page.locator('.conv-close').click()
+  await page.locator('[data-conv-close]').click()
   await page.locator(BTN).click()
   await expect(page.locator(`${FIG} .region.draft`)).toBeFocused()
   await page.keyboard.press('Enter')

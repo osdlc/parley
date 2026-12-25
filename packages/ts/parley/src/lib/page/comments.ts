@@ -1,6 +1,6 @@
 /** Comments: the Threads sections, the one comment box, and comment threads and replies. */
 import { escapeHtml } from '../doc.ts'
-import { ICON_CLOCK, ICON_PENCIL, showBtn } from './icons.ts'
+import { icon, showBtn } from './icons.ts'
 
 /**
  * One Threads section: the item's title, its thread list and links to the questions about it.
@@ -274,7 +274,7 @@ export const COMMENT_FORMS_JS = `\
       renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save(); if (!draft) notice(sentNote());
       if (inFile) { flashThread(id); return; }
       // The new thread opens where the form was: it says whether an agent will see it.
-      const a = document.activeElement; goToThread(id, false); if (a === body || composer.contains(a)) focusBack(on && on.back, body.classList.contains('lb-open') ? $('.lb-close') : $('#thread-back'));
+      const a = document.activeElement; goToThread(id, false); if (a === body || composer.contains(a)) focusBack(on && on.back, body.classList.contains('lb-open') ? $('#lightbox > .x-btn') : $('#thread-back'));
     };
     // A region saves a crop of it first, so the agent never reads the comment without it: the box
     // the reviewer drew, or one the agent marked.
@@ -419,7 +419,7 @@ export const THREADS_JS: string = /* @__PURE__ */ (() => `\
     const show = (file ? isRegion(c) || (c.selector && resolveQuote(c).length) : sec !== DATA.doc) ? '<button type="button" class="show-in" data-show="' + (file ? 'f:' : 't:') + esc(c.id) + '" title="' + esc(file ? words : words + ': ' + (DATA.nodeTitles[c.node] || c.node)) + '">' + words + '</button>' : '';
     const st = c.sent ? threadState(c) : null; const n = 1 + (c.replies || []).length;
     // The list's row opens the thread by this button; its name ends with what the thread says.
-    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? '${ICON_PENCIL}Draft' : (st.awaiting ? '${ICON_CLOCK}Waiting for a reply · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
+    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? '${icon('pencil')}Draft' : (st.awaiting ? '${icon('clock')}Waiting for a reply · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
     return '<li class="thread' + (chat ? ' chat' : '') + (row && c.id === right.dataset.thread ? ' thread-on' : '') + (!c.sent ? ' draft' : st.awaiting ? ' waiting' : '') + '" data-comment="' + esc(c.id) + '">' + root + show + repliesHtml(c.id, c) + tail + row + '</li>';
   }
   // A reply is sent as it is added; Enter sends, Shift+Enter breaks a line.

@@ -308,7 +308,7 @@ test.describe('the corner island', () => {
       undefined,
       WAIT,
     )
-    await page.click('.conv-close')
+    await page.click('[data-conv-close]')
     expect(await has(page, 'right-open')).toBe(false)
     expect(await page.evaluate<string>(`document.activeElement.id`)).toBe('talk')
     await page.keyboard.press(']')
@@ -432,7 +432,7 @@ test.describe('the Style setting', () => {
     const page = await open(BARS)
     expect(await style(page)).toBe('bars')
     expect(await has(page, 'nav-open')).toBe(true)
-    await page.click('.conv-close')
+    await page.click('[data-conv-close]')
     expect(await has(page, 'right-open')).toBe(false)
     await page.reload()
     await page.waitForFunction(`document.querySelector('#line .line-mark')`, undefined, WAIT)
@@ -612,7 +612,7 @@ test.describe('the line and the pins', () => {
     test.setTimeout(60_000)
     const page = await open(BARS)
     const before = (await box(page, '.pins .pin.t.new')).x
-    await page.click('.conv-close')
+    await page.click('[data-conv-close]')
     // The reading widens, and the pin is drawn again in its new margin.
     await page.waitForFunction(
       `(() => { const pin = document.querySelector('.pins .pin.t.new').getBoundingClientRect(), col = document.querySelector('.left-inner').getBoundingClientRect(); return pin.x > ${before + 100} && pin.x >= col.right })()`,
@@ -734,7 +734,7 @@ test('print shows the reading with no chrome, line or pins', async () => {
     const page = await open(init)
     await page.click('#talk')
     await page.emulateMedia({ media: 'print' })
-    expect(await shown(page, '.bar *, #line, .pins, #nav-pane, .conv-close')).toBe(false)
+    expect(await shown(page, '.bar *, #line, .pins, #nav-pane, [data-conv-close]')).toBe(false)
     expect(await shown(page, '.doc-title')).toBe(true)
     expect(
       await page.evaluate<string>(`getComputedStyle(document.querySelector('#left')).padding`),
@@ -791,7 +791,7 @@ for (const init of ['', BARS]) {
       await sleep(300)
       if (button) expect(await attr(page, button, 'aria-expanded'), button).toBe('true')
       expect(await audit(page), button).toEqual([])
-      if (button) await page.tap(button === '#talk' ? '.conv-close' : button)
+      if (button) await page.tap(button === '#talk' ? '[data-conv-close]' : button)
     }
     await page.close()
   })

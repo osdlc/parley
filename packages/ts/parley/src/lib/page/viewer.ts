@@ -1,10 +1,11 @@
 /** The file viewer: a modal that shows a file with its comments beside it. */
 import { CROP_MAX_SIDE } from '../crop.ts'
 import { FILE_CSS, WIKILINK_SCRIPT } from '../file-view.ts'
+import { closeBtn } from './icons.ts'
 
 /** The modal. */
 export const VIEWER_HTML = `<div id="viewer" class="viewer" hidden><div class="viewer-frame" role="dialog" aria-modal="true" aria-labelledby="viewer-path">
-  <div class="viewer-head"><span class="eyebrow">File</span><span id="viewer-path" class="path"></span><span class="spacer"></span><button type="button" id="viewer-toggle" class="quiet" hidden>Source</button><a id="viewer-tab" href="#" target="_blank" rel="noopener">Open in tab</a><button type="button" id="viewer-close" class="viewer-x" title="Close (Esc)">×</button></div>
+  <div class="viewer-head"><span class="eyebrow">File</span><span id="viewer-path" class="path"></span><span class="spacer"></span><button type="button" id="viewer-toggle" class="quiet" hidden>Source</button><a id="viewer-tab" href="#" target="_blank" rel="noopener">Open in tab</a>${closeBtn('id="viewer-close"')}</div>
   <div class="viewer-main">
     <div id="viewer-doc" class="viewer-doc"></div>
     <aside class="viewer-side" aria-label="Comments on this file">
@@ -33,8 +34,6 @@ body.viewing { overflow: hidden; }
 .viewer-head .path { font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .viewer-head .spacer { flex: 1; }
 .viewer-head a { font-size: 12.5px; white-space: nowrap; }
-.viewer-x { width: 30px; height: 30px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); font-size: 20px; line-height: 1; cursor: pointer; }
-.viewer-x:hover { background: var(--code-bg); color: var(--fg); }
 .viewer-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 420px); }
 .viewer-doc { overflow: auto; padding: 20px 28px 40px; }
 .viewer-doc .viewer-text { max-width: 900px; margin: 0 auto; }

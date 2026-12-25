@@ -86,8 +86,8 @@ export const PALETTE_JS = `\
       if (usable($(sel))) add('Command', label, () => $(sel).click());
     // The copies are links in Settings, which may be closed; a link click needs no visible parent.
     if (hosted) [['#dl-html', 'Download a copy of the page (.html)'], ['#dl-md', 'Download the markdown (.md)']].forEach(([sel, label]) => add('Command', label, () => $(sel).click()));
-    add('Command', 'Settings', () => setSettings(true));
-    add('Command', 'About parley', () => { setSettings(true); $('#about').scrollIntoView({ block: 'nearest' }); });
+    add('Command', 'Settings', openSettings);
+    add('Command', 'About parley', () => { openSettings(); $('#about').scrollIntoView({ block: 'nearest' }); });
     // Every Settings choice: a control there names its command in data-cmd.
     $$('#settings [data-cmd]').forEach((el) => { if (usable(el)) add('Setting', el.dataset.cmd, () => el.click(), el.matches('[aria-checked="true"], :checked') ? 'on' : ''); });
     if (usable(editorSel)) $$('option', editorSel).forEach((o) => { if (o.value !== 'root') add('Setting', 'Source links: ' + o.textContent, () => { editorSel.value = o.value; editorSel.dispatchEvent(new Event('change')); }, o.value === scheme ? 'on' : ''); });
@@ -114,16 +114,14 @@ export const PALETTE_JS = `\
     $('#pal-' + palAt).scrollIntoView({ block: 'nearest' });
   }
   function openPalette() {
-    if (!settings.hidden) { settings.hidden = true; palBack = settingsBtn; } else palBack = document.activeElement;
-    palAll = palEntries(); palIn.value = ''; palAt = 0; pal.hidden = false; palDraw(); palIn.focus();
+    hideSheet(settings); palBack = document.activeElement; palAll = palEntries(); palIn.value = ''; palAt = 0; showSheet(pal, palIn); palDraw();
   }
-  function closePalette() { pal.hidden = true; focusBack(palBack); }
   /** Close, give the focus back, then run: a command that moves the focus has the last word. */
-  function palRun(i) { const e = palShown[i]; if (!e) return; closePalette(); e.run(); }
+  function palRun(i) { const e = palShown[i]; if (!e) return; hideSheet(pal); e.run(); }
   $('#palette-btn').addEventListener('click', openPalette);
   document.addEventListener('keydown', (e) => {
     if (!(MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
-    e.preventDefault(); e.stopPropagation(); if (pal.hidden) openPalette(); else closePalette();
+    e.preventDefault(); e.stopPropagation(); if (pal.hidden) openPalette(); else hideSheet(pal);
   }, true);
   palIn.addEventListener('input', () => { palAt = 0; palDraw(); });
   palIn.addEventListener('keydown', (e) => {
@@ -131,11 +129,8 @@ export const PALETTE_JS = `\
     e.stopPropagation();
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palMove(palAt + (e.key === 'ArrowDown' ? 1 : -1)); }
     else if (e.key === 'Enter') { e.preventDefault(); palRun(palAt); }
-    else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
-    else if (e.key === 'Tab') e.preventDefault();
   });
   palList.addEventListener('mousemove', (e) => { const li = e.target.closest('[id^="pal-"]'); if (li && li.id !== 'pal-' + palAt) palMove(+li.id.slice(4)); });
   palList.addEventListener('click', (e) => { const li = e.target.closest('[id^="pal-"]'); if (li) palRun(+li.id.slice(4)); });
-  pal.addEventListener('click', (e) => { if (e.target === pal) closePalette(); });
 
 `

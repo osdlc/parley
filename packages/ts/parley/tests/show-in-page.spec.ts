@@ -242,7 +242,7 @@ for (const [style, init] of [
     // Closed while lowered, it opens at its full height.
     await page.tap('#thread-show')
     await expect.poll(top, WAIT).toBeGreaterThan(844 * 0.5)
-    await page.tap('.conv-close')
+    await page.tap('[data-conv-close]')
     await page.tap('#talk')
     await expect.poll(top, WAIT).toBe(full)
     await page.context().close()

@@ -19,7 +19,9 @@ import { CHROME_CSS } from './chrome.ts'
 import { MARKS_CSS } from './marks.ts'
 import { ROOM_MQ } from './navigation.ts'
 import { minifyCss } from './minify.ts'
+import { ICONS_CSS } from './icons.ts'
 import { KEEP_CSS } from './keep.ts'
+import { SHEET_CSS } from './sheet.ts'
 import { UNREAD_CSS } from './unread.ts'
 import { VIEWER_CSS } from './viewer.ts'
 import { RECT_CSS } from './rects.ts'
@@ -123,7 +125,6 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
   body.floating.peek .conv-head { cursor: pointer; }
   body.floating.peek .left { scroll-padding-bottom: 44vh; padding-bottom: 70vh; }
 }
-.conv-close { margin-left: 4px; font-size: 18px; line-height: 1; }
 .conv-head { flex: none; display: flex; align-items: center; padding-right: 8px; border-bottom: 1px solid var(--line); }
 .nav { flex: 1; overflow: auto; padding: 0 8px 12px; font-size: 13px; }
 .nav-top { flex: none; margin: 0; padding: 12px 8px 6px 16px; }
@@ -265,7 +266,7 @@ export const MOTION_CSS = `\
  */
 export const PRINT_CSS = `\
 @media print {
-  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .show-in, .q-on, .reply-form, .chat-form, .thread.draft, .copy, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
+  body > :not(.split), .nav-pane, .gutter, .pins, .conv-head .x-btn, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .show-in, .q-on, .reply-form, .chat-form, .thread.draft, .copy, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
   body { display: block; height: auto; overflow: visible; background: none; }
   .split { display: block; margin: 0; }
   .left { overflow: visible; padding: 0 !important; transition: none; }
@@ -286,6 +287,8 @@ export const PRINT_CSS = `\
 const PARTS = [
   THEME_CSS,
   BASE_CSS,
+  ICONS_CSS,
+  SHEET_CSS,
   QBAR_CSS,
   CONTROLS_CSS,
   ORIENTATION_CSS,

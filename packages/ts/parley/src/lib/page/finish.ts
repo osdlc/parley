@@ -1,4 +1,5 @@
 /** Finishing a review: the threads still waiting, the verdict sheet and the chip after. */
+import { sheetHtml } from './sheet.ts'
 
 /** The status island: how many threads wait for a reply. Question progress is the question bar's. */
 export const REVIEW_PROGRESS_HTML = `<span id="review-progress" class="progress" hidden></span>`
@@ -7,16 +8,18 @@ export const REVIEW_PROGRESS_HTML = `<span id="review-progress" class="progress"
 export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary finish-btn">Finish review</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="link">Change verdict</button></span></div>`
 
 /** The verdict sheet. */
-export const FINISH_SHEET_HTML = `<div id="finish-sheet" class="sheet" hidden><div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="finish-title">
-  <h3 id="finish-title">Finish review</h3>
-  <p class="sheet-lead"><span id="finish-how">The verdict goes to the agent with everything you have answered and sent.</span> <b>Request changes</b>: revise and come back. <b>Approve</b>: build it.</p>
+export const FINISH_SHEET_HTML = /* @__PURE__ */ sheetHtml({
+  id: 'finish-sheet',
+  name: 'finish',
+  title: 'Finish review',
+  body: `<p class="sheet-lead"><span id="finish-how">The verdict goes to the agent with everything you have answered and sent.</span> <b>Request changes</b>: revise and come back. <b>Approve</b>: build it.</p>
   <div id="finish-blocking" class="finish-warn" role="alert" hidden></div>
   <h4 id="finish-open-head"></h4><ul id="finish-open" class="finish-open"></ul>
   <label class="finish-label" for="finish-summary">Note with your verdict</label>
   <textarea id="finish-summary" rows="3" placeholder="Optional"></textarea>
-  <p id="finish-why" class="sheet-lead" hidden></p>
-  <div class="form-row"><button type="button" id="finish-cancel" class="quiet">Cancel</button><span class="spacer"></span><button type="button" id="finish-changes" class="quiet">Request changes</button><button type="button" id="finish-approve" class="primary" aria-describedby="finish-why">Approve</button></div>
-</div></div>`
+  <p id="finish-why" class="sheet-lead" hidden></p>`,
+  foot: '<span class="spacer"></span><button type="button" id="finish-cancel" class="quiet">Cancel</button><button type="button" id="finish-changes" class="quiet">Request changes</button><button type="button" id="finish-approve" class="primary" aria-describedby="finish-why">Approve</button>',
+})
 
 /** Waiting threads, the sheet and the verdict chip. */
 export const FINISH_CSS = `\
@@ -30,11 +33,6 @@ export const FINISH_CSS = `\
 .verdict-chip.v-ok { background: var(--ok-soft); color: var(--ok-text); }
 .verdict-chip.v-warn { background: var(--warn-soft); color: var(--warn-text); }
 .verdict-chip .link { border: 0; background: var(--pane); color: var(--fg); font: 500 11.5px var(--sans); padding: 3px 9px; border-radius: 999px; cursor: pointer; }
-.sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 24px; }
-.sheet-body { width: 480px; max-width: 100%; background: var(--pane); border-radius: 12px; box-shadow: var(--shadow); padding: 18px 20px; display: grid; gap: 10px; }
-.sheet-body h3 { font-size: 16px; }
-.sheet-lead { margin: 0; color: var(--muted); font-size: 13px; }
-.sheet-body h4 { margin-top: 4px; }
 .finish-open { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
 .finish-open:empty { display: none; }
 .finish-open li.q::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-right: 8px; vertical-align: 1px; }
@@ -44,8 +42,6 @@ export const FINISH_CSS = `\
 .finish-warn ul { margin: 4px 0 0; padding-left: 18px; }
 .finish-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: -6px; }
 .finish-open li a, .finish-warn li a { color: var(--fg); } .finish-open li a:hover, .finish-warn li a:hover { color: var(--accent); }
-.sheet-body .form-row .spacer { flex: 1; }
-.sheet-body button:disabled { opacity: .5; cursor: not-allowed; }
 `
 
 /** Open items, the sheet and the verdict. */
@@ -111,9 +107,8 @@ export const FINISH_JS = `\
     // A static page has no server: the answers reach the agent as a file. While the server is away they wait in this browser.
     $('#finish-how').textContent = !hosted ? 'Download your answers and give the file to the agent.' : away ? 'The server is away: the verdict is kept in this browser and goes to the agent when it is back.' : 'The verdict goes to the agent with everything you have answered and sent.';
     $('#finish-summary').value = answers.summary || '';
-    showSheet(sheet); $('#finish-summary').focus();
+    showSheet(sheet, $('#finish-summary'));
   }
-  function closeSheet() { hideSheet(sheet); }
   function finish(verdict) {
     const u = unsent(); u.comments.forEach((c) => sendComment(c.id)); u.choices.forEach(sendChoice);
     const summary = $('#finish-summary').value.trim(); const now = new Date().toISOString();
@@ -122,7 +117,7 @@ export const FINISH_JS = `\
     answers.verdict = verdict; answers.finished = now; if (summary) answers.summary = summary; else delete answers.summary;
     const bl = openBlockingQuestions().map((q) => q.id);
     if (bl.length) answers.blocking = bl; else delete answers.blocking;
-    closeSheet(); renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save();
+    hideSheet(sheet); renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save();
     if (!hosted) { download(); notice('Downloaded ' + exportName() + '. Give the file to the agent.'); return; }
     notice(verdict === 'approved' ? 'Approved. ' + (agentWhen() || 'The agent builds it') : 'Changes requested. ' + (agentWhen() || 'The agent revises and starts a new round'));
   }
@@ -130,12 +125,10 @@ export const FINISH_JS = `\
   if ($('#finish')) {
     $('#finish').addEventListener('click', openSheet);
     $('[data-finish]').addEventListener('click', () => (verdictWord() ? changeVerdict() : openSheet()));
-    $('#finish-cancel').addEventListener('click', closeSheet);
+    $('#finish-cancel').addEventListener('click', () => hideSheet(sheet));
     $('#finish-changes').addEventListener('click', () => finish('changes-requested'));
     $('#finish-approve').addEventListener('click', () => { if (!$('#finish-approve').disabled) finish('approved'); });
     $('#change-verdict').addEventListener('click', changeVerdict);
-    sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
-    document.addEventListener('click', (e) => { const g = e.target.closest('[data-go-question]'); if (!g) return; e.preventDefault(); closeSheet(); showQuestion(g.dataset.goQuestion); });
+    document.addEventListener('click', (e) => { const g = e.target.closest('[data-go-question]'); if (!g) return; e.preventDefault(); hideSheet(sheet); showQuestion(g.dataset.goQuestion); });
   }
 `

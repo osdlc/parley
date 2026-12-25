@@ -218,13 +218,13 @@ test.describe('the command palette', () => {
     await page.keyboard.type('settings')
     await page.click('#palette-list [role=option]')
     expect(await page.evaluate<boolean>(`!document.querySelector('#settings').hidden`)).toBe(true)
-    // Ctrl+K over Settings closes Settings and opens the palette; Esc gives the focus to the button
-    // of the fold-out that holds Settings' own.
+    // Ctrl+K over Settings closes Settings and opens the palette; Esc gives the focus back to where
+    // the reader was before Settings opened.
     await page.keyboard.press('ControlOrMeta+k')
     expect(await isOpen(page)).toBe(true)
     expect(await page.evaluate<boolean>(`document.querySelector('#settings').hidden`)).toBe(true)
     await page.keyboard.press('Escape')
-    expect(await focusedId(page)).toBe('corner-btn')
+    expect(await focusedId(page)).toBe('thumb')
     expect(errors).toEqual([])
     await context.close()
   })
