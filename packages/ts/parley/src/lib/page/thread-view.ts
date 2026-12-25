@@ -16,7 +16,7 @@ export const THREAD_VIEW_CSS = `\
 .thread-open, .reply-label { display: none; }
 .thread-head { display: flex; align-items: center; gap: 10px; margin: -4px 0 8px; }
 #thread-back { margin-left: -6px; color: var(--accent); }
-#thread-about { flex: 1; min-width: 0; text-align: right; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
+#thread-about { flex: 1; min-width: 0; text-align: right; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 @media screen {
   #right:not([data-thread]) .comment-list { gap: 4px; }
   #right:not([data-thread]) .thread { padding: 8px 10px 8px 14px; border: 0; background: none; box-shadow: none; }
@@ -28,7 +28,7 @@ export const THREAD_VIEW_CSS = `\
   #right:not([data-thread]) .root .text { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; max-height: 3em; overflow: hidden; }
   #right:not([data-thread]) .root .text p { display: inline; }
   /* The row's button covers the row, so a press anywhere on it opens the thread. */
-  #right .thread-open { display: block; max-width: calc(100% - var(--show-w, 40px)); margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: 11.5px; text-align: left; cursor: pointer; }
+  #right .thread-open { display: block; max-width: calc(100% - var(--show-w, 40px)); margin: 4px 0 0; padding: 0; border: 0; background: none; color: var(--muted); font-size: 12px; text-align: left; cursor: pointer; }
   #right .thread-open:focus-visible { outline: none; }
   #right .thread-open::after { content: ''; position: absolute; inset: 0; border-radius: 10px; }
   #right .thread-open:focus-visible::after { outline: 2px solid var(--accent); outline-offset: -2px; }
@@ -46,7 +46,7 @@ export const THREAD_VIEW_CSS = `\
   .thread-on { padding: 0; border: 0; background: none; box-shadow: none; }
   .thread-on > .reply-form { position: sticky; bottom: 0; z-index: 1; padding: 8px 0 12px; border-top: 1px solid var(--line); background: var(--pane); }
   .thread-on > .msg:has(+ .reply-form)::before { content: none; }
-  .thread-on > .reply-form .reply-label { display: block; grid-column: 1 / -1; margin-bottom: 4px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
+  .thread-on > .reply-form .reply-label { display: block; grid-column: 1 / -1; margin-bottom: 4px; color: var(--muted); font-size: 12px; font-weight: 600; }
   .thread-on > .foot { padding-bottom: 12px; }
 }
 `

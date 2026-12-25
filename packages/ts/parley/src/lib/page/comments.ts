@@ -47,8 +47,8 @@ export const DETAILS_CSS = `\
 .chat-form textarea { min-height: 34px; max-height: 40vh; padding: 7px 12px; border-radius: 17px; resize: none; line-height: 18px; }
 .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .diff h3.sub { margin-bottom: 4px; }
-.warn { background: var(--warn-soft); color: inherit; padding: 6px 10px 6px 28px; border-radius: var(--radius-sm); margin: 8px 0; font-size: 12.5px; position: relative; }
-.warn::before { content: '!'; position: absolute; left: 9px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--warn); color: #fff; font: 700 10px/14px var(--sans); text-align: center; }
+.warn { background: var(--warn-soft); color: inherit; padding: 6px 10px 6px 28px; border-radius: var(--radius-sm); margin: 8px 0; font-size: 13px; position: relative; }
+.warn::before { content: '!'; position: absolute; left: 9px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--warn); color: #fff; font: 700 11px/14px var(--sans); text-align: center; }
 `
 
 /** Threads, messages, reply forms and the comment box. */
@@ -65,10 +65,10 @@ export const THREAD_CSS = `\
 .avatar { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-fill); color: #fff; font: 600 11px/1 var(--sans); flex: none; }
 .avatar.agent { background: var(--fg); color: var(--pane); cursor: help; }
 .avatar svg { display: block; width: 12px; height: 12px; }
-.msg .meta { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 11.5px; color: var(--muted); }
-.msg .meta .who { font-weight: 600; color: var(--fg); font-size: 12.5px; }
+.msg .meta { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 12px; color: var(--muted); }
+.msg .meta .who { font-weight: 600; color: var(--fg); font-size: 13px; }
 .msg .meta .for { margin-left: auto; font-size: 11px; }
-.msg .meta .state, .msg .action { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; padding: 0 7px; line-height: 18px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-text); white-space: nowrap; }
+.msg .meta .state, .msg .action { font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 0 7px; line-height: 18px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-text); white-space: nowrap; }
 .msg .meta .state.draft { background: var(--code-bg); color: var(--muted); }
 .msg .action { background: var(--ok-soft); color: var(--ok-text); }
 .msg .action.changed { background: var(--accent-soft); color: var(--accent); }
@@ -78,7 +78,7 @@ export const THREAD_CSS = `\
 .msg .text > * + * { margin-top: 6px; }
 .msg .text ul { margin: 0; padding-left: 18px; white-space: normal; }
 .msg .text .tbl { white-space: normal; overflow-wrap: normal; }
-.msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg .quote { display: block; font: 12px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg .quote.orphan { background: var(--code-bg); color: var(--muted); text-decoration: line-through; }
 .thread .foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .thread .foot .delete { margin-right: auto; border-color: transparent; background: none; color: var(--muted); }
@@ -108,7 +108,7 @@ body[data-agent="off"] .msg.pending.awaiting .pending-off { display: block; marg
 .composer-head { display: flex; align-items: baseline; gap: 8px; }
 .composer-on { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--muted); }
 .composer-on b { color: var(--fg); font-weight: 600; }
-.composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 11.5px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 12px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .composer-note { margin: 0; font-size: 12px; color: var(--warn-text); }
 .comment-form textarea { border: 0; padding: 2px 4px; background: transparent; }
 .comment-form textarea:focus-visible { outline: none; }

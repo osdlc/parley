@@ -44,7 +44,7 @@ export const MARKS_CSS = `\
 .pin-box.q { box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 16%, transparent); }
 .pin-box.hot { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--accent) 20%, transparent); }
 .pin-box.q.hot { background: color-mix(in srgb, var(--danger-text) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--danger-text) 18%, transparent); }
-.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--pin-bg); color: var(--pin-fg); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
+.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--pin-bg); color: var(--pin-fg); font: 600 11px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
 .pin::before { content: '?'; flex: none; width: 18px; text-align: center; }
 /* A thread is the contents' bubble. A digit here would read as an item's number. */
 .pin.t::before { content: ''; width: 8px; height: 8px; margin: 0 5px; border-radius: 2px 2px 2px 0; background: currentColor; }

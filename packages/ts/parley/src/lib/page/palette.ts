@@ -43,12 +43,12 @@ export const PALETTE_HTML = `<div id="palette" class="sheet palette" hidden><div
 </div></div>`
 
 export const PALETTE_CSS = `\
-.palette-btn kbd { font: 10.5px var(--mono); padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; }
+.palette-btn kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; }
 .palette { align-items: flex-start; padding-top: 12vh; z-index: 70; }
 .palette-body { width: 600px; padding: 8px; gap: 6px; }
-#palette-input { width: 100%; font: inherit; font-size: 15px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); outline: none; }
+#palette-input { width: 100%; font: inherit; font-size: 14px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); outline: none; }
 #palette-list { list-style: none; margin: 0; padding: 0; max-height: min(420px, 60vh); overflow-y: auto; }
-#palette-list li { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13.5px; }
+#palette-list li { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; }
 #palette-list li[aria-selected="true"] { background: var(--accent-soft); }
 #palette-list li[aria-selected="true"] :is(.pal-kind, .pal-hint) { color: var(--fg); }
 #palette-list .pal-kind { flex: none; width: 70px; font-size: 11px; color: var(--muted); }

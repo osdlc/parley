@@ -183,12 +183,12 @@ function codeView(text: string, rel: string): string {
  */
 export const FILE_CSS = `
 .fileview { overflow-wrap: anywhere; }
-.fileview h1 { font-size: 22px; letter-spacing: -.01em; } .fileview h2 { font-size: 17px; margin-top: 1.6em; } .fileview h3 { font-size: 15px; }
+.fileview h1 { font-size: 22px; letter-spacing: -.01em; } .fileview h2 { font-size: 17px; margin-top: 1.6em; } .fileview h3 { font-size: 16px; }
 .fileview a { color: var(--accent); }
 .fileview a.wikilink { text-decoration: none; border-bottom: 1px solid currentColor; }
 .fileview a.wikilink.missing { color: var(--muted); border-bottom-style: dotted; cursor: default; }
 .fileview code { font: 0.9em var(--mono); background: var(--code-bg); padding: 1px 4px; border-radius: 4px; }
-.fileview pre { background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto; font: 12.5px/1.5 var(--mono); }
+.fileview pre { background: var(--code-bg); padding: 10px 12px; border-radius: 6px; overflow-x: auto; font: 13px/1.5 var(--mono); }
 .fileview pre code { background: none; padding: 0; }
 .fileview pre.frontmatter { color: var(--muted); border: 1px dashed var(--line-strong); background: transparent; }
 .fileview blockquote { margin: 0; padding: 0 14px; border-left: 3px solid var(--line-strong); color: var(--muted); }
@@ -199,7 +199,7 @@ export const FILE_CSS = `
 .fileview img { max-width: 100%; }
 .fileview hr { border: 0; border-top: 1px solid var(--line-strong); margin: 22px 0; }
 .fileview.source { overflow-x: auto; overflow-wrap: normal; }
-.fileview table.code { border-collapse: collapse; font: 12.5px/1.55 var(--mono); width: 100%; }
+.fileview table.code { border-collapse: collapse; font: 13px/1.55 var(--mono); width: 100%; }
 .fileview table.code td { padding: 0 14px 0 0; vertical-align: top; white-space: pre; }
 .fileview table.code td.ln { width: 1%; padding: 0 12px 0 16px; text-align: right; user-select: none; }
 .fileview table.code td.ln a { color: var(--muted); text-decoration: none; }
@@ -253,7 +253,7 @@ export function filePage(rel: string, text: string, view?: string): string {
 * { box-sizing: border-box; }
 body { margin: 0; background: var(--bg); color: var(--fg); font: 14px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
 .wrap { max-width: ${rendered ? '860px' : '1100px'}; margin: 0 auto; padding: 28px 16px 60px; }
-.crumbs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 12.5px; margin-bottom: 14px; }
+.crumbs { display: flex; flex-wrap: wrap; gap: 6px 14px; align-items: baseline; font-size: 13px; margin-bottom: 14px; }
 .crumbs a { color: var(--accent); text-decoration: none; }
 .path { font: 12px var(--mono); color: var(--muted); word-break: break-all; }
 @media print { .crumbs > :not(.path) { display: none; } }

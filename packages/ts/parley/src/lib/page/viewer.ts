@@ -33,7 +33,7 @@ body.viewing { overflow: hidden; }
 .viewer-head { display: flex; align-items: center; gap: 12px; padding: 10px 12px 10px 18px; border-bottom: 1px solid var(--line); }
 .viewer-head .path { font: 12px var(--mono); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
 .viewer-head .spacer { flex: 1; }
-.viewer-head a { font-size: 12.5px; white-space: nowrap; }
+.viewer-head a { font-size: 13px; white-space: nowrap; }
 .viewer-main { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 30vw, 420px); }
 .viewer-doc { overflow: auto; padding: 20px 28px 40px; }
 .viewer-doc .viewer-text { max-width: 900px; margin: 0 auto; }

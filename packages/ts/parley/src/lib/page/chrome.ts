@@ -64,7 +64,7 @@ body:not(.nav-open) .top-title { width: 1px; height: 1px; overflow: hidden; clip
 .island.open, .corner-island.open { background: var(--pane); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 .island { z-index: 10; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 120px); transition: left .22s var(--ease); }
 .island.open { z-index: 14; max-width: calc(100vw - 16px); }
-.island-bar { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; margin: 0 auto; padding: 0 16px; overflow: hidden; border: 0; border-radius: 20px; background: transparent; color: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+.island-bar { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; margin: 0 auto; padding: 0 16px; overflow: hidden; border: 0; border-radius: 20px; background: transparent; color: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 /* Its words are redrawn as a field loses the focus to it; a press on a word would then be no click. */
 .island-bar > * { pointer-events: none; }
 .island-n { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -83,14 +83,14 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 .island .qbar-track { flex: 1 1 100%; max-width: none; }
 .island .qbar-tally { flex: 1; padding-left: 4px; font-size: 12px; }
 .island-talk { margin: 0; font-size: 12px; color: var(--muted); }
-.island-open { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 12.5px; }
+.island-open { list-style: none; margin: 8px 0 0; padding: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 2px; font-size: 13px; }
 .island-open:empty { display: none; }
 .island-open a { display: block; margin: 0 -8px; padding: 4px 8px; border-radius: 8px; color: var(--fg); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .island-open a:hover { background: var(--code-bg); text-decoration: none; }
 .island-open .more { padding: 2px 0; color: var(--muted); }
 .island-state, .island-acts { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 12px; }
-.island-state { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
-.island-state .pill { flex: 0 1 auto; min-width: 0; font-size: 11.5px; white-space: normal; }
+.island-state { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
+.island-state .pill { flex: 0 1 auto; min-width: 0; font-size: 12px; white-space: normal; }
 .island-acts { margin-top: 8px; gap: 6px; }
 .corner-island { z-index: 13; right: calc(var(--line-w) + 6px); display: flex; flex-direction: column; align-items: flex-end; max-width: calc(100vw - 16px); }
 .corner-bar { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 5px; }
@@ -102,7 +102,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 .corner-n:empty { display: none; }
 #talk.unread::after { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); }
 .corner-more { width: min(20rem, calc(100vw - 16px)); animation: fold-in .2s var(--ease); }
-.corner-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 4px 16px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.corner-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 4px 16px; font-size: 13px; color: var(--muted); white-space: nowrap; }
 .corner-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; padding: 6px 10px; border-top: 1px solid var(--line); }
 .corner-tools #settings-btn { margin-left: auto; }
 [data-fold-close] { display: none; }
@@ -145,7 +145,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 }
 @media (max-width: 599px) { .island-n .wide { display: none; } }
 /* With words on, the contents button is a pill, and a phone's status moves to a row of its own. */
-:root[data-buttons] .thumb { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 14px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); font-size: 12.5px; }
+:root[data-buttons] .thumb { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 14px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); font-size: 13px; }
 :root[data-buttons] .thumb-ring { display: none; }
 :root[data-buttons] .top-title { left: 130px; width: calc(min(20rem, 100vw - 16px) - 134px); }
 @media (max-width: 760px) {

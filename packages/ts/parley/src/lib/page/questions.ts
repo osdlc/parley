@@ -106,7 +106,7 @@ export const QUESTION_CSS = `\
 .q-link-go { flex: none; font-size: 12px; color: var(--accent); }
 .q-link.asked .dot, .q-link.out-of-date .dot { background: var(--warn); }
 .q-link.answered .dot { background: var(--ok); } .q-link.answered .q-link-t { color: var(--muted); }
-.q-finish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.q-finish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
 .q-finish span { flex: 1; }
 .question { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; background: var(--bg); }
 .question.answered { border-color: var(--line); }
@@ -137,7 +137,7 @@ export const QUESTION_CSS = `\
 .question.reopened .closed-body > summary { display: none; }
 .question.wide { max-width: none; }
 /* Priority: a blocking or high question carries a word and a mark, so colour is not the only cue; a low one is quieter. */
-.q-pri { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 7px; line-height: 18px; border-radius: 999px; margin: 0 6px 4px 0; vertical-align: middle; }
+.q-pri { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 7px; line-height: 18px; border-radius: 999px; margin: 0 6px 4px 0; vertical-align: middle; }
 .q-pri.high { background: var(--danger-soft); color: var(--danger-text); border: 1px solid var(--danger); }
 .q-pri:is(.high, .blocking)::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 4px; background: currentColor; }
 .q-pri.high::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
@@ -147,7 +147,7 @@ export const QUESTION_CSS = `\
 .q-link .q-pri { margin: 0; }
 /* Answered, the word stays and no longer calls. */
 :is(.question, .q-link).answered .q-pri:is(.blocking, .high) { background: none; color: var(--muted); border: 1px solid var(--line-strong); }
-.q-group { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+.q-group { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
 .q-flags { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
 .q-flags:empty { display: none; }
 .q-pill { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
@@ -168,7 +168,7 @@ export const ASK_CSS = `\
 .opt.ask { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .q-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 0; }
 .q-foot:empty { display: none; }
-.sent-mark { font-size: 11.5px; color: var(--muted); }
+.sent-mark { font-size: 12px; color: var(--muted); }
 .q-foot .reopen-q, .q-foot .keep-q { margin-left: auto; }
 `
 

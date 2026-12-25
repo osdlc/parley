@@ -46,14 +46,14 @@ export const DETAIL_CSS = `\
 .more.titled > summary { padding: 7px 12px; }
 .more.titled > summary:hover { background: var(--code-bg); }
 .more.titled[open] > summary { border-bottom: 1px solid var(--line); border-radius: var(--radius) var(--radius) 0 0; }
-.more-n { font: 600 10.5px/16px var(--sans); min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--badge); color: var(--pane); text-align: center; flex: none; }
+.more-n { font: 600 11px/16px var(--sans); min-width: 16px; padding: 0 4px; border-radius: 999px; background: var(--badge); color: var(--pane); text-align: center; flex: none; }
 .more-t { font-weight: 600; flex: none; max-width: 60%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .more-s { color: var(--muted); min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .more-l { font-size: 12px; color: var(--muted); }
 .more:not(.titled) { margin-top: 4px; }
 .more:not(.titled) > summary { display: inline-flex; padding: 1px 6px 1px 2px; }
 .more:not(.titled) > summary:hover .more-l { color: var(--fg); }
-.more-body { padding: 10px 14px 12px; font-size: 13.5px; cursor: auto; }
+.more-body { padding: 10px 14px 12px; font-size: 14px; cursor: auto; }
 .more:not(.titled) > .more-body { padding: 8px 0 2px; }
 /* A card whose fold is open takes the whole row. */
 .cards > .card:has(> .more[open]) { grid-column: 1 / -1; cursor: auto; }
@@ -62,12 +62,12 @@ export const DETAIL_CSS = `\
 .more-body { position: relative; }
 .more-body .kicker { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
 .more-body section { margin: 12px 0 0; }
-.more-body table { border-collapse: collapse; width: 100%; font-size: 12.5px; }
+.more-body table { border-collapse: collapse; width: 100%; font-size: 13px; }
 .more-body th, .more-body td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.more-body th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
+.more-body th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; }
 .more-body tr[data-node] { cursor: pointer; }
 .more-body tr[data-node]:hover { background: var(--accent-soft); }
-.more-body .mono { font: 12.5px var(--mono); }
+.more-body .mono { font: 13px var(--mono); }
 .more-body pre.code { font: 12px/1.5 var(--mono); background: var(--code-bg); border-radius: var(--radius-sm); padding: 10px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
 .dtable .more-row > td { padding: 4px 8px 8px; background: var(--pane); }
 .dtable .more-row .more { position: sticky; left: 8px; width: calc(100cqw - 18px); font-family: var(--sans); white-space: normal; }

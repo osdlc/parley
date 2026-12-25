@@ -34,17 +34,17 @@ html, body { margin: 0; }
 html { height: 100%; }
 body { background: var(--bg); color: var(--fg); font: 14px/1.55 var(--sans); -webkit-font-smoothing: antialiased; height: 100%; display: flex; flex-direction: column; overflow: hidden; }
 h1, h2, h3, h4 { margin: 0; line-height: 1.25; letter-spacing: -.01em; }
-h1 { font-size: 19px; font-weight: 600; } h2 { font-size: 15px; font-weight: 600; } h3 { font-size: 13px; font-weight: 600; }
+h1 { font-size: 19px; font-weight: 600; } h2 { font-size: 16px; font-weight: 600; } h3 { font-size: 13px; font-weight: 600; }
 h4, h3.sub { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 p { margin: 0 0 .6em; } ul { margin: 0 0 .6em; padding-left: 1.2em; }
 /* Long inline code with no spaces breaks where it must; a listing in pre keeps its lines. */
-code { font: 12.5px var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: break-word; }
+code { font: 13px var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: break-word; }
 /* A table in prose: it scrolls inside its own box when the column is narrow. Relative, so its
    screen-reader words scroll with it instead of widening the page. */
 .tbl { overflow-x: auto; margin: 8px 0; position: relative; }
-.tbl table { border-collapse: collapse; font-size: 12.5px; min-width: 100%; }
+.tbl table { border-collapse: collapse; font-size: 13px; min-width: 100%; }
 .tbl th, .tbl td { text-align: left; padding: 5px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
-.tbl th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; border-bottom-color: var(--line-strong); }
+.tbl th { font-size: 11px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); font-weight: 600; border-bottom-color: var(--line-strong); }
 .tbl .al-c { text-align: center; }
 .tbl .al-r { text-align: right; }
 pre { margin: 0; }
@@ -146,10 +146,10 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .nav-row > .nav-item { flex: 1; min-width: 0; padding-left: 2px; }
 .nav-fold { flex: none; display: inline-flex; align-items: center; justify-content: center; width: 20px; height: 24px; padding: 0 0 0 4px; border: 0; border-radius: var(--radius-sm); background: none; cursor: pointer; }
 .nav-head { font-weight: 600; }
-.nav-head.lvl-1 { font-size: 13.5px; }
+.nav-head.lvl-1 { font-size: 14px; }
 .nav-item { display: flex; gap: 8px; align-items: baseline; padding: 4px 8px; border-radius: var(--radius-sm); color: var(--fg); text-decoration: none; }
 .nav-item:hover { background: var(--code-bg); text-decoration: none; }
-.nav-n { font: 600 10.5px/1 var(--sans); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--badge); color: var(--pane); display: inline-flex; align-items: center; justify-content: center; flex: none; }
+.nav-n { font: 600 11px/1 var(--sans); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--badge); color: var(--pane); display: inline-flex; align-items: center; justify-content: center; flex: none; }
 .nav-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 /* Row counts: a mark, then the number; the mark says what is counted, the name says it in words. */
 .nav-c { flex: none; font: 600 11px/1 var(--sans); min-width: 18px; height: 18px; padding: 0 6px 0 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
@@ -165,8 +165,8 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .sec-head { margin: 8px 0 0; font-weight: 650; letter-spacing: -.01em; line-height: 1.25; }
 /* Levels differ in more than size: a rule under level 1, small capitals for level 3. */
 .sec-head.lvl-1 { font-size: 22px; font-weight: 700; margin-top: 20px; padding-bottom: 6px; border-bottom: 1px solid var(--line-strong); }
-.sec-head.lvl-2 { font-size: 16.5px; font-weight: 600; margin-top: 14px; }
-.sec-head.lvl-3 { font-size: 12.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
+.sec-head.lvl-2 { font-size: 16px; font-weight: 600; margin-top: 14px; }
+.sec-head.lvl-3 { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); }
 /* The reading. The line stands in for its scroll bar. It starts under the islands and fades out
    behind them; its long foot lets the last lines scroll up to the middle of the screen. */
 .center { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
@@ -184,7 +184,7 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .doc-head { margin-bottom: 24px; }
 .byline { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
 .doc-title { margin: 0 0 6px; font-size: 24px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; }
-.summary { margin: 0; color: var(--muted); font-size: 15px; max-width: 70ch; }
+.summary { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
 /* The conversation: Threads, Questions, Agent chat */
 .tabs { flex: 1; min-width: 0; display: flex; gap: 14px; padding: 0 14px; }
 .tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
@@ -194,21 +194,21 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 :root[data-buttons="both"] .tabs [role="tab"] { display: inline-grid; grid-auto-flow: column; gap: 2px 5px; padding: 7px 0 5px; }
 :root[data-buttons="both"] .tabs .ic { grid-row: 1; }
 :root[data-buttons="both"] .tabs .ic ~ * { grid-row: 2; }
-.tab-n { font-weight: 500; font-size: 11.5px; color: var(--muted); }
+.tab-n { font-weight: 500; font-size: 12px; color: var(--muted); }
 .tab-n:empty { display: none; }
 .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 0; }
 .panel > .pane { flex: 1; min-height: 0; overflow: auto; margin: 0 -14px; padding: 2px 14px 14px; }
 .q-finish { flex: none; padding-bottom: 12px; }
 .pane-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .eyebrow { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
-.hint { font-size: 11.5px; color: var(--muted); }
+.hint { font-size: 12px; color: var(--muted); }
 @media (max-width: 760px) {
   /* One pane at a time, as wide as the screen. */
   body.floating .nav-pane { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
   body.floating .conv { top: calc(var(--clear) + 8px); left: 8px; right: 8px; bottom: 8px; width: auto; }
   :root[data-style="bars"] body.floating .conv { top: calc(var(--bar) + 6px); }
   .left { padding: 28px 18px 30vh; }
-  .doc-title { font-size: 20px; }
+  .doc-title { font-size: 19px; }
   #verdict-note { display: none; }
 }
 
@@ -216,9 +216,9 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 /** Source links and wikilinks. */
 export const SOURCES_CSS = `\
 /* Source links */
-.sources { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 8px 0 4px; font: 11.5px var(--mono); }
+.sources { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 8px 0 4px; font: 12px var(--mono); }
 .src-local, .src-abs, .src-path { min-width: 0; overflow-wrap: anywhere; }
-.src-label { font: 600 10.5px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
+.src-label { font: 600 11px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 .src-local, .src-abs, .src-path { color: var(--fg); text-decoration: none; border-bottom: 1px dotted var(--muted); }
 :is(.src-local, .src-abs):not(.src-on), :is(.src-local, .src-abs):not(.src-on):hover { border-bottom-color: transparent; cursor: text; text-decoration: none; }
 :is(.src-local, .src-abs).src-on { cursor: pointer; }
@@ -234,7 +234,7 @@ export const SOURCES_CSS = `\
 a.wikilink { color: var(--accent); text-decoration: none; border-bottom: 1px solid currentColor; }
 a.wikilink.missing { color: inherit; border-bottom: 1px dotted var(--muted); cursor: default; }
 .block > .sources { margin: -4px 0 10px; }
-.excerpt { flex: 1 1 100%; font: 11.5px var(--mono); }
+.excerpt { flex: 1 1 100%; font: 12px var(--mono); }
 .excerpt > summary { cursor: pointer; color: var(--muted); font: 11px var(--sans); }
 .ex-count { opacity: .8; }
 .ex-code { margin: 6px 0 2px; max-height: 22em; overflow: auto; }

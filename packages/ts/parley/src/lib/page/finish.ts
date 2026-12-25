@@ -26,10 +26,10 @@ export const FINISH_SHEET_HTML = /* @__PURE__ */ sheetHtml({
 export const FINISH_CSS = `\
 /* finishing a review: one sheet to give the verdict, a chip after */
 .review-state { display: inline-flex; align-items: center; gap: 10px; }
-.verdict-note { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
+.verdict-note { font-size: 12px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 860px) { .verdict-note { display: none; } }
 .progress { font-size: 12px; color: var(--muted); white-space: nowrap; }
-.verdict-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
+.verdict-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; border-radius: 999px; font-size: 13px; font-weight: 600; white-space: nowrap; }
 .verdict-chip.v-ok { background: var(--ok-soft); color: var(--ok-text); }
 .verdict-chip.v-warn { background: var(--warn-soft); color: var(--warn-text); }
 .finish-open { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }

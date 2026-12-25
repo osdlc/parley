@@ -95,12 +95,12 @@ export const ORIENTATION_CSS = `\
 .menu-row { display: grid; gap: 4px; justify-items: start; }
 .copy-links { display: flex; flex-wrap: wrap; gap: 4px 14px; }
 .check { display: flex; gap: 6px; align-items: center; font-size: 13px; }
-.root-now { display: flex; gap: 8px; align-items: center; font-size: 12.5px; }
-.keylist, .about { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 12.5px; }
+.root-now { display: flex; gap: 8px; align-items: center; font-size: 13px; }
+.keylist, .about { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
 .keylist dd, .about dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .keylist kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; }
 .about dt { color: var(--muted); }
-.about-stale { margin: 0; font-size: 12.5px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); }
+.about-stale { margin: 0; font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); }
 .menu-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 #settings #editor, #nav-pane #docs { width: 100%; }
 

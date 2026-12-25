@@ -27,13 +27,13 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lightbox .lb-body { max-width: 100%; max-height: 100%; overflow: auto; background: var(--pane); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); cursor: default; }
 .lightbox img { display: block; max-width: none; width: auto; height: auto; }
 .lightbox svg.diagram { max-width: none; }
-.lightbox .lb-cap { font-size: 12.5px; color: var(--muted); padding: 8px 2px 0; }
+.lightbox .lb-cap { font-size: 13px; color: var(--muted); padding: 8px 2px 0; }
 .lightbox > .x-btn { position: absolute; top: 16px; right: 16px; z-index: 1; background: var(--pane); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
 /* an expanded diagram: a toolbar row, then a stage the diagram fits into; zoom and pan move its viewBox */
 .lightbox.lb-diagram { padding: 12px; }
 .lightbox.lb-diagram .lb-body { width: 100%; height: 100%; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .lb-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px; border-bottom: 1px solid var(--line); }
-.lb-bar .lb-zoom { min-width: 48px; margin-left: 6px; font: 12.5px var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
+.lb-bar .lb-zoom { min-width: 48px; margin-left: 6px; font: 13px var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
 .lb-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .lb-stage.zoomed { cursor: grab; }
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
