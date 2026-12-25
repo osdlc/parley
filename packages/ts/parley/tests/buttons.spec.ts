@@ -57,11 +57,14 @@ test.afterAll(async () => {
 })
 test.describe.configure({ timeout: 45_000 })
 
-async function open(mode: string, { width = 1280, style = 'islands' } = {}): Promise<Page> {
+async function open(
+  mode: string,
+  { width = 1280, style = 'islands', text = 'normal' } = {},
+): Promise<Page> {
   const context = await browser.newContext({ viewport: { width, height: 844 } })
   const page = cspSafe(await context.newPage()) as Page
   await page.addInitScript(
-    `localStorage.setItem('parley:style', '${style}'); localStorage.getItem('parley:buttons') || localStorage.setItem('parley:buttons', '${mode}')`,
+    `localStorage.setItem('parley:style', '${style}'); localStorage.setItem('parley:text', '${text}'); localStorage.getItem('parley:buttons') || localStorage.setItem('parley:buttons', '${mode}')`,
   )
   await page.goto(`http://127.0.0.1:${port}/d/${DOC}`)
   await page.waitForFunction(
@@ -101,14 +104,17 @@ const faults = (page: Page, mode: string) =>
   })()`)
 
 for (const mode of MODES)
-  for (const [style, width] of [
-    ['islands', 1280],
-    ['bars', 1280],
-    ['islands', 390],
-    ['bars', 390],
+  for (const [style, width, text] of [
+    ['islands', 1280, 'normal'],
+    ['bars', 1280, 'normal'],
+    ['islands', 390, 'normal'],
+    ['bars', 390, 'normal'],
+    // Wider words, as another system's font has them too.
+    ['islands', 390, 'large'],
+    ['bars', 390, 'large'],
   ] as const)
-    test(`every control has its icon and its word, and fits: ${mode}, ${style}, ${width}`, async () => {
-      const page = await open(mode, { style, width })
+    test(`every control has its icon and its word, and fits: ${mode}, ${style}, ${width}, ${text} text`, async () => {
+      const page = await open(mode, { style, width, text })
       const ok = async (where: string) => {
         await page.waitForFunction(SETTLED)
         expect(await faults(page, mode), where).toEqual([])

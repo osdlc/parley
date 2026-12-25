@@ -175,11 +175,11 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .doc-title { margin: 0 0 6px; font-size: 24px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; }
 .summary { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
 /* The conversation: Threads, Questions, Agent chat */
-.tabs { flex: 1; min-width: 0; display: flex; gap: 14px; padding: 0 14px; }
+.tabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 14px; padding: 0 14px; }
 .tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .tabs [aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
 /* Icons and words together are wider than the pane, so the icon goes over the word. */
-:root[data-buttons="both"] .tabs { gap: 10px; padding: 0 4px 0 12px; }
+:root[data-buttons="both"] .tabs { gap: 0 10px; padding: 0 4px 0 12px; }
 :root[data-buttons="both"] .tabs [role="tab"] { display: inline-grid; grid-auto-flow: column; gap: 2px 5px; padding: 7px 0 5px; }
 :root[data-buttons="both"] .tabs .ic { grid-row: 1; }
 :root[data-buttons="both"] .tabs .ic ~ * { grid-row: 2; }

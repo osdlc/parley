@@ -69,9 +69,9 @@ export const BUTTONS_CSS = `\
 :root:not([data-buttons]) .ic ~ .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :root[data-buttons="labels"] .ic:has(~ .w) { display: none; }
 :where(:has(> .ic ~ .w)) { position: relative; }
-/* The room Show in page takes beside a row's words. */
-:root[data-buttons="labels"] { --show-w: 96px; }
-:root[data-buttons="both"] { --show-w: 116px; }
+/* The room Show in page takes beside a row's words, which grows with the text. */
+:root[data-buttons="labels"] { --show-w: 6.25rem; }
+:root[data-buttons="both"] { --show-w: 7.5rem; }
 /* An icon among words: a state's mark. */
 :is(.state, .pending-text, .thread-open, .region-chip) .ic { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1.5px; }
 .ctl-n { font-weight: 600; font-variant-numeric: tabular-nums; }
