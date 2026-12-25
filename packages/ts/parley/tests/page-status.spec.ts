@@ -23,7 +23,7 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { listeningDocs, startHeartbeat } from '../src/lib/listener.ts'
 import { ASK_VALUE } from '../src/lib/question.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions, showTab } from './panes.ts'
+import { pressIn, showQuestions, showTab } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -260,7 +260,7 @@ test.describe('the page says what is true', () => {
       expect(await page.evaluate<string>(`document.querySelector('#send-all').textContent`)).toBe(
         'Queue 1 to agent',
       )
-      await page.click('#finish')
+      await pressIn(page, '#finish')
       expect(
         await page.evaluate<string>(`document.querySelector('#finish-how').textContent`),
       ).toContain('goes to the agent when it is back')
@@ -313,13 +313,13 @@ test.describe('the page says what is true', () => {
     expect(
       await page.evaluate<string>(`getComputedStyle(document.querySelector('#export')).color`),
     ).toBe('rgb(255, 255, 255)')
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     expect(await page.evaluate<string>(`document.querySelector('#finish-how').textContent`)).toBe(
       'Download your answers and give the file to the agent.',
     )
     await page.click('#finish-cancel')
     // The exported file is how they reach the agent: the listener reports the ask and the note.
-    await page.click('#export')
+    await pressIn(page, '#export')
     const exported = await page.evaluate<string>(`document.querySelector('#export-text').value`)
     await page.close()
     const out = join(base, 'exported')

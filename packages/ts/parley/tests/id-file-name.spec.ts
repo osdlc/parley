@@ -13,6 +13,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { pressIn } from './panes.ts'
 
 let browser: Browser
 let server: Server
@@ -59,7 +60,7 @@ test('its page saves to the answers file named after the file', async () => {
   const page = cspSafe(await browser.newPage())
   await page.goto(`http://127.0.0.1:${port}/d/d`)
   await page.waitForFunction(`document.querySelector('#persist').textContent === 'saved to server'`)
-  await page.click('#finish')
+  await pressIn(page, '#finish')
   await page.fill('#finish-summary', 'Keyed by the file name.')
   await page.click('#finish-changes')
   await expect

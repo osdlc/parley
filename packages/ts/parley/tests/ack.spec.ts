@@ -16,9 +16,10 @@ import type { ParleyDoc } from '../src/lib/compose.ts'
 import type { Answers } from '../src/lib/doc.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { inBars, pressIn, showQuestions } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   evaluate<T>(js: string): Promise<T>
   click(selector: string): Promise<void>
@@ -119,7 +120,7 @@ test.describe('Seen on a thread', () => {
     return { code, out }
   }
   const open = async () => {
-    const page = cspSafe(await browser.newPage())
+    const page = await inBars(cspSafe(await browser.newPage()))
     await page.goto(`http://127.0.0.1:${port}/d/ack`)
     await page.waitForFunction(
       `document.querySelector('#persist').textContent === 'saved to server'`,
@@ -197,7 +198,7 @@ test.describe('Seen on a thread', () => {
     expect(await page.evaluate<boolean>(`document.querySelector('#review-progress').hidden`)).toBe(
       true,
     )
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     expect(await text(page, '#finish-open')).not.toContain('waiting for a reply')
     await page.click('#finish-cancel')
     expect((await agent()).out).toContain('waiting for a reply: 0')
@@ -265,7 +266,7 @@ test.describe('Seen on a thread', () => {
         timeout: 20000,
       },
     )
-    await page.click('#unseen')
+    await pressIn(page, '#unseen')
     await page.waitForFunction(
       `document.querySelector('[data-comment="c1"]').classList.contains('flash')`,
     )
@@ -311,7 +312,7 @@ test.describe('Seen on a thread', () => {
     const page = await open()
     const hidden = () => page.evaluate<boolean>(`document.querySelector('#verdict-note').hidden`)
     expect(await hidden()).toBe(true)
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     await page.click('#finish-changes')
     await page.waitForFunction(`!document.querySelector('#verdict-chip').hidden`)
     expect(await hidden()).toBe(false)

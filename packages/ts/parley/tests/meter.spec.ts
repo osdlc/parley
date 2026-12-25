@@ -1,7 +1,7 @@
 /**
  * The question meter in a real browser: each segment's name and tooltip carry its number and
  * state, the current question has a ring that is not clipped, the keyboard opens a question, and
- * 40 questions fit the top bar at 1440 px and scroll inside it at 400 px.
+ * 40 questions scroll inside the status island at 1440 px and at 400 px.
  */
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -11,6 +11,7 @@ import { chromium, expect, test } from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { showStatus } from './panes.ts'
 import { DESIGN, designAnswers, manyQuestions } from './meter-fixture.ts'
 
 interface Page {
@@ -65,6 +66,8 @@ const open = async (id: string, width: number) => {
   await page.goto(`http://127.0.0.1:${port}/d/${id}`)
   await page.waitForFunction(READY, undefined, WAIT)
   await page.evaluate(`document.querySelector('#intro-close')?.click()`)
+  // The meter is in the status island's fold-out.
+  await showStatus(page)
   return { page, errors }
 }
 const seg = (id: string) => `document.querySelector('.qseg[data-nav-question="${id}"]')`
@@ -110,12 +113,9 @@ test('a question the agent closed reads as answered (closed by the agent)', asyn
   await page.close()
 })
 
-test('at 400 px, with the tally hidden, the ? button opens the legend from the keyboard', async () => {
+test('at 400 px the ? button opens the legend from the keyboard', async () => {
   test.setTimeout(60_000)
   const { page, errors } = await open(DESIGN, 400)
-  expect(
-    await page.evaluate<number>(`document.querySelector('#qbar-tally').getClientRects().length`),
-  ).toBe(0)
   const desc = await page.evaluate<string>(
     `document.getElementById(document.querySelector('#qbar').getAttribute('aria-describedby')).textContent`,
   )
@@ -164,6 +164,8 @@ test('segments are 24 px targets with a visible bar, and the current one has a w
     `getComputedStyle(${seg('q-rank-fn')}, '::before').boxShadow`,
   )
   expect(ring).not.toBe('none')
+  // The segment went to its question and closed the island behind it.
+  await showStatus(page)
   // The ring reaches 4 px past a 10 px bar: the 26 px link holds it, so the track does not clip it.
   const track = await page.evaluate<number>(`document.querySelector('.qbar-track').clientHeight`)
   expect(track).toBeGreaterThanOrEqual(box.bar + 8)
@@ -190,15 +192,23 @@ test('a focused segment opens its question with Enter', async () => {
   await page.close()
 })
 
-test('40 questions fit the top bar at 1440 px without scrolling', async () => {
+test('40 questions at 1440 px scroll inside the island’s meter, each segment at least 14 px', async () => {
   test.setTimeout(60_000)
   const { page, errors } = await open(MANY, 1440)
-  const m = await page.evaluate<{ scroll: number; client: number; min: number; right: number }>(
-    `(() => { const t = document.querySelector('.qbar-track'); const s = [...t.querySelectorAll('.qseg')].map((x) => x.getBoundingClientRect().width); return { scroll: t.scrollWidth, client: t.clientWidth, min: Math.min(...s), right: document.querySelector('.qbar').getBoundingClientRect().right }; })()`,
+  const m = await page.evaluate<{
+    scroll: number
+    client: number
+    min: number
+    right: number
+    island: number
+    cls: string
+  }>(
+    `(() => { const t = document.querySelector('.qbar-track'); const s = [...t.querySelectorAll('.qseg')].map((x) => x.getBoundingClientRect().width); return { scroll: t.scrollWidth, client: t.clientWidth, min: Math.min(...s), right: document.querySelector('.qbar').getBoundingClientRect().right, island: document.querySelector('#island').getBoundingClientRect().right, cls: t.className }; })()`,
   )
-  expect(m.scroll).toBeLessThanOrEqual(m.client + 1)
+  expect(m.scroll).toBeGreaterThan(m.client)
+  expect(m.cls).toContain('more-r')
   expect(m.min).toBeGreaterThanOrEqual(14)
-  expect(m.right).toBeLessThanOrEqual(1440)
+  expect(m.right).toBeLessThanOrEqual(m.island)
   expect(errors).toEqual([])
   await page.close()
 })
@@ -215,7 +225,7 @@ test('40 questions at 400 px scroll inside the meter, fade at the edge, and keep
       h: number
       cls: string
     }>(
-      `(() => { const t = document.querySelector('.qbar-track'); const s = [...t.querySelectorAll('.qseg')].map((x) => x.getBoundingClientRect()); return { page: document.documentElement.scrollWidth, top: document.querySelector('.top').scrollWidth, right: document.querySelector('.qbar').getBoundingClientRect().right, min: Math.min(...s.map((r) => r.width)), h: Math.min(...s.map((r) => r.height)), cls: t.className }; })()`,
+      `(() => { const t = document.querySelector('.qbar-track'); const s = [...t.querySelectorAll('.qseg')].map((x) => x.getBoundingClientRect()); return { page: document.documentElement.scrollWidth, top: document.querySelector('#island').getBoundingClientRect().right, right: document.querySelector('.qbar').getBoundingClientRect().right, min: Math.min(...s.map((r) => r.width)), h: Math.min(...s.map((r) => r.height)), cls: t.className }; })()`,
     )
   const before = await layout()
   expect(before.page).toBeLessThanOrEqual(400)
@@ -230,6 +240,8 @@ test('40 questions at 400 px scroll inside the meter, fade at the edge, and keep
   await page.evaluate(
     `document.querySelector('[data-toggle="right"][aria-expanded="true"]')?.click()`,
   )
+  // The island closed behind the segment; open again, its track is on the current one.
+  await showStatus(page)
   const inView = await page.evaluate<boolean>(
     `(() => { const t = document.querySelector('.qbar-track').getBoundingClientRect(); const r = ${seg('q-40')}.getBoundingClientRect(); return r.left >= t.left && r.right <= t.right; })()`,
   )

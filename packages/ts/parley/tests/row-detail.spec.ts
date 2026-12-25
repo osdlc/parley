@@ -15,6 +15,7 @@ import { chromium, expect, test, type Browser, type Page } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
 import { FIELDS } from './row-detail-fixture.ts'
+import { SETTLED, showContents } from './panes.ts'
 
 const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const READY = `document.querySelector('#persist').textContent !== '…'`
@@ -91,6 +92,7 @@ test('selecting the row opens its fold: click, keys and the contents entry', asy
   await page.close()
 
   const nav = await open()
+  await showContents(nav)
   await nav.click('#nav .nav-item[data-node="t-fuzz"]')
   expect(await nav.evaluate<string[]>(openFolds)).toEqual(['t-fuzz'])
   expect(
@@ -177,6 +179,8 @@ test('no serious or critical axe issue with a row fold open, both layouts, light
       await page.click(row)
       await page.mouse.move(0, 0)
       await page.waitForFunction(`!!document.querySelector('#left .more[open]')`)
+      // The conversation the click opened fades in: axe reads its colours once it has.
+      await page.waitForFunction(SETTLED)
       await page.evaluate(AXE)
       const bad = await page.evaluate<string[]>(
         `axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] })

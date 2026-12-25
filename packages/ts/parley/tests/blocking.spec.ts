@@ -14,6 +14,7 @@ import { allQuestions, sentItems } from '../src/lib/answers.ts'
 import { emptyAnswers, type Answers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
 import { BLOCKING_DOC, blockingDoc } from './priority-fixture.ts'
+import { pressIn } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -81,7 +82,7 @@ const open = async (copy: string) => {
   return { page, errors }
 }
 const openSheet = async (page: Page) => {
-  await page.click('#finish')
+  await pressIn(page, '#finish')
   await page.waitForFunction(`!document.querySelector('#finish-sheet').hidden`, undefined, WAIT)
 }
 const answer = (page: Page, id: string, text: string) =>
@@ -227,7 +228,7 @@ test('requesting changes with a blocking question open tells the agent which one
   expect(verdict?.blocking).toEqual(['q-stop'])
   expect(onDisk()?.blocking).toEqual(['q-stop'])
   // Change verdict takes the list back with the verdict.
-  await page.click('#change-verdict')
+  await pressIn(page, '#change-verdict')
   await expect.poll(() => onDisk()?.verdict, WAIT).toBe('reviewing')
   expect(onDisk()?.blocking).toBeUndefined()
   await page.close()

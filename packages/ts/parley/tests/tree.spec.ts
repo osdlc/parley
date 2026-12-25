@@ -14,6 +14,7 @@ import { startServer, type Server } from '../src/commands/serve.ts'
 import type { Block } from '../src/blocks/types.ts'
 import { renderMarkdown } from '../src/lib/markdown.ts'
 import { cspSafe } from './csp-wait.ts'
+import { SETTLED, showConversation } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -95,6 +96,9 @@ async function open(doc: string, theme: 'light' | 'dark'): Promise<Page> {
   await page.goto(`http://127.0.0.1:${port}/d/${doc}`)
   await page.waitForFunction(`document.querySelector('#persist').textContent !== '…'`)
   await page.evaluate(`document.querySelector('[data-theme-choice="${theme}"]').click()`)
+  // The whole width is the reading's: a first visit opens the conversation beside it.
+  await showConversation(page, false)
+  await page.waitForFunction(SETTLED)
   return page
 }
 

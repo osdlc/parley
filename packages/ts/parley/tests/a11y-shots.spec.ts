@@ -67,8 +67,6 @@ test('accessibility shots', async () => {
     return page
   }
   async function shot(page: Page, name: string, width: number, theme: string) {
-    const h = await page.evaluate<number>(`document.querySelector('.top')?.offsetHeight ?? 0`)
-    process.stdout.write(`${name} ${width} ${theme} ${TAG}: header ${h}px\n`)
     await page.screenshot({ path: join(SHOTS!, `${name}--${width}--${theme}--${TAG}.png`) })
   }
 

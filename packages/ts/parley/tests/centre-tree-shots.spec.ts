@@ -87,6 +87,11 @@ test('centre detail and contents tree shots', async () => {
     page.screenshot({ path: join(SHOTS!, `${name}--${width}--${theme}--${TAG}.png`) })
   const click = (page: Page, sel: string) =>
     page.evaluate(`document.querySelector(${JSON.stringify(sel)}).click()`)
+  /** Closes whichever pane lies over the reading. */
+  const closePanes = (page: Page) =>
+    page.evaluate(
+      `document.querySelectorAll('[data-toggle][aria-expanded="true"]').forEach((b) => b.click())`,
+    )
   // Scroll the reading so the first match of `sel` is near its top, leaving the window as it is.
   const reach = (page: Page, sel: string) =>
     page.evaluate(`(() => {
@@ -100,16 +105,16 @@ test('centre detail and contents tree shots', async () => {
       let page = await open('orders-design-review', width, theme)
       await click(page, '#left [data-node="op-backfill"]')
       await sleep(500)
-      // On a phone the old page shows the detail in the conversation; the new one in the reading.
-      if (width === 400 && TAG === 'after') await click(page, '[data-view="read"]')
+      // On a phone the detail shows in the reading, behind the conversation the click opened.
+      if (width === 400) await closePanes(page)
       await reach(page, '#left [data-node="op-backfill"]')
       await sleep(300)
       await shot(page, 'selected', width, theme)
       if (width === 400) {
-        await click(page, '[data-view="threads"]')
+        await click(page, '#talk')
         await sleep(300)
         await shot(page, 'threads', width, theme)
-        await click(page, '[data-view="nav"]')
+        await click(page, '#thumb')
         await sleep(300)
         // At 1440 the contents are in the selected shot.
         await shot(page, 'contents', width, theme)
@@ -117,14 +122,13 @@ test('centre detail and contents tree shots', async () => {
       await page.close()
 
       page = await open('review-diff', width, theme)
-      if (width === 400) await click(page, '[data-view="read"]')
       await reach(page, '#left .udiff')
       await sleep(300)
       await shot(page, 'diff', width, theme)
       // A finding's badge selects it; the new page opens its fold under its lines.
       await click(page, '#left .badge[data-select="d-idempotent"]')
       await sleep(500)
-      if (width === 400 && TAG === 'after') await click(page, '[data-view="read"]')
+      if (width === 400) await closePanes(page)
       await reach(page, '#left .badge[data-select="d-idempotent"]')
       await sleep(300)
       await shot(page, 'finding', width, theme)
@@ -133,7 +137,7 @@ test('centre detail and contents tree shots', async () => {
       // The old page has no heading block, so the nested example has no before shot.
       if (TAG === 'before') continue
       page = await open('release-plan', width, theme)
-      if (width === 400) await click(page, '[data-view="nav"]')
+      if (width === 400) await click(page, '#thumb')
       await sleep(300)
       await shot(page, 'nested', width, theme)
       await page.close()

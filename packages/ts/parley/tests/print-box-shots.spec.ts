@@ -96,7 +96,6 @@ test('comment box and print shots', async () => {
   for (const width of [1440, 400])
     for (const theme of ['light', 'dark']) {
       const page = await open(width, theme)
-      if (width === 400) await page.evaluate(`document.querySelector('[data-view="read"]').click()`)
       await selectWords(page, '#left .seg[data-steps="w-cancel"]')
       await page.waitForFunction(`!document.querySelector('#anno').hidden`)
       await page.keyboard.press('c')

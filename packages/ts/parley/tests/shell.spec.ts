@@ -1,9 +1,10 @@
 /**
- * The three-pane shell in a real browser: the panes open, close and resize, and each browser
- * keeps that; the conversation tabs switch; at 400 px bottom tabs switch the views; Tab moves
- * through the bar, the contents, the reading, the conversation and the status bar in that order;
- * questions live in the Questions tab only; one comment box serves every item; Settings opens
- * from the status bar.
+ * The reading and its two panes in a real browser. In Bars on a wide screen the panes are columns
+ * that open, close and resize, and each browser keeps that; the conversation tabs switch; at
+ * 400 px the thumb and the conversation button open one pane at a time; Tab moves through the bar,
+ * the contents, the reading and the conversation in that order; questions live in the Questions
+ * tab only; one comment box serves every item; Settings opens from the corner island. The chrome
+ * itself (the islands, the line, the pins) is in `chrome.spec.ts`.
  */
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -13,8 +14,10 @@ import { chromium, expect, test } from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { BARS, pressIn, showConversation } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   reload(): Promise<unknown>
   click(selector: string): Promise<void>
@@ -67,10 +70,11 @@ test.afterAll(async () => {
   rmSync(base, { recursive: true, force: true })
 })
 
-/** A fresh browser context (nothing stored) at the given width, and a page in it. */
-async function open(width: number, height = 900) {
+/** A fresh browser context (nothing stored) at the given width, and a page in it. `init` runs before the page's script. */
+async function open(width: number, height = 900, init = '') {
   const context = await browser!.newContext({ viewport: { width, height } })
   const page = cspSafe(await context.newPage())
+  if (init) await page.addInitScript(init)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(`http://127.0.0.1:${port}/d/${DOC}`)
@@ -84,10 +88,10 @@ const width = (page: Page, sel: string) =>
     `Math.round(document.querySelector('${sel}').getBoundingClientRect().width)`,
   )
 
-test.describe('the three-pane shell', () => {
-  test('wide: both panes open beside the reading; toggles and [ ] close them, and a reload keeps that', async () => {
+test.describe('the shell', () => {
+  test('wide, in Bars: both panes open beside the reading; toggles and [ ] close them, and a reload keeps that', async () => {
     test.setTimeout(60_000)
-    const { page, errors, context } = await open(1440)
+    const { page, errors, context } = await open(1440, 900, BARS)
     expect(await hasClass(page, 'nav-open')).toBe(true)
     expect(await hasClass(page, 'right-open')).toBe(true)
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(true)
@@ -109,8 +113,8 @@ test.describe('the three-pane shell', () => {
     await page.evaluate(`document.activeElement.blur()`)
     await page.keyboard.press(']')
     expect(await hasClass(page, 'right-open')).toBe(false)
-    // The reading takes the freed width.
-    expect(await width(page, '.center')).toBe(1440)
+    // The reading takes the freed width, up to the line down the right edge.
+    expect(await width(page, '.center')).toBe(1412)
     await page.reload()
     await page.waitForFunction(READY, undefined, WAIT)
     expect(await hasClass(page, 'nav-open')).toBe(false)
@@ -125,9 +129,9 @@ test.describe('the three-pane shell', () => {
     await context.close()
   })
 
-  test('wide: a gutter resizes its pane by drag or arrow keys, and a reload keeps the width', async () => {
+  test('wide, in Bars: a gutter resizes its pane by drag or arrow keys, and a reload keeps the width', async () => {
     test.setTimeout(60_000)
-    const { page, errors, context } = await open(1440)
+    const { page, errors, context } = await open(1440, 900, BARS)
     const before = await width(page, '#conv')
     expect(before).toBe(400)
     const g = await page.evaluate<{ x: number; y: number }>(
@@ -168,6 +172,7 @@ test.describe('the three-pane shell', () => {
         `[...document.querySelectorAll('#conv [role=tabpanel]')].filter((p) => !p.hidden).map((p) => p.id)`,
       )
     expect(await panels()).toEqual(['panel-threads'])
+    await showConversation(page)
     await page.click('#tab-questions')
     expect(await panels()).toEqual(['panel-questions'])
     expect(
@@ -188,32 +193,25 @@ test.describe('the three-pane shell', () => {
     await context.close()
   })
 
-  test('at 400 px bottom tabs switch between contents, reading, threads and questions', async () => {
+  test('at 400 px the thumb and the conversation button open one pane at a time', async () => {
     test.setTimeout(60_000)
     const { page, errors, context } = await open(400, 860)
-    expect(await page.evaluate<boolean>(shown('.tabbar'))).toBe(true)
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(false)
-    const pressed = () =>
-      page.evaluate<string>(
-        `document.querySelector('[data-view][aria-pressed="true"]').dataset.view`,
-      )
-    expect(await pressed()).toBe('read')
-    await page.click('[data-view="threads"]')
-    expect(await width(page, '#conv')).toBe(400)
+    await page.click('#talk')
+    // As wide as the screen, less its margins.
+    expect(await page.evaluate<number>(`document.querySelector('#conv').offsetWidth`)).toBe(384)
     expect(await page.evaluate<boolean>(shown('#panel-threads'))).toBe(true)
-    expect(await pressed()).toBe('threads')
-    await page.click('[data-view="questions"]')
+    await page.click('#tab-questions')
     expect(await page.evaluate<boolean>(shown('#panel-questions'))).toBe(true)
-    expect(await pressed()).toBe('questions')
-    await page.click('[data-view="nav"]')
+    await page.click('#thumb')
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(true)
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
     // An item picked in the contents closes it and shows the item's thread section.
     await page.click('#nav [data-node="op-backfill"]')
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(false)
     expect(await page.evaluate<boolean>(shown('#node-op-backfill'))).toBe(true)
-    await page.click('[data-view="read"]')
+    await page.click('.conv-close')
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
     // Nothing on the page is wider than the screen.
     expect(await page.evaluate<number>(`document.documentElement.scrollWidth`)).toBe(400)
@@ -221,26 +219,18 @@ test.describe('the three-pane shell', () => {
     await context.close()
   })
 
-  test('Tab moves through the bar, contents, reading, conversation and status bar in order', async () => {
+  test('in Bars, Tab moves through the bar, contents, reading and conversation in order', async () => {
     test.setTimeout(60_000)
-    const { page, errors, context } = await open(1440)
-    const region = `(() => { const a = document.activeElement; const r = a.closest('.top, #nav-pane, .gutter, .center, #conv, .status'); return r ? (r.classList.contains('gutter') ? 'gutter-' + r.dataset.gutter : r.id || r.className.split(' ')[0]) : a.tagName; })()`
+    const { page, errors, context } = await open(1440, 900, BARS)
+    const region = `(() => { const a = document.activeElement; const r = a.closest('.bar, #nav-pane, .gutter, .center, #conv'); return r ? (r.classList.contains('gutter') ? 'gutter-' + r.dataset.gutter : r.id || r.className.split(' ')[0]) : a.tagName; })()`
     const seen: string[] = []
     for (let i = 0; i < 400; i++) {
       await page.keyboard.press('Tab')
       const r = await page.evaluate<string>(region)
       if (seen[seen.length - 1] !== r) seen.push(r)
-      if (r === 'status') break
+      if (r === 'conv') break
     }
-    expect(seen).toEqual([
-      'top',
-      'nav-pane',
-      'gutter-nav',
-      'center',
-      'gutter-right',
-      'conv',
-      'status',
-    ])
+    expect(seen).toEqual(['bar', 'nav-pane', 'gutter-nav', 'center', 'gutter-right', 'conv'])
     expect(errors).toEqual([])
     await context.close()
   })
@@ -351,16 +341,16 @@ test.describe('the three-pane shell', () => {
     }
   })
 
-  test('Settings opens from the status bar and Esc gives the focus back', async () => {
+  test('Settings opens from the corner island and Esc gives the focus back to its fold-out', async () => {
     test.setTimeout(60_000)
     const { page, errors, context } = await open(1440)
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     expect(await page.evaluate<boolean>(shown('#settings [role=dialog]'))).toBe(true)
     expect(await page.evaluate<boolean>(shown('#settings #theme'))).toBe(true)
     expect(await page.evaluate<boolean>(shown('#settings #export'))).toBe(true)
     await page.keyboard.press('Escape')
     expect(await page.evaluate<boolean>(shown('#settings [role=dialog]'))).toBe(false)
-    expect(await page.evaluate<string>(`document.activeElement.id`)).toBe('settings-btn')
+    expect(await page.evaluate<string>(`document.activeElement.id`)).toBe('corner-btn')
     expect(errors).toEqual([])
     await context.close()
   })

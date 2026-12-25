@@ -65,8 +65,11 @@ test('orientation shots', async () => {
     return page
   }
   async function shot(page: Page, name: string, width: number, theme: string) {
-    const h = await page.evaluate<number>(`document.querySelector('.top').offsetHeight`)
-    process.stdout.write(`${name} ${width} ${theme} ${TAG}: header ${h}px\n`)
+    // The status island open: the meter and the page's state are inside it.
+    await page.evaluate(
+      `document.querySelector('#island-more').hidden && document.querySelector('#island-bar').click()`,
+    )
+    await sleep(250)
     await page.screenshot({ path: join(SHOTS!, `${name}--${width}--${theme}--${TAG}.png`) })
   }
 
@@ -89,11 +92,11 @@ test('orientation shots', async () => {
       )
       page = await open('orders-design-review', width, theme)
       await shot(page, 'questions', width, theme)
-      // The whole status row at once: threads waiting, the listener, the save pill and Send all.
+      // The whole status island at once: threads waiting, the listener, the save pill and Send all.
       await page.evaluate(`(() => {
-          const p = document.querySelector('#review-progress'); p.textContent = '2 waiting for a reply'; p.dataset.short = '2 waiting'; p.hidden = false;
-          const l = document.querySelector('#listener'); l.textContent = 'No agent listening'; l.dataset.short = 'Not listening'; l.hidden = false;
-          const s = document.querySelector('#send-all'); s.textContent = 'Send 3 to agent'; s.dataset.short = 'Send 3'; s.hidden = false;
+          const p = document.querySelector('#review-progress'); p.textContent = '2 waiting for a reply'; p.hidden = false;
+          const l = document.querySelector('#listener'); l.textContent = 'No agent listening'; l.hidden = false;
+          const s = document.querySelector('#send-all'); s.textContent = 'Send 3 to agent'; s.hidden = false;
         })()`)
       await shot(page, 'questions-full', width, theme)
       await page.evaluate(`document.querySelector('#settings-btn').click()`)

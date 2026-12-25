@@ -107,7 +107,9 @@ test('page status shots', async () => {
     return page
   }
   const openRight = (page: Page) =>
-    page.evaluate(`document.querySelector('[data-view="threads"]').click()`)
+    page.evaluate(
+      `document.body.classList.contains('right-open') || document.querySelector('#talk').click()`,
+    )
   const shot = (page: Page, name: string, width: number, theme: string) =>
     page.screenshot({ path: join(SHOTS!, `${name}--${width}--${theme}--${TAG}.png`) })
 

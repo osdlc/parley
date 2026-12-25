@@ -17,6 +17,7 @@ import { chromium, expect, test, type Browser, type Page } from '@playwright/tes
 
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { SETTLED, showConversation } from './panes.ts'
 
 let browser: Browser
 
@@ -132,6 +133,9 @@ test.describe('diagram room and zoom', () => {
   test('inline, 1800 x 900: the sequence diagram is wider than the column, at scale 1, and the page does not scroll sideways', async () => {
     test.setTimeout(30_000)
     const page = await open(SEQ, 1800, 900)
+    // The whole width is the reading's: an open conversation takes its share of the room.
+    await showConversation(page, false)
+    await page.waitForFunction(SETTLED)
     const m = await page.evaluate<{
       svg: number
       vb: number
@@ -350,6 +354,8 @@ test.describe('diagram room and zoom', () => {
   test('drag pans 1:1, is clamped, and does not select; a plain click still selects', async () => {
     test.setTimeout(30_000)
     const page = await open(SEQ, 1440, 900)
+    // Closed, so a drag that selected an item would show: selecting opens the conversation.
+    await showConversation(page, false)
     await expand(page)
     for (let i = 0; i < 4; i++) await page.keyboard.press('+')
     const [cx, cy] = await stageCentre(page)
@@ -577,7 +583,8 @@ test.describe('diagram room and zoom', () => {
     await page.click('#anno-form button[value="draft"]')
     await page.waitForFunction(`document.querySelector('#anno').hidden`)
     await page.evaluate(`getSelection().removeAllRanges()`)
-    // Saving opens the details pane, so the words have moved: find them again.
+    // Saving opens the details pane, so the words have moved: find them again once they rest.
+    await page.waitForFunction(SETTLED)
     const words = await page.evaluate<{ l: number; t: number; b: number; w: number }>(
       `(() => { const r = [...CSS.highlights.get('parley-anno')][0].getClientRects()[0]; return { l: r.left, t: r.top, b: r.bottom, w: r.width } })()`,
     )

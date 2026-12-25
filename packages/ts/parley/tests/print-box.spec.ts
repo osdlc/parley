@@ -17,6 +17,7 @@ import { startServer, type Server } from '../src/commands/serve.ts'
 import { emptyAnswers, type Answers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
 import { selectWords } from './select-words.ts'
+import { inBars } from './panes.ts'
 
 const DOC = 'orders-design-review'
 const AT = '2026-10-20T10:00:00.000Z'
@@ -57,7 +58,8 @@ test.afterAll(async () => {
 async function open(answers: Answers = emptyAnswers(DOC), width = 1440) {
   writeFileSync(join(dir, `${DOC}.answers.json`), JSON.stringify(answers))
   const context = await browser.newContext({ viewport: { width, height: 900 } })
-  const page = cspSafe(await context.newPage())
+  // In Bars the conversation is open on load, so sending a comment does not move the reading.
+  const page = await inBars(cspSafe(await context.newPage()))
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(`http://127.0.0.1:${port}/d/${DOC}`)
@@ -132,8 +134,11 @@ test.describe('print', () => {
     await page.evaluate(`document.querySelector('[data-toggle="nav"]').click()`)
     await page.emulateMedia({ media: 'print' })
     for (const sel of [
-      '.top',
-      '.status',
+      '#thumb',
+      '#island',
+      '#corner',
+      '#line',
+      '.pins',
       '#nav-pane',
       '.gutter',
       '.tabs',
@@ -162,7 +167,7 @@ test.describe('print', () => {
       ),
     ).toBeLessThanOrEqual(1)
     await page.emulateMedia({ media: 'screen' })
-    expect(await shown(page, '.top')).toBe(true)
+    expect(await shown(page, '#thumb')).toBe(true)
     expect(errors).toEqual([])
     await context.close()
   })

@@ -12,6 +12,7 @@ import { chromium, test } from '@playwright/test'
 
 import { startServer } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { pressIn } from './panes.ts'
 
 const SHOTS = process.env.PARLEY_SHOTS
 const TAG = process.env.PARLEY_SHOTS_TAG ?? 'after'
@@ -42,7 +43,7 @@ test('download shots', async () => {
         { timeout: 45_000 },
       )
       await page.evaluate(`document.querySelector('[data-theme-choice="${theme}"]').click()`)
-      await page.click('#settings-btn')
+      await pressIn(page, '#settings-btn')
       if (TAG === 'before')
         await page.evaluate(`document.querySelector('#copy-row').style.display = 'none'`)
       await sleep(300)

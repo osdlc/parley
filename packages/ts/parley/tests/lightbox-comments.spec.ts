@@ -16,6 +16,7 @@ import { chromium, expect, test, type Browser, type Page } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import type { Answers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
+import { showConversation } from './panes.ts'
 
 const DOC = join(import.meta.dirname, '../examples/code/ship-order-flow.json')
 const STEP = 'f-load'
@@ -77,6 +78,7 @@ test.describe('comments on an expanded figure', () => {
 
   test('a step in the expanded view opens its comments beside the figure', async () => {
     const page = await open(1280)
+    await showConversation(page, false)
     expect(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)).toBe(
       false,
     )

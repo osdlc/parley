@@ -169,13 +169,15 @@ test('a reply stays inside its thread with the conversation pane at its narrowes
   test.setTimeout(30_000)
   const page = cspSafe(await browser!.newPage({ viewport: { width: 1440, height: 900 } }))
   await page.addInitScript(
-    `try { localStorage.setItem('parley:pane:right', '1'); localStorage.setItem('parley:pane:right:w', '300') } catch {}`,
+    `try { localStorage.setItem('parley:style', 'bars'); localStorage.setItem('parley:pane:right', '1'); localStorage.setItem('parley:pane:right:w', '300') } catch {}`,
   )
   await page.goto(`http://127.0.0.1:${port}/d/wrap`)
   await page.waitForFunction(`!!document.querySelector('[data-comment="c1"] .msg.agent .text li')`)
-  expect(
-    await page.evaluate<number>(`document.querySelector('.conv').getBoundingClientRect().width`),
-  ).toBeLessThanOrEqual(310)
+  const convWidth = await page.evaluate<number>(
+    `document.querySelector('.conv').getBoundingClientRect().width`,
+  )
+  expect(convWidth).toBeGreaterThan(200)
+  expect(convWidth).toBeLessThanOrEqual(310)
   const over = await page.evaluate<string[]>(`(() => {
     const card = document.querySelector('.conv').getBoundingClientRect();
     return Array.from(document.querySelectorAll('[data-comment="c1"], [data-comment="c1"] .msg .text, [data-comment="c1"] .msg .text > *, [data-comment="c1"] .msg .text :is(p, li) *'))

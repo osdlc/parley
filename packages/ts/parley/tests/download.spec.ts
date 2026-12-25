@@ -11,6 +11,7 @@ import { chromium, expect, test } from '@playwright/test'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
+import { pressIn } from './panes.ts'
 
 const ID = 'orders-design-review'
 const SRC = join(import.meta.dirname, '..', 'examples', 'sql', `${ID}.json`)
@@ -48,7 +49,7 @@ test('Settings and the palette download a copy that shows the answers', async ()
     }
 
     // Settings: two links beside Export, reached by keyboard.
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     for (const link of ['#dl-html', '#dl-md']) {
       const [dl] = await Promise.all([
         page.waitForEvent('download'),
@@ -73,7 +74,7 @@ test('Settings and the palette download a copy that shows the answers', async ()
     await file.goto(`file://${join(base, `${ID}.html`)}`)
     await file.waitForFunction(READY, undefined, WAIT)
     expect(await file.evaluate<boolean>(`document.body.classList.contains('static')`)).toBe(true)
-    await file.click('#settings-btn')
+    await pressIn(file, '#settings-btn')
     expect(
       await file.evaluate<boolean>(
         `document.querySelector('#copy-row').getClientRects().length === 0`,

@@ -17,9 +17,10 @@ import type { ParleyDoc } from '../src/lib/compose.ts'
 import type { Answers } from '../src/lib/doc.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { inBars, showQuestions } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   fill(selector: string, text: string): Promise<void>
   check(selector: string): Promise<void>
@@ -101,7 +102,7 @@ test.describe('choice questions, before and after a reload', () => {
   }
   let pages: Page[] = []
   const open = async () => {
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     pages.push(page)
     await page.goto(`http://127.0.0.1:${port}/d/demo`)
     await showQuestions(page)

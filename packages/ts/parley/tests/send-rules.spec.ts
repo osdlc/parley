@@ -19,7 +19,7 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { questionHash } from '../src/lib/lifecycle.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { pressIn, showQuestions } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -125,7 +125,7 @@ test.describe('what goes to the agent when', () => {
     expect(await hidden(page, '[data-reopen-question="sent"]')).toBe(false)
     expect(await hidden(page, '[data-reopen-question="settled"]')).toBe(false)
     // Finishing sends the bare pick with the verdict, so it can be reopened after.
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     await page.click('#finish-changes')
     await until(() => !!onDisk('reopen').choices.picked?.sent)
     await page.waitForFunction(`!document.querySelector('[data-reopen-question="picked"]').hidden`)
@@ -144,7 +144,7 @@ test.describe('what goes to the agent when', () => {
     )
     expect(await hidden(page, '#send-all')).toBe(true)
     expect(onDisk('text').choices.name!.sent).toBeUndefined()
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     await page.click('#finish-changes')
     await until(() => onDisk('text').verdict === 'changes-requested')
     const a = onDisk('text')
@@ -182,7 +182,7 @@ test.describe('what goes to the agent when', () => {
     expect(await page.evaluate<string>(`document.querySelector('#qbar-tally').textContent`)).toBe(
       '3 of 5 answered',
     )
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     const sheet = await page.evaluate<string>(`document.querySelector('#finish-open').textContent`)
     expect(sheet).toContain('Which mode?')
     expect(sheet).toContain('out of date')
@@ -222,7 +222,7 @@ test.describe('what goes to the agent when', () => {
     await page.waitForFunction(
       `!!document.querySelector('#panel-doc #chat textarea')?.checkVisibility()`,
     )
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     await page.fill('#finish-summary', 'Keep the old cron as a fallback.')
     await page.click('#finish-changes')
     await until(() => onDisk('whole').summary === 'Keep the old cron as a fallback.')

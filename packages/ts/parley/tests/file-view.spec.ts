@@ -19,8 +19,10 @@ import type { ParleyDoc } from '../src/lib/compose.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { inBars } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   setViewportSize(size: { width: number; height: number }): Promise<void>
   click(selector: string): Promise<void>
@@ -127,7 +129,7 @@ test.describe('closing the file viewer', () => {
 
   /** A page scrolled and selected as a reviewer would leave it, with the state read back. */
   async function arranged(): Promise<{ page: Page; before: string }> {
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.setViewportSize({ width: 1400, height: 700 })
     await page.goto(`http://127.0.0.1:${port}/d/demo`)
     await page.waitForFunction(`document.querySelector('#left [data-node="${NODE}"]')`)
@@ -195,7 +197,7 @@ test.describe('closing the file viewer', () => {
 
   /** The index first, then the page, so a Back that leaves the page is visible as `/`. */
   async function arrangedFromIndex(): Promise<{ page: Page; before: string }> {
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.setViewportSize({ width: 1400, height: 700 })
     await page.goto(`http://127.0.0.1:${port}/`)
     await page.goto(`http://127.0.0.1:${port}/d/demo`)
