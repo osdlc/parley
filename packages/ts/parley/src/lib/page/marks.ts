@@ -145,7 +145,7 @@ export const MARKS_JS = `\
     // A mark with no place (a question about nothing, a thread whose item is gone) sits at the end.
     for (const m of marks) { m.rects = markRects(m); m.frac = m.rects.length ? fracAt(m.rects[0].top) : 1; }
     marks.sort((a, b) => a.frac - b.frac);
-    drawLine(); drawPins();
+    drawLine(); drawPins(); drawFigurePins();
   }
   function drawLine() {
     lineH = lineEl.clientHeight; lineBox.textContent = '';
@@ -167,6 +167,10 @@ export const MARKS_JS = `\
     lineView.style.top = (left.scrollTop / sh) * lineH + 'px'; lineView.style.height = Math.max(14, (left.clientHeight / sh) * lineH) + 'px';
   }
   left.addEventListener('scroll', () => { drawView(); if (!press) hideTip(); }, { passive: true });
+  function pinEl(m, i) {
+    const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.more;
+    pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + cutTo(m.text, 90); pin.setAttribute('aria-label', markName(m)); return pin;
+  }
   function drawPins() {
     const inner = $('.left-inner'); let layer = $(':scope > .pins', inner);
     if (!layer) { layer = document.createElement('div'); layer.className = 'pins'; inner.appendChild(layer); }
@@ -182,8 +186,7 @@ export const MARKS_JS = `\
     const px = (el, l, t, w, h) => { el.style.left = l + 'px'; el.style.top = t + 'px'; if (w != null) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
     marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
       const y = Math.max(rs[0].top - ib.top, last + 24); last = y;
-      const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.more;
-      pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + cutTo(m.text, 90); pin.setAttribute('aria-label', markName(m)); px(pin, x, y);
+      const pin = pinEl(m, i); px(pin, x, y);
       parts.push(pin);
       for (const r of rs) { const box = document.createElement('i'); box.className = 'pin-box ' + m.kind; box.dataset.i = String(i); px(box, r.left - ib.left, r.top - ib.top, r.right - r.left, r.bottom - r.top); parts.push(box); }
       if (phone) return;
@@ -215,19 +218,21 @@ export const MARKS_JS = `\
   /**
    * Bring a place into view and flash it: placeOf's, or an item's ('n').
    * Its folds open. It lands mid-screen, or at the top when it is taller than the screen. Under a
-   * conversation that covers the reading, the conversation drops to the lower half first.
+   * conversation that covers the reading, the conversation drops to the lower half first. A place in
+   * the expanded figure shows there; for any other the figure closes.
    */
   function showInPage(kind, id) {
+    const part = figureFor(kind, id), peek = () => body.classList.toggle('peek', kind !== 'f' && isOpen('right') && floats() && !roomMq.matches);
+    if (part) { peek(); showInFigure(part); return; }
     const p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-    revealNode(at);
-    body.classList.toggle('peek', kind !== 'f' && isOpen('right') && floats() && !roomMq.matches);
+    revealNode(at); peek();
     const box = kind === 'f' ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
     at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
-    at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash');
-    setTimeout(() => at.classList.remove('goto-flash'), 1700);
+    flashPlace(at);
   }
+  function flashPlace(at) { at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash'); setTimeout(() => at.classList.remove('goto-flash'), 1700); }
   // Capture: a thread's row does not also open under its control.
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { e.stopPropagation(); const [, kind, id] = b.dataset.show.match(/^(.):(.*)$/s); showInPage(kind, id); } }, true);
   // The lowered conversation comes back up from a press on its head, or as the reader types in it.
@@ -236,7 +241,7 @@ export const MARKS_JS = `\
   /** Open a mark: its question or its thread in the conversation, and its place in the reading. */
   function openMark(m) {
     if (!m) return;
-    hideTip(); folds.forEach((f) => f.close());
+    hideTip(); folds.forEach((f) => f.close()); figureFor(m.kind, m.id);
     if (m.kind === 't') goToThread(m.id);
     else { const on = (QBY[m.id] || {}).about; if (on && DATA.sectionOf[on]) select(on, { from: 'left', open: false }); showQuestion(m.id); }
     showInPage(m.kind, m.id);
@@ -252,7 +257,22 @@ export const MARKS_JS = `\
     tipEl.style.right = innerWidth - (beside ? r.left - 8 : lineEl.getBoundingClientRect().left - 10) + 'px';
     tipEl.style.top = Math.max(10, Math.min(r.top + r.height / 2 - tipEl.offsetHeight / 2, innerHeight - tipEl.offsetHeight - 10)) + 'px';
   }
-  function hideTip() { tipEl.hidden = true; }
+  function hideTip() { tipEl.hidden = true; tipOn = null; }
+  // The tip of a part of a drawing (data-tip): a label that is cut, a chart's value. The page's own,
+  // since a browser's stays up after the pointer has gone. It goes with the pointer or the focus,
+  // and as anything scrolls or the window loses the focus.
+  let tipOn = null;
+  function partTip(el) {
+    if (el === tipOn) return; if (!el) { hideTip(); return; }
+    tipOn = el; tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
+    const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, x = Math.max(8, Math.min((r.left + r.right - w) / 2, innerWidth - w - 8));
+    tipEl.style.right = innerWidth - x - w + 'px'; tipEl.style.top = (r.top - h - 6 > 8 ? r.top - h - 6 : Math.min(r.bottom + 6, innerHeight - h - 8)) + 'px';
+  }
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') partTip(e.target.closest('[data-tip]')); });
+  document.documentElement.addEventListener('pointerleave', () => partTip(null));
+  document.addEventListener('focusin', (e) => partTip(e.target.matches('[data-tip]:focus-visible') ? e.target : null));
+  addEventListener('blur', () => partTip(null));
+  document.addEventListener('scroll', () => partTip(null), true);
   function markAt(y, within) {
     let best = null, d = within;
     for (const b of $$('.line-mark', lineEl)) { const r = b.getBoundingClientRect(); const off = Math.abs(r.top + r.height / 2 - y); if (off < d) { d = off; best = b; } }

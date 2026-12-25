@@ -21,7 +21,7 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .expand:hover, .expand:focus-visible, .rect-btn:hover, .rect-btn:focus-visible, .lb-bar button:hover, .lb-bar button:focus-visible { background: var(--code-bg); border-color: var(--fg); }
 .expand { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; z-index: 1; }
 .diagram-wrap > .expand { top: 4px; right: 0; }
-.lightbox { position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 32px; cursor: zoom-out; }
+.lightbox { position: fixed; inset: 0 var(--line-w) 0 0; z-index: 50; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 32px; cursor: zoom-out; }
 .lightbox[hidden] { display: none; }
 .lightbox .lb-body { max-width: 100%; max-height: 100%; overflow: auto; background: var(--pane); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); cursor: default; }
 .lightbox img { display: block; max-width: none; width: auto; height: auto; }
@@ -43,6 +43,7 @@ body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-is, 4
 @media ${ROOM_MQ} { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); } }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .anno { z-index: 52; }
+body.lb-open .line { z-index: 50; } body.lb-open .line-tip { z-index: 53; }
 `)()
 
 /** Expand buttons, the overlay, and copy buttons. */
@@ -54,9 +55,9 @@ export const LIGHTBOX_JS = `\
   addExpand();
   const lightbox = $('#lightbox'); const lbBody = $('.lb-body', lightbox);
   let lbOpener = null, zv = null;
-  // The page behind the overlay (all but the conversation pane) is inert, so Tab stays in the figure and the panel.
-  const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center, #line');
-  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; sideDetail(); renderRects(); $('.lb-close', lightbox).focus(); }
+  // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works beside it: its marks take no Tab.
+  const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center');
+  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.lb-close', lightbox).focus(); }
   const lbReset = () => { lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {
     lbReset();
@@ -73,7 +74,39 @@ export const LIGHTBOX_JS = `\
       markLightbox(); }
     showLightbox($('.expand', w));
   }
-  function closeLightbox() { lightbox.hidden = true; lbReset(); sideDetail(); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; }
+  /** The part of the open figure a question ('q'), a thread ('t') or an item ('n') is on; null when it is not in it. */
+  function inFigure(kind, id) {
+    if (lightbox.hidden) return null;
+    const on = kind === 'q' ? (QBY[id] || {}).about : kind === 't' ? (answers.comments.find((c) => c.id === id) || {}).node : kind === 'n' ? id : null;
+    return on ? $('[data-select="' + CSS.escape(on) + '"]', lightbox) : null;
+  }
+  /** Before going to a place: its part of the open figure, or null with the figure closed, since the place is not in it. */
+  function figureFor(kind, id) { const at = inFigure(kind, id); if (!at && !lightbox.hidden && kind !== 'f') closeLightbox(); return at; }
+  /** Pan and zoom to a part, large enough to read, above a conversation in the lower half; flash it. */
+  function showInFigure(at) {
+    if (zv) {
+      const r = zv.stage.getBoundingClientRect(), low = body.classList.contains('peek') ? Math.min(r.bottom, innerHeight * 0.56) : r.bottom, b = at.getBBox();
+      const fit = zGeom(zv.fit).s, z = Math.min(8, Math.max(low < r.bottom ? 1.02 : 1, zv.fit.w / zv.vb.w, Math.min(1.6, r.width * 0.8 / b.width, (low - r.top) * 0.8 / b.height) / fit));
+      const w = zv.fit.w / z, h = zv.fit.h / z, g = zGeom({ w, h });
+      zSet({ x: b.x + b.width / 2 - ((r.left + r.right) / 2 - g.ox) / g.s, y: b.y + b.height / 2 - ((r.top + low) / 2 - g.oy) / g.s, w, h });
+    } else at.scrollIntoView({ block: 'center', inline: 'center' });
+    flashPlace(at);
+  }
+  /** The pins of the open figure's parts, at each one's top right corner. A pin's words show beside it as the line's do. */
+  function drawFigurePins() {
+    const stage = !lightbox.hidden && $('.lb-stage, .fig-stage', lightbox); if (!stage) return;
+    let layer = $(':scope > .pins', stage); if (!layer) { layer = document.createElement('div'); layer.className = 'pins tight'; stage.appendChild(layer); }
+    const sb = stage.getBoundingClientRect(), taken = new Map();
+    layer.replaceChildren(...marks.flatMap((m, i) => {
+      const at = inFigure(m.kind, m.id); if (!at) return [];
+      const r = at.getBoundingClientRect(), k = taken.get(at) || 0; taken.set(at, k + 1);
+      const pin = pinEl(m, i); pin.style.left = Math.min(r.right - sb.left - 9, sb.width - 24) - k * 22 + 'px'; pin.style.top = r.top - sb.top - 9 + 'px'; return [pin];
+    }));
+  }
+  lightbox.addEventListener('pointerover', (e) => hotPin(e, true));
+  lightbox.addEventListener('pointerout', (e) => hotPin(e, false));
+  lightbox.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
+  function closeLightbox() { lightbox.hidden = true; hideTip(); lbReset(); sideDetail(); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; }
   document.addEventListener('click', (e) => {
     const down = lbDown; lbDown = null;
     const x = e.target.closest('.expand'); if (x) { e.preventDefault(); e.stopPropagation(); openLightbox(x.closest('.fig, .diagram-wrap')); return; }
@@ -108,6 +141,7 @@ export const LIGHTBOX_JS = `\
     const f = zv.fit, v = zv.vb, z = f.w / v.w;
     zv.svg.setAttribute('viewBox', z <= 1 ? zv.attr : [v.x, v.y, v.w, v.h].join(' '));
     zv.stage.classList.toggle('zoomed', z > 1); const out = $('.lb-zoom', lightbox); if (out) out.textContent = z > 1 ? Math.round(z * 100) + '%' : 'Fit';
+    hideTip(); drawFigurePins();
   }
   // Set the view, clamped: zoom from fit to 8x fit, and the view keeps at least 10% of each axis on the diagram.
   function zSet(v) {

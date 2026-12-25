@@ -206,6 +206,7 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 export const SOURCES_CSS = `\
 /* Source links */
 .sources { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 8px 0 4px; font: 11.5px var(--mono); }
+.src-local, .src-abs, .src-path { min-width: 0; overflow-wrap: anywhere; }
 .src-label { font: 600 10.5px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .src-local, .src-abs, .src-path { color: var(--fg); text-decoration: none; border-bottom: 1px dotted var(--muted); }
 :is(.src-local, .src-abs):not(.src-on), :is(.src-local, .src-abs):not(.src-on):hover { border-bottom-color: transparent; cursor: text; text-decoration: none; }

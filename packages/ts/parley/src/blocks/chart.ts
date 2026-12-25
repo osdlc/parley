@@ -107,13 +107,11 @@ const n1 = (n: number) => Number(n.toFixed(1))
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s)
 
 /** A mark's shape per series, so a series is told apart without its colour. */
-function glyph(i: number, x: number, y: number, r: number, attrs: string, inner = ''): string {
+function glyph(i: number, x: number, y: number, r: number, attrs: string): string {
   const k = i % 4
-  const tag = ['circle', 'rect', 'polygon', 'polygon'][k]!
-  const end = `>${inner}</${tag}>`
-  if (k === 0) return `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}"${attrs}${end}`
+  if (k === 0) return `<circle cx="${n1(x)}" cy="${n1(y)}" r="${r}"${attrs}/>`
   if (k === 1)
-    return `<rect x="${n1(x - r)}" y="${n1(y - r)}" width="${2 * r}" height="${2 * r}"${attrs}${end}`
+    return `<rect x="${n1(x - r)}" y="${n1(y - r)}" width="${2 * r}" height="${2 * r}"${attrs}/>`
   const pts =
     k === 2
       ? [
@@ -127,7 +125,7 @@ function glyph(i: number, x: number, y: number, r: number, attrs: string, inner 
           [x + r * 1.2, y + r],
           [x - r * 1.2, y + r],
         ]
-  return `<polygon points="${pts.map(([a, c]) => `${n1(a!)},${n1(c!)}`).join(' ')}"${attrs}${end}`
+  return `<polygon points="${pts.map(([a, c]) => `${n1(a!)},${n1(c!)}`).join(' ')}"${attrs}/>`
 }
 
 /** A pattern id from the block id, safe in `url(#…)`. */
@@ -239,7 +237,7 @@ export function render(b: ChartBlock, ctx: RenderContext): BlockOut {
   for (const x of b.bands ?? []) {
     const [a, c] = [pos(Math.min(x.from, x.to)), pos(Math.max(x.from, x.to))]
     g.push(
-      `<g data-node="${escapeHtml(x.id)}"><title>${escapeHtml(x.title)}</title>${
+      `<g data-node="${escapeHtml(x.id)}">${
         hor
           ? `<rect class="bd" x="${n1(a)}" y="${y0}" width="${n1(c - a)}" height="${y1 - y0}"/><text x="${n1(a + 4)}" y="${y0 + 11}">${escapeHtml(x.title)}</text>`
           : `<rect class="bd" x="${x0}" y="${n1(c)}" width="${x1 - x0}" height="${n1(a - c)}"/><text x="${x0 + 4}" y="${n1(c + 11)}">${escapeHtml(x.title)}</text>`
@@ -263,8 +261,8 @@ export function render(b: ChartBlock, ctx: RenderContext): BlockOut {
       const base = stack ? (top.get(i) ?? 0) : 0
       top.set(i, base + (stack ? v : 0))
       const id = markId(b, r, c.id)
-      const tip = `<title>${escapeHtml(`${label(r)} · ${c.title}: ${format(c, { value: v })}`)}</title>`
-      const attr = ` class="m ${cls}" data-node="${escapeHtml(id)}"${b.mark === 'bar' ? fillOf(b, k) : ''}`
+      const tip = escapeHtml(`${label(r)} · ${c.title}: ${format(c, { value: v })}`)
+      const attr = ` class="m ${cls}" data-node="${escapeHtml(id)}" data-tip="${tip}"${b.mark === 'bar' ? fillOf(b, k) : ''}`
       const [px, py] = at(i, base + v)
       if (b.mark === 'bar') {
         const bw = stack ? gw : gw / ys.length
@@ -275,8 +273,8 @@ export function render(b: ChartBlock, ctx: RenderContext): BlockOut {
         const [a, len] = [Math.min(from, to), Math.abs(to - from)]
         marks.push(
           hor
-            ? `<rect${attr} x="${n1(a)}" y="${n1(c0)}" width="${n1(len)}" height="${n1(w)}">${tip}</rect>`
-            : `<rect${attr} x="${n1(c0)}" y="${n1(a)}" width="${n1(w)}" height="${n1(len)}">${tip}</rect>`,
+            ? `<rect${attr} x="${n1(a)}" y="${n1(c0)}" width="${n1(len)}" height="${n1(w)}"/>`
+            : `<rect${attr} x="${n1(c0)}" y="${n1(a)}" width="${n1(w)}" height="${n1(len)}"/>`,
         )
         if (labels) {
           const lx = hor ? a + len + 4 : c0 + w / 2
@@ -287,7 +285,7 @@ export function render(b: ChartBlock, ctx: RenderContext): BlockOut {
         }
       } else {
         run.at(-1)!.push([px, py, pos(base)])
-        marks.push(glyph(k, px, py, 4, attr, tip))
+        marks.push(glyph(k, px, py, 4, attr))
       }
     })
     if (b.mark === 'line' || b.mark === 'area')
@@ -306,7 +304,7 @@ export function render(b: ChartBlock, ctx: RenderContext): BlockOut {
   // Draw order: areas and lines first, then the marks on them.
   const lines = (b.lines ?? []).map((l) => {
     const p = n1(pos(l.at))
-    return `<g data-node="${escapeHtml(l.id)}"><title>${escapeHtml(`${l.title}: ${show(l.at)}`)}</title>${
+    return `<g data-node="${escapeHtml(l.id)}" data-tip="${escapeHtml(`${l.title}: ${show(l.at)}`)}">${
       hor
         ? `<line class="th" x1="${p}" x2="${p}" y1="${y0}" y2="${y1}"/><text class="v" x="${Number(p) + 4}" y="${y1 - 4}">${escapeHtml(l.title)}</text>`
         : `<line class="th" x1="${x0}" x2="${x1}" y1="${p}" y2="${p}"/><text class="v" x="${x1}" y="${Number(p) - 4}" text-anchor="end">${escapeHtml(l.title)}</text>`
@@ -322,7 +320,7 @@ export function render(b: ChartBlock, ctx: RenderContext): BlockOut {
   })
   const name = `${NAMES[b.mark]} chart${b.title ? ` of ${b.title}` : ''}`
   const alt = `${name}. ${summary.join('. ')}. The values are in the data table below.`
-  const svg = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(alt)}"><title>${escapeHtml(name)}</title>${b.mark === 'bar' || b.mark === 'area' ? `<defs>${ys.map((_, k) => pattern(b, k)).join('')}</defs>` : ''}${g.join('')}${marks.join('')}${lines.join('')}</svg>`
+  const svg = `<svg viewBox="0 0 ${W} ${H}" role="group" aria-label="${escapeHtml(alt)}">${b.mark === 'bar' || b.mark === 'area' ? `<defs>${ys.map((_, k) => pattern(b, k)).join('')}</defs>` : ''}${g.join('')}${marks.join('')}${lines.join('')}</svg>`
   const key =
     ys.length > 1
       ? `<ul class="ch-key">${ys.map((c, k) => `<li><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true">${glyph(b.mark === 'line' || b.mark === 'point' ? k : 1, 6, 6, 4.5, ` class="m c${k + 1}"${b.mark === 'bar' || b.mark === 'area' ? fillOf(b, k) : ''}`)}</svg>${escapeHtml(c.title)}</li>`).join('')}</ul>`
