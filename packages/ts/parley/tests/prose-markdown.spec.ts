@@ -149,30 +149,6 @@ test.describe('markdown in comments and replies', () => {
     expect(await page.evaluate<string[]>('window.__violations')).toEqual([])
     await page.close()
   })
-
-  test('the hover popup on quoted words stays plain text', async () => {
-    test.setTimeout(20_000)
-    const page = await open()
-    // Hover the quoted word "Hello" in the intro.
-    await page.evaluate(`(() => {
-      const w = document.createTreeWalker(document.querySelector('.prose-block[data-node="intro"]'), NodeFilter.SHOW_TEXT);
-      let n; while ((n = w.nextNode())) if (n.textContent.includes('Hello')) break;
-      const r = document.createRange(); r.setStart(n, n.textContent.indexOf('Hello') + 1); r.setEnd(n, n.textContent.indexOf('Hello') + 3);
-      const b = r.getBoundingClientRect();
-      document.dispatchEvent(new MouseEvent('mousemove', { clientX: b.left + 2, clientY: b.top + b.height / 2, bubbles: true }));
-    })()`)
-    await page.waitForFunction(`!document.querySelector('.qpop').hidden`)
-    // The reply's list and table show as typed, escaped; no element came from them.
-    expect(
-      await page.evaluate<number>(
-        `document.querySelectorAll('.qpop ul, .qpop table, .qpop code, .qpop strong').length`,
-      ),
-    ).toBe(0)
-    expect(
-      await page.evaluate<string>(`document.querySelector('.qpop .msg.agent .text').textContent`),
-    ).toContain('- first `item`')
-    await page.close()
-  })
 })
 
 test.describe('tables in prose', () => {

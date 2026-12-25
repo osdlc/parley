@@ -16,7 +16,7 @@ import type { Answers } from '../src/lib/doc.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions, showTab } from './panes.ts'
+import { openThread, showQuestions, showTab } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -141,8 +141,8 @@ test('a reply seen in view is saved with the next action, not on its own', async
   await page.goto(`http://127.0.0.1:${port}/d/replied`)
   await showTab(page, 'threads')
   await page.waitForFunction(`document.querySelector('#persist').textContent === 'saved to server'`)
-  // The reply is in view and counts as seen in the page, past its 1 s mark; the file is untouched.
-  await page.waitForFunction(`document.querySelector('.msg[data-msg="r1"]')`)
+  // In the list the reply is folded into its row; open, it is in view and counts as seen in the page, past its 1 s mark; the file is untouched.
+  await openThread(page, 'c1')
   await sleep(3500)
   expect(readFileSync(replied, 'utf8')).toBe(before)
   await showQuestions(page)

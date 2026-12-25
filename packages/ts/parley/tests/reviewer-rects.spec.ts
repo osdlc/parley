@@ -26,6 +26,7 @@ import { startServer, type Server } from '../src/commands/serve.ts'
 import type { Answers, Comment } from '../src/lib/doc.ts'
 import { cropProblem } from '../src/lib/crop.ts'
 import { cspSafe } from './csp-wait.ts'
+import { openThread } from './panes.ts'
 import { selectWords } from './select-words.ts'
 
 const EXAMPLES = join(import.meta.dirname, '../examples/ui')
@@ -106,8 +107,8 @@ async function drag(page: Page, sel: string, x0: number, y0: number, x1: number,
   await page.mouse.up()
 }
 async function send(page: Page, text: string) {
-  await page.locator('#anno-text').fill(text)
-  await page.locator('#anno-form button[value="send"]').click()
+  await page.locator('#composer textarea').fill(text)
+  await page.locator('#composer button[value="send"]').click()
   await until(() => !!byText(text)?.sent)
   return byText(text)!
 }
@@ -121,8 +122,8 @@ const boxOf = (c: Comment) => {
 test('a mouse drag on a figure makes a region thread with a crop, and answers reports it', async () => {
   const page = await open()
   await drag(page, FIG, 0.1, 0.3, 0.5, 0.6)
-  await expect(page.locator('#anno-form')).toBeVisible()
-  await expect(page.locator('#anno-quote')).toHaveText('Region')
+  await expect(page.locator('#composer')).toBeVisible()
+  await expect(page.locator('#composer-quote')).toHaveText('Region')
   await shoot(page, 'form')
   const c = await send(page, 'Too much space here')
   expect(c.node).toBe('mockup')
@@ -149,7 +150,7 @@ test('a mouse drag on a figure makes a region thread with a crop, and answers re
 test('a click on a figure still selects it and draws nothing', async () => {
   const page = await open()
   await page.locator(`${FIG} > img`).click({ position: { x: 300, y: 30 } })
-  await expect(page.locator('#anno-form')).toBeHidden()
+  await expect(page.locator('#composer')).toBeHidden()
   await expect(page.locator('.region.draft')).toHaveCount(0)
   await expect(page.locator('#block-mockup .fig')).toHaveClass(/\bon\b/)
   await page.close()
@@ -158,18 +159,25 @@ test('a click on a figure still selects it and draws nothing', async () => {
 test('a press on an image keeps an open comment, on a box or on words', async () => {
   const page = await open()
   await drag(page, FIG, 0.1, 0.3, 0.5, 0.6)
-  await page.locator('#anno-text').fill('Half written')
+  await page.locator('#composer textarea').fill('Half written')
   await page.locator(`${FIG} > img`).click({ position: { x: 300, y: 30 } })
-  await expect(page.locator('#anno-form')).toBeVisible()
-  await expect(page.locator('#anno-text')).toHaveValue('Half written')
+  await expect(page.locator('#composer')).toBeVisible()
+  await expect(page.locator('#composer textarea')).toHaveValue('Half written')
   await expect(page.locator(`${FIG} .region.draft`)).toHaveCount(1)
-  await page.locator('#anno-cancel').click()
+  await page.locator('#composer .cancel').click()
   await selectWords(page, '#block-intro p')
   await page.locator('#anno-start').click()
-  await page.locator('#anno-text').fill('About the words')
+  await page.locator('#composer textarea').fill('About the words')
   await page.locator(`${FIG} > img`).click({ position: { x: 300, y: 30 } })
-  await expect(page.locator('#anno-form')).toBeVisible()
-  await expect(page.locator('#anno-text')).toHaveValue('About the words')
+  await expect(page.locator('#composer')).toBeVisible()
+  await expect(page.locator('#composer textarea')).toHaveValue('About the words')
+  // Behind a closed dock the form does not hold up a new box, which takes over what is typed.
+  await page.locator('.conv-close').click()
+  await page.locator(BTN).click()
+  await expect(page.locator(`${FIG} .region.draft`)).toBeFocused()
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#composer-quote')).toHaveText('Region')
+  await expect(page.locator('#composer textarea')).toHaveValue('About the words')
   await page.close()
 })
 
@@ -188,7 +196,7 @@ test('the keyboard places, moves and sizes a box, and Escape cancels', async () 
     await page.keyboard.press(k)
   await shoot(page, 'keyboard')
   await page.keyboard.press('Enter')
-  await expect(page.locator('#anno-text')).toBeFocused()
+  await expect(page.locator('#composer textarea')).toBeFocused()
   const c = await send(page, 'Placed by keys')
   expect(boxOf(c)).toEqual([31, 33, 32, 32])
   // Closing the form, by sending or by Escape, puts focus back on the image's button.
@@ -196,7 +204,7 @@ test('the keyboard places, moves and sizes a box, and Escape cancels', async () 
   await page.keyboard.press('Enter')
   await page.keyboard.press('Enter')
   await page.keyboard.press('Escape')
-  await expect(page.locator('#anno-form')).toBeHidden()
+  await expect(page.locator('#composer')).toBeHidden()
   await expect(page.locator(BTN)).toBeFocused()
   // Tabbing away from a placed box cancels it, so the image scrolls under a finger again.
   await page.keyboard.press('Enter')
@@ -229,7 +237,7 @@ test('a box and its thread select each other, and the box comes back after a rel
   await page.locator(`#right li[data-comment="${d.id}"] .text`).click()
   await expect(page.locator(`${FIG} .region.rv[data-region="${d.id}"]`)).toHaveClass(/\bon\b/)
   await expect(box).not.toHaveClass(/\bon\b/)
-  await page.locator(`#right li[data-comment="${c.id}"] .text`).click()
+  await openThread(page, c.id)
   await expect(box).toHaveClass(/\bon\b/)
   await page.close()
 })
@@ -284,7 +292,7 @@ test('a finger draws a box at 400 px after the button, and scrolls before it', a
   for (const f of [0.3, 0.4, 0.5, 0.6])
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: at(f, f) })
   await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
-  await expect(page.locator('#anno-form')).toBeVisible()
+  await expect(page.locator('#composer')).toBeVisible()
   await shoot(page, 'touch')
   const c = await send(page, 'From a finger')
   const [x, y, w, h] = boxOf(c)
@@ -359,8 +367,8 @@ test('a box on an image in a markdown document stores its repo path; small inlin
       'Comment on a region of The screen',
     )
     await drag(page, shot, 0.1, 0.1, 0.5, 0.5)
-    await page.locator('#anno-text').fill('In the doc')
-    await page.locator('#anno-form button[value="send"]').click()
+    await page.locator('#composer textarea').fill('In the doc')
+    await page.locator('#composer button[value="send"]').click()
     const read = () => {
       try {
         return (

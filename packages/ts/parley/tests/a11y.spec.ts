@@ -107,7 +107,7 @@ test.describe('accessibility', () => {
   const pages = [{ id: 'index', path: '/' }, ...IDS.map((e) => ({ id: e.id, path: `/d/${e.id}` }))]
   /**
    * Ways to show what axe skips while hidden: the Questions tab with Settings open, then an item
-   * selected with j and the comment box opened on it with c, then the Chat tab, then
+   * selected with j and the comment box opened on it with c, then the Agent chat tab, then
    * every item's details opened in the reading, then the status island, the corner island's
    * fold-out and the floating contents, then the Bars style.
    */
@@ -332,14 +332,18 @@ test.describe('accessibility', () => {
     await page.waitForFunction(`!document.querySelector('#anno').hidden`, undefined, WAIT)
     const words = await page.evaluate<string>(`getSelection().toString().trim()`)
     await page.keyboard.press('c')
-    expect(await page.evaluate<boolean>(`!document.querySelector('#anno-form').hidden`)).toBe(true)
-    expect(await page.evaluate<string>(`document.activeElement.id`)).toBe('anno-text')
-    expect(await page.evaluate<string>(`document.querySelector('#anno-quote').textContent`)).toBe(
-      `“${words}”`,
+    expect(await page.evaluate<boolean>(`!document.querySelector('#composer').hidden`)).toBe(true)
+    expect(await page.evaluate<string>(`document.activeElement.closest('form').id`)).toBe(
+      'composer',
     )
+    expect(
+      await page.evaluate<string>(`document.querySelector('#composer-quote').textContent`),
+    ).toBe(`“${words}”`)
     // In the form, c is a letter.
     await page.keyboard.press('c')
-    expect(await page.evaluate<string>(`document.querySelector('#anno-text').value`)).toBe('c')
+    expect(await page.evaluate<string>(`document.querySelector('#composer textarea').value`)).toBe(
+      'c',
+    )
     // With nothing selected, c does nothing.
     await page.keyboard.press('Escape')
     await page.evaluate(`getSelection().removeAllRanges(); document.activeElement.blur()`)
