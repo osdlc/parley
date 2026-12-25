@@ -14,19 +14,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - name: The client ID and the key are set
-        env:
-          HAS_ID: ${{ vars.RELEASE_PLZ_APP_CLIENT_ID != '' }}
-          HAS_KEY: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY != '' }}
-        run: |
-          echo "RELEASE_PLZ_APP_CLIENT_ID set: $HAS_ID"
-          echo "RELEASE_PLZ_APP_PRIVATE_KEY set: $HAS_KEY"
-          [ "$HAS_ID" = true ] && [ "$HAS_KEY" = true ]
-
       - name: The App is installed here with contents and pull requests write
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
-          client-id: ${{ vars.RELEASE_PLZ_APP_CLIENT_ID }}
+          client-id: Iv23liYTGAl78fzN8YWm # osdlc-release, as in osdlc/skills
           private-key: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY }}
           permission-contents: write
           permission-pull-requests: write
