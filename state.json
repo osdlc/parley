@@ -71,9 +71,9 @@
       "line": 341,
       "title": "No test for the form in the file viewer's side panel",
       "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362768",
-      "status": "open",
+      "status": "fixed",
       "reason": null,
-      "fixedIn": null
+      "fixedIn": "bd4f63630c89ed349e940f733c97d40ebf398555"
     },
     {
       "id": "r2-1",
