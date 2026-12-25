@@ -6,7 +6,7 @@
  * columns. The markup is the same in both: the stylesheet lays it out from the root's
  * `data-style`. Nothing here knows how the reading is laid out; `marks.ts` holds what does.
  */
-import { ctl } from './icons.ts'
+import { closeBtn, ctl } from './icons.ts'
 import { KEYS_HTML, PALETTE_BTN_HTML } from './palette.ts'
 import { PREFS, prefGroup } from './preferences.ts'
 import { sheetHtml } from './sheet.ts'
@@ -14,12 +14,15 @@ import { sheetHtml } from './sheet.ts'
 /** The contents button: a ring that fills with the share of questions answered. */
 export const THUMB_HTML = `<button type="button" class="thumb" id="thumb" data-toggle="nav" aria-controls="nav-pane" aria-expanded="false" title="Contents ([)"><svg class="thumb-ring" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18"/><circle class="thumb-fill" cx="20" cy="20" r="18" pathLength="100"/></svg>${ctl('contents', 'Contents')}</button>`
 
+/** A fold-out's close, for a finger: a mouse leaves the fold-out, and Esc closes it. */
+const FOLD_CLOSE = closeBtn('data-fold-close')
+
 /**
  * The status island: a short count that folds out into the question meter, the open questions,
  * the save and listener state, and the actions (new replies, Send, Finish review).
  */
 export function islandHtml(part: { meter: string; state: string; actions: string }): string {
-  return `<section class="island" id="island" aria-label="Review status"><button type="button" class="island-bar" id="island-bar" aria-expanded="false" aria-controls="island-more" aria-describedby="persist listener"><span class="island-n" id="island-n"></span><span class="island-new" id="island-new"></span></button><div class="island-more" id="island-more" hidden><div class="slot" data-live="qbar">${part.meter}</div><p class="island-talk" id="island-talk"></p><ul class="island-open" id="island-open"></ul><div class="island-state">${part.state}</div><div class="island-acts">${part.actions}</div></div></section>`
+  return `<section class="island" id="island" aria-label="Review status"><button type="button" class="island-bar" id="island-bar" aria-expanded="false" aria-controls="island-more" aria-describedby="persist listener"><span class="island-n" id="island-n"></span><span class="island-new" id="island-new"></span></button><div class="island-more" id="island-more" hidden><div class="slot" data-live="qbar">${part.meter}</div><p class="island-talk" id="island-talk"></p><ul class="island-open" id="island-open"></ul><div class="island-state">${part.state}</div><div class="island-acts">${part.actions}${FOLD_CLOSE}</div></div></section>`
 }
 
 /**
@@ -30,7 +33,7 @@ export function islandHtml(part: { meter: string; state: string; actions: string
 export function cornerHtml(tools: string): string {
   const row = (p: (typeof PREFS)[number]) =>
     `<div class="corner-row"><span>${p.label}</span>${prefGroup(p)}</div>`
-  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ctl('talk', 'Conversation')}<span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ctl('sliders', 'View')}</button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ctl('gear', 'Settings')}</button></div></div></section>`
+  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ctl('talk', 'Conversation')}<span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ctl('sliders', 'View')}</button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ctl('gear', 'Settings')}</button>${FOLD_CLOSE}</div></div></section>`
 }
 
 /** The keys sheet `?` opens: the page's one list of keys, the same one Settings shows. */
@@ -38,7 +41,7 @@ export const KEYS_SHEET_HTML = /* @__PURE__ */ sheetHtml({
   id: 'keys',
   name: 'keys',
   title: 'Keyboard shortcuts',
-  body: KEYS_HTML,
+  body: `${KEYS_HTML}<p>Buttons, in Settings, shows icons, words or both on every control.</p>`,
 })
 
 /** The thumb, the two islands and their fold-outs, in Islands and in Bars. */
@@ -102,6 +105,8 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 .corner-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 12px 4px 16px; font-size: 12.5px; color: var(--muted); white-space: nowrap; }
 .corner-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 8px; padding: 6px 10px; border-top: 1px solid var(--line); }
 .corner-tools #settings-btn { margin-left: auto; }
+[data-fold-close] { display: none; }
+@media (hover: none) { [data-fold-close] { display: inline-flex; } }
 .corner-tools kbd { display: none; }
 /* Bars: one top bar. The contents button and the title, the status, then the corner's buttons;
    each fold-out hangs under its button. */
@@ -164,7 +169,7 @@ export const CHROME_JS = `\
   });
   islandBtn.addEventListener('click', () => islandFold.toggle());
   // What goes from the island to the conversation or to a sheet closes the island behind it.
-  island.addEventListener('click', (e) => { if (e.target.closest('[data-nav-question], [data-go-question], #unread, #unseen, #finish, #change-verdict, #export, #export-download')) islandFold.close(); });
+  island.addEventListener('click', (e) => { if (e.target.closest('[data-fold-close], [data-nav-question], [data-go-question], #unread, #unseen, #finish, #change-verdict, #export, #export-download')) islandFold.close(); });
   let islandLinks = '';
   /**
    * The island's count, the lines its fold-out opens with, and the thumb's ring. Earlier parts

@@ -72,6 +72,8 @@ export const BUTTONS_CSS = `\
 /* The room Show in page takes beside a row's words. */
 :root[data-buttons="labels"] { --show-w: 96px; }
 :root[data-buttons="both"] { --show-w: 116px; }
+/* An icon among words: a state's mark. */
+:is(.state, .pending-text, .thread-open, .region-chip) .ic { width: 12px; height: 12px; margin-right: 4px; vertical-align: -1.5px; }
 .ctl-n { font-weight: 600; font-variant-numeric: tabular-nums; }
 
 `

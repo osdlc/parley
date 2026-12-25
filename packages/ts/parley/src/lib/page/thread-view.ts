@@ -39,7 +39,6 @@ export const THREAD_VIEW_CSS = `\
   #right:not([data-thread]) .thread:has(.msg.unread)::before { content: ''; position: absolute; left: 0; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
   .thread:has(.msg.unread) > .thread-open .row-new { display: inline; color: var(--accent); font-weight: 600; }
   #right:not([data-thread]) .thread.draft { outline: 1px dashed var(--line-strong); outline-offset: -1px; border-radius: 10px; }
-  .thread-open svg { margin-right: 4px; vertical-align: -1.5px; }
   #panel-threads:has(> #right[data-thread]) > :not(.thread-head, #right), #right[data-thread] > p, #right[data-thread] .node:not(:has(.thread-on)), #right[data-thread] .node > :not(.comments), #right[data-thread] .thread:not(.thread-on), #right[data-thread] .thread-open, .thread-on > .show-in { display: none; }
   #right[data-thread] { padding-bottom: 0; }
   #right[data-thread] .node:has(.thread-on) { display: block; }

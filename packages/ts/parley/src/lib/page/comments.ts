@@ -386,7 +386,7 @@ export const THREADS_JS: string = /* @__PURE__ */ (() => `\
    */
   function pendingHtml(seen) {
     if (seen) return '<div class="msg pending"><span class="pending-text">Seen by the agent</span></div>';
-    return '<div class="msg pending awaiting"><span class="pending-text">Waiting for a reply</span><span class="pending-dots" title="An agent is listening" aria-hidden="true"><i></i><i></i><i></i></span><span class="pending-off">No agent is listening, so this waits until one is. Your message is saved. Ask your agent to listen again: <code>parley answers ' + esc(DATA.doc) + ' --wait</code><button type="button" class="quiet" data-copy-listen title="Copy the command">${ctl('copy', 'Copy')}</button></span></div>';
+    return '<div class="msg pending awaiting"><span class="pending-text">${icon('clock')}Waiting for a reply</span><span class="pending-dots" title="An agent is listening" aria-hidden="true"><i></i><i></i><i></i></span><span class="pending-off">No agent is listening, so this waits until one is. Your message is saved. Ask your agent to listen again: <code>parley answers ' + esc(DATA.doc) + ' --wait</code><button type="button" class="quiet" data-copy-listen title="Copy the command">${ctl('copy', 'Copy')}</button></span></div>';
   }
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-copy-listen]'); if (!b) return;
@@ -402,7 +402,7 @@ export const THREADS_JS: string = /* @__PURE__ */ (() => `\
   function threadHtml(c, sec, chat) {
     const who = c.who ? whoText(c.who, 'You') : String(c.by || 'You');
     const quote = c.selector && c.selector.type === 'FragmentSelector' ? '<span class="quote region-chip">${icon('region')}' + regionLabel(c) + '</span>' : c.selector ? '<span class="quote' + (resolveQuote(c).length ? '"' : ' orphan" title="These words are not there any more"') + '>“' + esc(c.selector.exact.length > 120 ? c.selector.exact.slice(0, 117) + '…' : c.selector.exact) + '”</span>' : '';
-    const state = !c.sent ? '<span class="state draft">Draft</span>' : '';
+    const state = !c.sent ? '<span class="state draft">${icon('pencil')}Draft</span>' : '';
     const root = '<div class="msg reviewer root"><span class="avatar" title="' + esc(who) + '">' + esc(who.slice(0, 1).toUpperCase()) + '</span><div class="msg-body"><div class="meta"><span class="who">' + esc(who) + '</span><time>' + timeText(c.at) + '</time>' + state + (c.node !== sec ? '<span class="for">on ' + esc(DATA.nodeTitles[c.node] || c.node) + '</span>' : '') + '</div>' + quote + '<div class="text">' + md(c.text, true) + '</div></div></div>';
     const del = '<button type="button" class="quiet delete" data-delete="' + esc(c.id) + '" title="' + (c.sent ? 'Delete thread' : 'Delete draft') + '">' + (c.sent ? '${ctl('trash', 'Delete thread')}' : '${ctl('trash', 'Delete draft')}') + '</button>';
     const tail = chat ? '<div class="foot">' + del + ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"') + '</div>' : c.sent ? replyFormHtml('data-reply-comment="' + esc(c.id) + '"', ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) + '<div class="foot">' + del + '</div>' : '<div class="foot">' + del + '<button type="button" class="quiet send" data-send-comment="' + esc(c.id) + '" title="Send to agent">${ctl('send', 'Send to agent')}</button></div>';

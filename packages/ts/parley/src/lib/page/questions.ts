@@ -111,7 +111,9 @@ export const QUESTION_CSS = `\
 .question { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; background: var(--bg); }
 .question.answered { border-color: var(--line); }
 .question .state { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--danger-text); margin-bottom: 4px; }
-.question .state::after { content: ''; order: -1; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+/* A state's mark has the shape it has on the line: a ring while it needs an answer, filled after. */
+.question .state::after { content: ''; order: -1; box-sizing: border-box; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.question:is(.answered, .asked, .closed) .state::after { background: currentColor; }
 .question.answered .state { color: var(--ok-text); }
 .question.answered .state::before, .question .state::before { content: 'Needs an answer'; }
 .question.answered .state::before { content: 'Answered'; }
@@ -137,9 +139,9 @@ export const QUESTION_CSS = `\
 /* Priority: a blocking or high question carries a word and a mark, so colour is not the only cue; a low one is quieter. */
 .q-pri { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 7px; line-height: 18px; border-radius: 999px; margin: 0 6px 4px 0; vertical-align: middle; }
 .q-pri.high { background: var(--danger-soft); color: var(--danger-text); border: 1px solid var(--danger); }
-.q-pri.high::before { content: '▲ ' / ''; }
+.q-pri:is(.high, .blocking)::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 4px; background: currentColor; }
+.q-pri.high::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .q-pri.blocking { background: var(--danger-text); color: var(--pane); }
-.q-pri.blocking::before { content: '■ ' / ''; }
 .q-pri.low { color: var(--muted); border: 1px dashed var(--line-strong); font-weight: 600; }
 .question.pri-low .prompt { font-weight: 500; color: var(--muted); }
 .q-link .q-pri { margin: 0; }
@@ -278,7 +280,7 @@ export const QUESTIONS_JS = `\
     const openOf = (p) => DATA.questions.filter((x) => x.priority === p && !isAnswered(x.id)).length;
     const pri = [[openOf('blocking'), ' blocking'], [openOf('high'), ' high priority']].filter((x) => x[0]).map((x) => x.join('')).join(', ');
     const bar = $('#qbar-tally'); if (bar) { bar.textContent = [!total ? '' : done === total ? 'All ' + total + ' answered' : done + ' of ' + total + ' answered', shut ? shut + ' closed' : '', pri ? pri + ' open' : ''].filter(Boolean).join(' · '); bar.classList.toggle('done', done === total); }
-    tabCount('questions', !DATA.questions.length ? '' : done === total ? '✓' : (total - done) + ' open');
+    tabCount('questions', !DATA.questions.length ? '' : done === total ? 'done' : (total - done) + ' open');
     fitQbar();
     renderTree(); renderReviewState();
     scheduleUnread();

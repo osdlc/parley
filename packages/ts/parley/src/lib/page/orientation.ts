@@ -146,7 +146,7 @@ export const ORIENTATION_JS = `\
     if (wide) $('.conv-head').after(intro); else $('.banners').append(intro);
     // A page with no numbered items (a markdown file in document mode) is commented by words or section.
     const how = DATA.nav.some((e) => e.n != null) ? 'Click a numbered item for details and to comment. ' : 'Select words or click a section to comment on it. ';
-    $('#intro-text').textContent = 'Read down the page. ' + how + (n ? (wide ? 'Answer ' : 'Open the conversation, top right, and answer ') + 'the ' + (n === 1 ? 'question' : n + ' questions') + ' in ' + (wide ? 'the' : 'its') + ' Questions tab, then press Finish review at its foot' : 'Then press Finish review in the status at the top of the page') + then;
+    $('#intro-text').textContent = 'Read down the page. ' + how + (n ? (wide ? 'Answer ' : 'Open the conversation, top right, and answer ') + 'the ' + (n === 1 ? 'question' : n + ' questions') + ' in ' + (wide ? 'the' : 'its') + ' Questions tab, then press Finish review at its foot' : 'Then press Finish review in the status at the top of the page') + then + ' The sliders at the top right can put words on the buttons.';
   }
   roomMq.addEventListener('change', renderIntro);
   function setIntro(on) {

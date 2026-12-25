@@ -175,3 +175,45 @@ test('with icons only, a count and a pressed state still show', async () => {
   await expect(seen).toHaveAccessibleName('Seen')
   await page.context().close()
 })
+
+test('touch: each fold-out has a close button in sight; with a mouse there is none', async () => {
+  const context = await browser.newContext({
+    viewport: { width: 390, height: 844 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = cspSafe(await context.newPage()) as Page
+  await page.goto(`http://127.0.0.1:${port}/d/${DOC}`)
+  await page.waitForFunction(`document.querySelector('.pin.t')`)
+  for (const [button, sheet] of [
+    ['#corner-btn', '#corner-more'],
+    ['#island-bar', '#island-more'],
+  ] as const) {
+    await page.tap(button)
+    await expect(page.locator(sheet)).toBeVisible()
+    await page.tap(`${sheet} [data-fold-close]`)
+    await expect(page.locator(sheet)).toBeHidden()
+  }
+  await context.close()
+  const wide = await open('icons')
+  await wide.click('#corner-btn')
+  await expect(wide.locator('#corner-more [data-fold-close]')).toBeHidden()
+  await wide.context().close()
+})
+
+test('a state has one shape: a ring while a question needs an answer, a clock while a thread waits', async () => {
+  const page = await open('icons')
+  const mark = (sel: string) =>
+    page.evaluate<string>(
+      `(() => { const s = getComputedStyle(document.querySelector('${sel} .state'), '::after'); return s.backgroundColor === 'rgba(0, 0, 0, 0)' ? 'ring' : 'dot' })()`,
+    )
+  expect(await mark('.question:not(.answered)')).toBe('ring')
+  await page.evaluate(`document.querySelector('.question input[type="radio"]').click()`)
+  await expect(page.locator('.question.answered')).toHaveCount(1)
+  expect(await mark('.question.answered')).toBe('dot')
+  await expect(page.locator('[data-comment="c2"] .pending-text use[href="#i-clock"]')).toHaveCount(
+    1,
+  )
+  await expect(page.locator('[data-comment="draft"] .state use[href="#i-pencil"]')).toHaveCount(1)
+  await page.context().close()
+})
