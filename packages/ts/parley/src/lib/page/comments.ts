@@ -1,6 +1,6 @@
 /** Comments: the Threads sections, the one comment box, and comment threads and replies. */
 import { escapeHtml } from '../doc.ts'
-import { ICON_CLOCK, ICON_PENCIL } from './icons.ts'
+import { ICON_CLOCK, ICON_PENCIL, showBtn } from './icons.ts'
 
 /**
  * One Threads section: the item's title, its thread list and links to the questions about it.
@@ -23,7 +23,7 @@ export function sectionHtml(
  * top of the Threads tab, or in the file viewer's side while a file is open, and never inside a live
  * region, so a rewrite keeps it.
  */
-export const COMPOSER_HTML = `<form class="comment-form" id="composer" hidden><p class="composer-on" id="composer-label">New thread on <b id="composer-on"></b></p><p class="composer-quote" id="composer-quote" hidden></p><p class="composer-note" id="composer-note" role="status" hidden></p><textarea rows="3" placeholder="Comment for the agent…" aria-labelledby="composer-label composer-quote"></textarea><div class="form-row"><button type="button" class="quiet cancel">Cancel</button><button type="submit" class="quiet" value="draft" title="Keep it to yourself for now; Send it later">Save draft</button><button type="submit" class="primary" value="send"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></button></div></form>`
+export const COMPOSER_HTML = `<form class="comment-form" id="composer" hidden><div class="composer-head"><p class="composer-on" id="composer-label">New thread on <b id="composer-on"></b></p>${showBtn('c:', ' id="composer-show"')}</div><p class="composer-quote" id="composer-quote" hidden></p><p class="composer-note" id="composer-note" role="status" hidden></p><textarea rows="3" placeholder="Comment for the agent…" aria-labelledby="composer-label composer-quote"></textarea><div class="form-row"><button type="button" class="quiet cancel">Cancel</button><button type="submit" class="quiet" value="draft" title="Keep it to yourself for now; Send it later">Save draft</button><button type="submit" class="primary" value="send"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></button></div></form>`
 
 /** The message box under the whole document's conversation, outside the live region so a rewrite keeps it. */
 export const CHAT_HTML = `<form class="chat-form" id="chat"><textarea rows="1" placeholder="Message the agent…" aria-label="Message the agent about the whole document"></textarea><button type="submit" class="primary" title="Enter sends; Shift+Enter breaks a line"><span class="if-served">Send</span><span class="if-static">Add</span></button></form>`
@@ -109,7 +109,8 @@ body[data-agent="off"] .msg.pending.awaiting .pending-off { display: block; marg
 .thread.flash { animation: thread-flash 1.6s ease-out; }
 @keyframes thread-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); } 100% { box-shadow: 0 1px 2px rgba(0,0,0,.04); } }
 .comment-form { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--pane); margin-bottom: 10px; }
-.composer-on { margin: 0; font-size: 12px; color: var(--muted); }
+.composer-head { display: flex; align-items: baseline; gap: 8px; }
+.composer-on { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--muted); }
 .composer-on b { color: var(--fg); font-weight: 600; }
 .composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 11.5px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .composer-note { margin: 0; font-size: 12px; color: var(--warn-text); }
@@ -162,7 +163,7 @@ export const COMMENTS_JS = `\
     scheduleUnread();
   }
   /** Point a Show in page control at a place, and name the place. */
-  function showsPlace(b, of, name) { b.dataset.show = of; b.title = 'Show in page: ' + name; b.setAttribute('aria-label', b.title); }
+  function showsPlace(b, of, name, words = 'Show in page') { b.dataset.show = of; b.title = words + ': ' + name; b.setAttribute('aria-label', b.title); }
   /** The Threads tab's rows around the sections: On this item, Elsewhere, and the empty line. */
   function renderHere() {
     const sec = selected && DATA.sectionOf[selected]; const on = !!sec && sec !== DATA.doc;
@@ -193,6 +194,8 @@ export const COMMENT_FORMS_JS = `\
     composeOn = on; composer.dataset.on = sec;
     formFor = { key, sec, node, found: !!on && on.selector.type === 'TextQuoteSelector' && resolveQuote(on).length > 0, name: node.startsWith('f:') ? vpath : DATA.nodeTitles[node] || node };
     $('#composer-on').textContent = formFor.name;
+    const show = $('#composer-show'); show.textContent = node.startsWith('f:') ? 'Show in file' : 'Show in page';
+    showsPlace(show, 'c:', formFor.name, show.textContent); show.hidden = !placeOf('c');
   }
   /** A rewrite removed what the open form is on. Words: it is on their item now. The item itself: on its section. It shows so. */
   function widenForm() {

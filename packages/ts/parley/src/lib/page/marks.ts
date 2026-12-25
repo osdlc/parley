@@ -26,7 +26,7 @@ export const MARKS_CSS = `\
 .line-mark.q i { width: 7px; height: 7px; border: 1.5px solid var(--danger); border-radius: 50%; background: var(--pane); }
 .line-mark.q.asked i { border-color: var(--warn); background: var(--warn); }
 .line-mark.q.answered i { width: 5px; height: 5px; border-color: var(--ok); background: var(--ok); }
-.line-mark.q.blocking:not(.answered) i { width: 9px; height: 9px; background: var(--danger); }
+.line-mark.q.blocking:where(:not(.answered)) i { width: 9px; height: 9px; background: var(--danger); }
 .line-mark.t i { width: 11px; height: 2px; border-radius: 1px; background: var(--muted); }
 .line-mark.t.new i { height: 3px; background: var(--accent); }
 .line-mark.q.new i { border-color: var(--accent); background: var(--accent); }
@@ -44,19 +44,20 @@ export const MARKS_CSS = `\
 .pin-box.q { box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 16%, transparent); }
 .pin-box.hot { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--accent) 20%, transparent); }
 .pin-box.q.hot { background: color-mix(in srgb, var(--danger-text) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--danger-text) 18%, transparent); }
-.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--accent-soft); color: var(--accent); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
+.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--pin-bg); color: var(--pin-fg); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
 .pin::before { content: '?'; flex: none; width: 18px; text-align: center; }
 /* A thread is the contents' bubble. A digit here would read as an item's number. */
 .pin.t::before { content: ''; width: 8px; height: 8px; margin: 0 5px; border-radius: 2px 2px 2px 0; background: currentColor; }
 .pin::after { content: attr(data-t); min-width: 0; padding-right: 9px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fg); }
-.pin.q { background: var(--danger-soft); color: var(--danger-text); }
-.pin.q.asked { background: var(--warn-soft); color: var(--warn-text); }
-.pin.q.answered { background: var(--ok-soft); color: var(--ok-text); }
-.pin.q.blocking:not(.answered) { background: var(--danger-text); color: var(--pane); }
-.pin.new { background: var(--accent-fill); color: #fff; }
-.pin.hot, .pin:focus-visible { z-index: 2; max-width: var(--pin-max, 240px); background: var(--pane); color: var(--accent); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow); }
-.pin.q.hot { color: var(--danger-text); }
-.pin.q.asked.hot { color: var(--warn-text); } .pin.q.answered.hot { color: var(--ok-text); } .pin.new.hot { color: var(--accent); }
+/* A state sets the pin's colours: its fill, its sign on the fill, and its sign once the pin is open on
+   the pane's own colour. :where keeps every state at one weight, so the last that applies wins. */
+.pin { --pin-bg: var(--accent-soft); --pin-fg: var(--accent); --pin-open: var(--accent); }
+.pin:where(.q) { --pin-bg: var(--danger-soft); --pin-fg: var(--danger-text); --pin-open: var(--danger-text); }
+.pin:where(.q.asked) { --pin-bg: var(--warn-soft); --pin-fg: var(--warn-text); --pin-open: var(--warn-text); }
+.pin:where(.q.blocking) { --pin-bg: var(--danger-text); --pin-fg: var(--pane); --pin-open: var(--danger-text); }
+.pin:where(.q.answered) { --pin-bg: var(--ok-soft); --pin-fg: var(--ok-text); --pin-open: var(--ok-text); }
+.pin:where(.new) { --pin-bg: var(--accent-fill); --pin-fg: #fff; --pin-open: var(--accent); }
+.pin:is(.hot, :focus-visible) { z-index: 2; max-width: var(--pin-max, 240px); background: var(--pane); color: var(--pin-open); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow); }
 /* No room for the words beside the pin: the line's label says them, to its left. */
 .pins.tight .pin.hot { max-width: 18px; }
 @media (max-width: 760px) {
@@ -86,6 +87,7 @@ export const MARKS_JS = `\
   function placeOf(kind, id) {
     let el, range = null;
     if (kind === 'n') el = placeEl(id);
+    else if (kind === 'c') { range = composeOn && composeOn.selector.type === 'TextQuoteSelector' ? resolveQuote(composeOn)[0] : null; el = range ? null : composeOn && composeOn.el || placeEl(formFor.node); }
     else if (kind === 'f') { el = $('#viewer-doc [data-region="' + CSS.escape(id) + '"]'); range = el ? null : resolveQuote(answers.comments.find((x) => x.id === id))[0]; }
     else if (kind === 'q') el = $('#left .q-link[data-nav-question="' + CSS.escape(id) + '"]') || placeEl((QBY[id] || {}).about) || placeEl(DATA.qAt[id]);
     else {
@@ -216,25 +218,25 @@ export const MARKS_JS = `\
   // ---- Show in page: the one way to a place in the reading, for pins, the line, contents rows,
   // threads, questions and the selected item
   /**
-   * Bring a place into view and flash it: placeOf's, or an item's ('n').
+   * Bring a place into view and flash it: placeOf's, an item's ('n'), or what the open comment form is on ('c').
    * Its folds open. It lands mid-screen, or at the top when it is taller than the screen. Under a
    * conversation that covers the reading, the conversation drops to the lower half first. A place in
    * the expanded figure shows there; for any other the figure closes.
    */
   function showInPage(kind, id) {
-    const part = figureFor(kind, id), peek = () => body.classList.toggle('peek', kind !== 'f' && isOpen('right') && floats() && !roomMq.matches);
+    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats() && !roomMq.matches);
     if (part) { peek(); showInFigure(part); return; }
     const p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     revealNode(at); peek();
-    const box = kind === 'f' ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
+    const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
     at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
     flashPlace(at);
   }
   function flashPlace(at) { at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash'); setTimeout(() => at.classList.remove('goto-flash'), 1700); }
   // Capture: a thread's row does not also open under its control.
-  document.addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { e.stopPropagation(); const [, kind, id] = b.dataset.show.match(/^(.):(.*)$/s); showInPage(kind, id); } }, true);
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { e.stopPropagation(); const of = b.dataset.show.match(/^(.):(.*)$/s); if (of) showInPage(of[1], of[2]); } }, true);
   // The lowered conversation comes back up from a press on its head, or as the reader types in it.
   $('#conv').addEventListener('click', (e) => { if (e.target.closest('.conv-head')) body.classList.remove('peek'); });
   $('#conv').addEventListener('focusin', (e) => { if (e.target.matches('textarea')) body.classList.remove('peek'); });

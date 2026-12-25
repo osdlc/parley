@@ -279,6 +279,9 @@ test('a box drawn in the expanded figure goes to the figure', async () => {
   const page = await open()
   await page.locator('#block-mockup .fig .expand').click()
   await drag(page, '#lightbox .fig-stage', 0.4, 0.4, 0.6, 0.6)
+  // The form shows the box in the open figure.
+  await page.click('#composer-show')
+  await expect(page.locator('#lightbox .region.draft')).toHaveClass(/goto-flash/)
   const c = await send(page, 'From the lightbox')
   expect(c.node).toBe('mockup')
   await expect(page.locator(`#lightbox .region.rv[data-region="${c.id}"]`)).toBeVisible()

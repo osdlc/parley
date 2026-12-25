@@ -11,7 +11,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { type Comment, emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { BARS, openThread, showTab, SETTLED } from './panes.ts'
+import { BARS, dragOver, openThread, showTab, SETTLED } from './panes.ts'
 
 const DOC = 'orders-design-review'
 const AT = '2026-10-20T10:00:00.000Z'
@@ -144,6 +144,35 @@ for (const [style, init] of [
     expect(await page.evaluate(`document.querySelector('#right').dataset.thread || ''`)).toBe('')
     await page.context().close()
   })
+
+test('the new-thread form shows the place it is on: an item, or the words', async () => {
+  const page = await open()
+  const show = page.locator('#composer-show')
+  await page.evaluate(`document.querySelector('${item('op-backfill')}').click()`)
+  await page.click('#comment-here')
+  await page.keyboard.type('Half a thought')
+  await expect(show).toHaveText('Show in page')
+  await back(page)
+  await show.click()
+  await flashed(page, 'op-backfill')
+  await inSight(page, 'op-backfill')
+  await expect(page.locator('#composer textarea')).toHaveValue('Half a thought')
+  // On words, it goes to the words. The drag waits for the reading to stop moving.
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#composer')).toBeHidden()
+  await page.waitForFunction(SETTLED)
+  await dragOver(page, item('op-type'))
+  await page.click('#anno-start')
+  await expect(page.locator('#composer-quote')).toBeVisible()
+  await page.evaluate(`document.querySelector('#left').scrollTop = 1e6`)
+  await show.click()
+  await page.waitForFunction(
+    `(() => { const r = document.querySelector('${item('op-type')}').getBoundingClientRect(); return r.top > 46 && r.bottom < innerHeight })()`,
+    undefined,
+    WAIT,
+  )
+  await page.context().close()
+})
 
 test('a question names its place; one about nothing says it is about the whole document', async () => {
   const page = await open()

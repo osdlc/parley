@@ -266,6 +266,70 @@ test('a question’s pin and its mark show its state, and a new reply on either'
   await page.context().close()
 })
 
+/** A state set by hand on the first question's pin and mark, so each mix of states is tried; then the colours drawn. */
+const drawn = (page: Page, state: string) =>
+  page.evaluate<{ pin: string; mark: string; fill: string; ratio: number }>(`(() => {
+    const el = (sel) => { const e = document.querySelector(sel); e.style.transition = 'none'; return e; };
+    const pin = el('.pins .pin.q'), mark = el('.line-mark.q'), i = mark.firstChild, bg = (e) => getComputedStyle(e).backgroundColor;
+    pin.className = 'pin q ${state}'; mark.className = 'line-mark q ${state}';
+    const probe = document.body.appendChild(document.createElement('i')); probe.style.background = 'var(--accent-fill)'; const fill = bg(probe); probe.remove();
+    const ctx = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+    const page = bg(document.querySelector('.center')) === 'rgba(0, 0, 0, 0)' ? bg(document.body) : bg(document.querySelector('.center'));
+    const lum = (...cs) => { for (const c of [page, ...cs]) { ctx.fillStyle = c; ctx.fillRect(0, 0, 1, 1); } const [r, g, b] = [...ctx.getImageData(0, 0, 1, 1).data].map((v) => ((v /= 255) <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4)); return 0.2126 * r + 0.7152 * g + 0.0722 * b; };
+    const l = lum(bg(pin)), at = (pseudo) => { const t = lum(bg(pin), getComputedStyle(pin, pseudo).color); return (Math.max(l, t) + 0.05) / (Math.min(l, t) + 0.05); };
+    return { pin: bg(pin), mark: getComputedStyle(i).borderTopColor + ' ' + bg(i), fill, ratio: Math.min(at('::before'), ${/\bhot\b/.test(state)} ? at('::after') : 99) };
+  })()`)
+
+for (const theme of ['light', 'dark'])
+  test(`a pin's words are readable in every state, and a new reply is blue in all of them: ${theme}`, async () => {
+    const page = await open()
+    await page.waitForFunction(`document.querySelector('.pins .pin.q')`)
+    await page.evaluate(`document.documentElement.dataset.theme = '${theme}'`)
+    for (const state of [
+      'open',
+      'asked',
+      'answered',
+      'open blocking',
+      'asked blocking',
+      'answered blocking',
+    ])
+      for (const more of ['', ' new', ' hot', ' new hot']) {
+        const now = await drawn(page, state + more)
+        expect(now.ratio, state + more).toBeGreaterThanOrEqual(4.5)
+        if (more !== ' new') continue
+        expect(now.pin, state).toBe(now.fill)
+        const accent = await drawn(page, 'open new')
+        expect(now.mark, state).toBe(accent.mark)
+      }
+    await page.context().close()
+  })
+
+test('notices that come while Undo is up show after it, each in turn', async () => {
+  const page = await open()
+  await openThread(page, 'draft')
+  await page.evaluate(
+    `(() => { const n = document.querySelector('#notice'), said = (window.said = []); new MutationObserver(() => { if (!n.hidden && said.at(-1) !== n.textContent) said.push(n.textContent) }).observe(n, { childList: true, attributes: true }) })()`,
+  )
+  await page.click('[data-delete="draft"]')
+  await expect(page.locator('#notice button')).toBeVisible()
+  // A reply from the agent, then a reply sent.
+  const a = saved()
+  a.comments[1]!.replies = [{ id: 'r2', from: 'agent', text: 'A second.', at: LATER }]
+  writeFileSync(file(), JSON.stringify(a))
+  await expect(page.locator('[data-msg="r2"]')).toHaveCount(1)
+  await replyIn(page, 'c1')
+  await page.keyboard.type('Thanks')
+  await page.keyboard.press('Enter')
+  const said = () => page.evaluate<string[]>('window.said')
+  await expect.poll(async () => (await said()).length, { timeout: 15_000 }).toBe(3)
+  expect(await said()).toEqual([
+    expect.stringMatching(/^Draft deleted/),
+    'New reply from the agent',
+    expect.stringMatching(/^Saved\. The agent gets it/),
+  ])
+  await page.context().close()
+})
+
 /** The left border and the inner shadow of what `sel` finds: a stripe is either one. */
 const stripes = (page: Page, sel: string) =>
   page.evaluate<string[]>(

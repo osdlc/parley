@@ -36,7 +36,7 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   an expanded diagram: a mark on one of its steps pans to that step, and any other mark closes the
   diagram and goes to its place.
 - **Show in page** is the one control from the conversation to a place in the reading: on a
-  thread's row, an open thread, a question and the selected item. It opens the folds around the
+  thread's row, an open thread, the new-thread form, a question and the selected item. It opens the folds around the
   place, brings it to the middle and flashes it. On a screen narrower than 1000 px the conversation
   drops to the lower half, and a press on its head brings it back up.
 - The reading shows the blocks in order, with every item numbered. The contents is a tree: each

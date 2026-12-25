@@ -58,7 +58,7 @@ export const LIGHTBOX_JS = `\
   // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works beside it: its marks take no Tab.
   const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center');
   function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.lb-close', lightbox).focus(); }
-  const lbReset = () => { lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
+  const lbReset = () => { const st = $('.lb-stage', lightbox); if (st) marksRo.unobserve(st); lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {
     lbReset();
     const img = w.querySelector('img'); const svg = w.querySelector('svg.diagram');
@@ -74,10 +74,11 @@ export const LIGHTBOX_JS = `\
       markLightbox(); }
     showLightbox($('.expand', w));
   }
-  /** The part of the open figure a question ('q'), a thread ('t') or an item ('n') is on; null when it is not in it. */
+  /** The part of the open figure a question ('q'), a thread ('t'), an item ('n') or the open comment form ('c') is on; null when it is not in it. */
   function inFigure(kind, id) {
     if (lightbox.hidden) return null;
-    const on = kind === 'q' ? (QBY[id] || {}).about : kind === 't' ? (answers.comments.find((c) => c.id === id) || {}).node : kind === 'n' ? id : null;
+    if (kind === 'c' && composeOn && lightbox.contains(composeOn.el)) return composeOn.el;
+    const on = kind === 'c' ? formFor.node : kind === 'q' ? (QBY[id] || {}).about : kind === 't' ? (answers.comments.find((c) => c.id === id) || {}).node : kind === 'n' ? id : null;
     return on ? $('[data-select="' + CSS.escape(on) + '"]', lightbox) : null;
   }
   /** Before going to a place: its part of the open figure, or null with the figure closed, since the place is not in it. */
@@ -122,8 +123,8 @@ export const LIGHTBOX_JS = `\
     if (lightbox.hidden) return;
     // Escape in the conversation pane is the pane's (a comment box closes itself); the figure closes from anywhere else.
     if (e.key === 'Escape') { if (!e.target.closest('#conv')) { e.stopPropagation(); closeLightbox(); } return; }
-    // Zoom keys act on an expanded diagram, not while typing and not with a modifier (browser zoom and shortcuts stay).
-    const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !e.target.closest('textarea, input, select, [contenteditable]') && ZOOM_KEYS[e.key];
+    // Zoom keys act on an expanded diagram, not while typing and not with a modifier (browser zoom and shortcuts stay). A choice keeps its arrow keys.
+    const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e) && !(e.target.matches('input') && e.key.startsWith('Arrow')) && ZOOM_KEYS[e.key];
     if (zk) { e.preventDefault(); e.stopPropagation(); zKey(zk); return; }
     if (e.key !== 'Tab') return;
     // The panel stays usable beside the figure: Tab from the last item goes to the current section, Shift+Tab comes back.

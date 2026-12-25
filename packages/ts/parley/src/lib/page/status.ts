@@ -45,14 +45,14 @@ body[data-agent="off"]:has(.msg.pending.awaiting) .listener::before { background
  * the line that says what an update changed.
  */
 export const NOTICE_JS = `\
-  let noticeTimer, noticeAct = null, noticeNext = '';
+  let noticeTimer, noticeAct = null; const noticeNext = [];
   /**
    * keepTimer: update a notice already showing without extending how long it stays. act: a button
    * in the notice, {label, run, end}. That notice stays 5 s, and longer under the pointer or with
-   * the focus in it; other notices wait for it, and end runs when it goes with no press.
+   * the focus in it; other notices wait for it and then show in turn, and end runs when it goes with no press.
    */
   function notice(text, keepTimer, act) {
-    if (noticeAct && !act) { noticeNext = text; return; }
+    if (noticeAct && !act) { if (!noticeNext.includes(text)) noticeNext.push(text); return; }
     const n = $('#notice'); const showing = !n.hidden; n.textContent = text; n.hidden = false;
     noticeAct = act || null;
     if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; b.addEventListener('click', () => { act.run(); hideNotice(); }); n.append(' ', b); }
@@ -68,10 +68,10 @@ export const NOTICE_JS = `\
     const end = noticeAct.end; hideNotice(); end();
   }
   function hideNotice() {
-    const n = $('#notice'), had = n.contains(document.activeElement), next = noticeNext;
-    clearTimeout(noticeTimer); n.hidden = true; noticeAct = null; noticeNext = '';
+    const n = $('#notice'), had = n.contains(document.activeElement);
+    clearTimeout(noticeTimer); n.hidden = true; noticeAct = null;
     if (had) focusBack(null, isOpen('right') ? $('#tab-' + tab) : $('#talk'));
-    if (next) notice(next);
+    if (noticeNext.length) notice(noticeNext.shift());
   }
   function setStale(on) {
     const s = $('#stale'); if (s.hidden === !on) return;

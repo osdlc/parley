@@ -35,6 +35,17 @@ const DOC = {
       })),
     },
   ],
+  questions: [
+    {
+      id: 'q',
+      prompt: 'Which day?',
+      kind: 'single',
+      options: [
+        { id: 'mon', title: 'Monday' },
+        { id: 'tue', title: 'Tuesday' },
+      ],
+    },
+  ],
 }
 const on = (id: string, node: string): Comment => ({
   id,
@@ -71,7 +82,7 @@ async function open(width = 1280): Promise<Page> {
   const page = cspSafe(await browser.newPage({ viewport: { width, height: 844 } })) as Page
   await page.goto(`http://127.0.0.1:${port}/d/${ID}`)
   await page.waitForFunction(
-    `document.querySelector('#persist').textContent === 'saved to server' && document.querySelectorAll('.line-mark').length === 2`,
+    `document.querySelector('#persist').textContent === 'saved to server' && document.querySelectorAll('.line-mark').length === 3`,
   )
   return page
 }
@@ -158,6 +169,40 @@ test('a step has its pin in the open figure; it follows the zoom and opens the t
   await pin.click()
   await expect(page.locator('#lightbox')).toBeVisible()
   await expect(page.locator('#right .thread-on')).toHaveAttribute('data-comment', 'c7')
+  await page.close()
+})
+
+test('the new-thread form shows its step in the open figure, and the figure stays open', async () => {
+  const page = await expanded()
+  await step(page, 's7').click()
+  await page.click('#comment-here')
+  await page.keyboard.type('Why here?')
+  await page.click('#composer-show')
+  await expect(step(page, 's7')).toHaveClass(/goto-flash/)
+  await expect(page.locator('#lightbox')).toBeVisible()
+  await expect(page.locator('#composer textarea')).toHaveValue('Why here?')
+  await page.close()
+})
+
+test('with the focus on a choice, + and - still zoom and the arrow keys still change the choice', async () => {
+  const page = await expanded()
+  await page.evaluate(
+    `document.querySelector('.question input[type="radio"]').closest('#conv') && document.querySelector('#tab-questions').click()`,
+  )
+  await page.evaluate(
+    `document.body.classList.contains('right-open') || document.querySelector('#talk').click()`,
+  )
+  const radio = page.locator('.question input[value="mon"]')
+  await radio.focus()
+  await page.keyboard.press('+')
+  await expect(page.locator('.lb-zoom')).toHaveText('125%')
+  const view = () => page.locator('.lb-stage svg').getAttribute('viewBox')
+  const was = await view()
+  await page.keyboard.press('ArrowDown')
+  await expect(page.locator('.question input[value="tue"]')).toBeFocused()
+  expect(await view()).toBe(was)
+  await page.keyboard.press('-')
+  await expect(page.locator('.lb-zoom')).toHaveText('Fit')
   await page.close()
 })
 
