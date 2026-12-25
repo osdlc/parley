@@ -333,9 +333,9 @@ test.describe('accessibility', () => {
     const words = await page.evaluate<string>(`getSelection().toString().trim()`)
     await page.keyboard.press('c')
     expect(await page.evaluate<boolean>(`!document.querySelector('#composer').hidden`)).toBe(true)
-    expect(await page.evaluate<string>(`document.activeElement.closest('form').id`)).toBe(
-      'composer',
-    )
+    expect(
+      await page.evaluate<boolean>(`document.activeElement.matches('#composer textarea')`),
+    ).toBe(true)
     expect(
       await page.evaluate<string>(`document.querySelector('#composer-quote').textContent`),
     ).toBe(`“${words}”`)

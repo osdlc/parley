@@ -111,7 +111,6 @@ test.beforeAll(async () => {
     join(dir, `${DOC}.json`),
   )
   writeFileSync(join(dir, 'notes.md'), '# Notes\n\nThe freeze starts on Monday.\n')
-  writeFileSync(join(dir, 'drafts.json'), JSON.stringify(DRAFTS))
   // The viewer serves files of a repository only.
   spawnRunner('git').run(['init', '-q'], { cwd: base, env: { GIT_CONFIG_GLOBAL: '/dev/null' } })
   server = startServer({ dir, port: 0, root: base })
@@ -564,6 +563,42 @@ test.describe('a new thread', () => {
       await page.context().close()
     })
 
+  for (const [how, press] of [
+    ['c', (page: Page) => page.keyboard.press('c')],
+    ['the button', (page: Page) => page.click('#anno-start')],
+  ] as const)
+    test(`words dragged over with the mouse, which selects their item, are quoted: ${how}`, async () => {
+      const page = await open({ comments: [THREADS[0]!] })
+      // The item is selected first, and by the drag as well.
+      await page.click('#left [data-node="intro"]', { position: { x: 5, y: 5 } })
+      await expect(page.locator('#conv')).toBeVisible()
+      await page.waitForFunction(SETTLED)
+      const now = await page.evaluate<{ x: number; y: number; to: number }>(`(() => {
+        const w = document.createTreeWalker(document.querySelector('#left'), NodeFilter.SHOW_TEXT);
+        for (let n; (n = w.nextNode()); ) {
+          const i = n.data.indexOf('without a long lock'); if (i < 0) continue;
+          const r = document.createRange(); r.setStart(n, i); r.setEnd(n, i + 19);
+          const b = r.getClientRects()[0]; return { x: b.left + 1, y: b.top + b.height / 2, to: b.right - 1 };
+        }
+      })()`)
+      await page.mouse.move(now.x, now.y)
+      await page.mouse.down()
+      await page.mouse.move(now.to, now.y, { steps: 8 })
+      await page.mouse.up()
+      const words = await page.evaluate<string>(`getSelection().toString().trim()`)
+      expect(words).toContain('a long lock')
+      expect(await page.locator('#left [data-node="intro"].on').count()).toBeGreaterThan(0)
+      await press(page)
+      await expect(page.locator('#composer-quote')).toHaveText(`“${words}”`)
+      await page.keyboard.type('How long?')
+      await page.click('#composer button[value="send"]')
+      await expect.poll(() => saved().comments.length, WAIT).toBe(2)
+      const c = saved().comments[1]!
+      expect(c).toMatchObject({ node: 'intro', text: 'How long?', selector: { exact: words } })
+      expect(Object.keys(c).slice(0, 5)).toEqual(['id', 'node', 'selector', 'text', 'at'])
+      await page.context().close()
+    })
+
   test('on an item, from an open thread: the form replaces the thread, and Esc keeps the words', async () => {
     const page = await open()
     await page.click('#left [data-node="op-type"]')
@@ -628,15 +663,21 @@ test.describe('a new thread', () => {
 test.describe('what is typed in the form stays with what it is about', () => {
   const text = (page: Page) => page.inputValue('#composer textarea')
   const quote = (page: Page) => page.locator('#composer-quote').innerText()
+  // A document for each test: put back and rewritten within a second, a file looks unchanged to the server.
+  let id = 'drafts'
+  let n = 0
+  const rewrite = (doc: ReturnType<typeof drafts>) =>
+    writeFileSync(join(dir, `${id}.json`), JSON.stringify({ ...doc, id }))
   async function drafting(): Promise<Page> {
-    writeFileSync(join(dir, 'drafts.json'), JSON.stringify(DRAFTS))
+    id = `drafts-${++n}`
+    rewrite(DRAFTS)
     writeFileSync(
-      join(dir, 'drafts.answers.json'),
-      JSON.stringify({ ...emptyAnswers('drafts'), settings: { intro: AT } }),
+      join(dir, `${id}.answers.json`),
+      JSON.stringify({ ...emptyAnswers(id), settings: { intro: AT } }),
     )
     const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
     const page = cspSafe(await context.newPage()) as Page
-    await page.goto(`http://127.0.0.1:${port}/d/drafts`)
+    await page.goto(`http://127.0.0.1:${port}/d/${id}`)
     await expect(page.locator('#persist')).toHaveText('saved to server')
     await page.evaluate(
       `window.marker = 'kept'; document.querySelectorAll('#left details').forEach((d) => { d.open = true })`,
@@ -644,7 +685,7 @@ test.describe('what is typed in the form stays with what it is about', () => {
     return page
   }
   const theirs = () =>
-    (JSON.parse(readFileSync(join(dir, 'drafts.answers.json'), 'utf8')) as Answers).comments
+    (JSON.parse(readFileSync(join(dir, `${id}.answers.json`), 'utf8')) as Answers).comments
   /** Select words of the page and press Comment. */
   const commentOn = async (page: Page, words: string) => {
     await select(page, words)
@@ -741,10 +782,7 @@ test.describe('what is typed in the form stays with what it is about', () => {
     await commentOn(page, 'job stands')
     expect(await quote(page)).toBe('“job stands”')
     await page.keyboard.type('Which states?')
-    writeFileSync(
-      join(dir, 'drafts.json'),
-      JSON.stringify(drafts([column('owner', 'Who runs it.')])),
-    )
+    rewrite(drafts([column('owner', 'Who runs it.')]))
     await expect(page.locator('[data-node="jobs.state"]')).toHaveCount(0, WAIT)
     await expect(page.locator('#composer-on')).toHaveText('jobs')
     expect(await shown(page, '#composer-quote')).toBe(false)
@@ -767,10 +805,7 @@ test.describe('what is typed in the form stays with what it is about', () => {
     // Another place has the form by then.
     await commentOn(page, 'before the plan')
     await page.keyboard.type('Which plan?')
-    writeFileSync(
-      join(dir, 'drafts.json'),
-      JSON.stringify(drafts([column('owner', 'Who runs it.')])),
-    )
+    rewrite(drafts([column('owner', 'Who runs it.')]))
     await expect(page.locator('[data-node="jobs.state"]')).toHaveCount(0, WAIT)
     await expect(page.locator('#chat textarea')).toHaveValue(/^On “.*state.*”:\nWhich states\?$/)
     expect(await text(page)).toBe('Which plan?')
@@ -795,6 +830,18 @@ test('Esc in the reading closes the open thread and leaves the focus where it is
   await page.keyboard.press('Escape')
   expect(await opened(page)).toBe('')
   expect(await focus(page)).toBe('intro')
+  await page.context().close()
+})
+
+test('Esc with words selected drops the Comment button first, and the open thread stays', async () => {
+  const page = await open()
+  await openThread(page, 'long')
+  await page.focus('#left [data-node="intro"]')
+  await select(page, 'without a long lock')
+  await expect(page.locator('#anno')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#anno')).toBeHidden()
+  expect(await opened(page)).toBe('long')
   await page.context().close()
 })
 

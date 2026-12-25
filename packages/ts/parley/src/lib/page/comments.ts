@@ -234,9 +234,9 @@ export const COMMENT_FORMS_JS = `\
   }, true);
   /** A sheet (Settings, the palette, Finish, Export), the lightbox or the file viewer is open: c and m wait. */
   function overlayOpen() { return body.classList.contains('viewing') || !!$('.sheet:not([hidden]), #lightbox:not([hidden])'); }
-  // c with no words selected comments on the selected item.
+  // c with no words selected comments on the selected item. With words, their own handler has taken it by now.
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'c' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('textarea, input, select') || overlayOpen() || String(getSelection()).trim()) return;
+    if (e.key !== 'c' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('textarea, input, select') || overlayOpen() || String(getSelection()).trim()) return;
     const sec = selected && DATA.sectionOf[selected]; if (!sec) return;
     e.preventDefault(); openComposer(sec);
   });
@@ -260,7 +260,7 @@ export const COMMENT_FORMS_JS = `\
     const id = 'c' + rid(), inFile = node.startsWith('f:'); closeComposer();
     if (inFile) composerBack(); getSelection().removeAllRanges();
     const add = (crop) => {
-      answers.comments.push({ id, node, ...(on ? { selector: on.selector } : {}), ...(crop ? { crop } : {}), text, at: now, ...(draft ? {} : { sent: now }) });
+      answers.comments.push({ id, node, ...(on ? { selector: on.selector, ...(crop ? { crop } : {}), text } : { text, ...(crop ? { crop } : {}) }), at: now, ...(draft ? {} : { sent: now }) });
       renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save(); if (!draft) notice(sentNote());
       if (inFile) { flashThread(id); return; }
       // The new thread opens where the form was: it says whether an agent will see it.

@@ -266,6 +266,7 @@ test('a comment on a region the agent marked saves a crop', async () => {
   const c = byText('Wider button')!
   expect(c.node).toBe('mockup.pay')
   expect(c.crop).toBe(`x/crops/${DOC}/${c.id}.png`)
+  expect(Object.keys(c).slice(0, 5)).toEqual(['id', 'node', 'text', 'crop', 'at'])
   const png = readFileSync(join(docs, c.crop!))
   expect(cropProblem(png)).toBeUndefined()
   // 20% x 10% of the 640 x 400 mockup.
