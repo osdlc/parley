@@ -17,10 +17,10 @@
 # version the marketplace has, so it can also bring back an older one.
 #
 # Auth is the osdlc-release GitHub App, installed on osdlc/marketplace with contents and pull
-# requests write. Its private key is the organisation secret RELEASE_PLZ_APP_PRIVATE_KEY, as in
-# packages-publish.yml. The token is made only after the marketplace's checks have run, so no code
-# from that repository runs with it. Every action is pinned to a commit; the comment names its
-# release.
+# requests write. `send` reads its private key, RELEASE_PLZ_APP_PRIVATE_KEY, in the `release-plz`
+# environment, as ts-packages-release.yml does, so either that environment or the organisation can
+# hold it. The marketplace's checks run code from that repository, so they have a job of their own,
+# `check`, with no secrets. Every action is pinned to a commit; the comment names its release.
 name: marketplace
 
 on:
@@ -85,7 +85,8 @@ jobs:
           if [ "$EVENT" != workflow_dispatch ]; then
             listed=$(gh api repos/osdlc/marketplace/contents/.claude-plugin/marketplace.json --jq .content \
               | base64 -d | jq -r '.plugins[] | select(.name == "parley") | .version')
-            newest=$(printf '%s\n' "$listed" "$version" | sort -V | tail -1)
+            # sort -V puts a prerelease before its release only when it is written with `~`.
+            newest=$(printf '%s\n' "$listed" "$version" | sed 's/-/~/' | sort -V | tail -1 | sed 's/~/-/')
             if [ "$listed" = "$newest" ]; then
               echo "::notice::osdlc/marketplace has parley $listed, so $version is not sent"
               exit 0
@@ -93,13 +94,16 @@ jobs:
           fi
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
-  send:
+  check:
     needs: find
     if: needs.find.outputs.tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
       contents: read
+    outputs:
+      version: ${{ steps.copy.outputs.version }}
+      send: ${{ steps.change.outputs.send }}
     env:
       TAG: ${{ needs.find.outputs.tag }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
@@ -113,15 +117,14 @@ jobs:
           ref: refs/tags/${{ needs.find.outputs.tag }}
           path: release
           persist-credentials: false
-      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
-        with:
-          node-version: '24'
-
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: osdlc/marketplace
           path: marketplace
           persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
 
       - name: Copy the packs into the marketplace
         id: copy
@@ -153,9 +156,40 @@ jobs:
             echo "send=true" >> "$GITHUB_OUTPUT"
           fi
 
+  send:
+    needs: [find, check]
+    if: needs.check.outputs.send == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release-plz
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.find.outputs.tag }}
+    steps:
+      # The script from main, and the packs from the release's tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.find.outputs.tag }}
+          path: release
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: osdlc/marketplace
+          path: marketplace
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+
+      - name: Copy the packs into the marketplace
+        run: node scripts/publish-marketplace.ts release marketplace
+
       - name: Token for osdlc/marketplace
         id: app-token
-        if: steps.change.outputs.send == 'true'
         uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
         with:
           client-id: Iv23liYTGAl78fzN8YWm # osdlc-release
@@ -166,12 +200,11 @@ jobs:
           permission-pull-requests: write
 
       - name: Open the pull request
-        if: steps.change.outputs.send == 'true'
         working-directory: marketplace
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
           EVENT: ${{ github.event_name }}
-          VERSION: ${{ steps.copy.outputs.version }}
+          VERSION: ${{ needs.check.outputs.version }}
         run: |
           set -euo pipefail
           branch="release/parley-v$VERSION"
@@ -186,6 +219,7 @@ jobs:
           git config user.name "osdlc-release[bot]"
           git config user.email "osdlc-release[bot]@users.noreply.github.com"
           git switch -c "$branch"
+          git add -A
           git commit -q -m "release: parley v$VERSION" -m "The packs of osdlc/parley at $TAG."
           # --force: a branch with no pull request is left from a run that failed after this push.
           git push --force "https://x-access-token:$GH_TOKEN@github.com/osdlc/marketplace.git" "$branch"
