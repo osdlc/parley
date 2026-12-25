@@ -6,4 +6,4 @@ it reports the line to a person and waits.
 Trust covers the config and every file in each module's folder but node_modules. Not covered:
 a package a module imports by name, and a file outside the module's folder it imports by ../.
 The record is $XDG_STATE_HOME/parley/trust.json (default ~/.local/state), never in the repo.
-docs/extending.md in the package says how to write an extension block.
+docs/guide/extending.md in the package says how to write an extension block.

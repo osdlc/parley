@@ -201,7 +201,7 @@
           "title": "Phase 1 · matrix and resolver",
           "status": "doing",
           "gate": "Q7 answered",
-          "milestone": "M-EG9L",
+          "milestone": "v1.0",
           "detail": "Ship the matrix as data and the resolver that reads it. No behaviour change until the flag question is settled.",
           "workstreams": [
             {
@@ -212,13 +212,13 @@
                   "id": "k-matrix",
                   "title": "Move the allowed combinations into routing.yaml",
                   "status": "done",
-                  "milestone": "M-EG9L"
+                  "milestone": "v1.0"
                 },
                 {
                   "id": "k-validate",
                   "title": "Validate routing.yaml on load; refuse an unknown family",
                   "status": "doing",
-                  "milestone": "M-EG9L"
+                  "milestone": "v1.0"
                 }
               ]
             },
@@ -246,7 +246,7 @@
           "title": "Phase 2 · cooling and the author rule",
           "status": "todo",
           "gate": "Q56 answered",
-          "milestone": "M-Q5GI",
+          "milestone": "v1.1",
           "workstreams": [
             {
               "id": "ws-cooling",
@@ -270,7 +270,7 @@
                   "id": "k-author",
                   "title": "Reviewer must differ from the author's family",
                   "status": "todo",
-                  "milestone": "M-Q5GI"
+                  "milestone": "v1.1"
                 }
               ]
             }
@@ -280,7 +280,7 @@
           "id": "p3",
           "title": "Phase 3 · corp gateway",
           "status": "todo",
-          "milestone": "M-1AZF",
+          "milestone": "v2.0",
           "workstreams": [
             {
               "id": "ws-corp",

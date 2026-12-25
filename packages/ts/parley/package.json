@@ -1,6 +1,6 @@
 {
   "name": "@osdlc/parley",
-  "version": "0.5.0",
+  "version": "0.6.0",
   "description": "Typed review documents for an agent and a person: a document is a list of small block types (prose, questions, schema, diff, sequence diagrams, live Storybook stories and more) composed into one self-contained HTML page. A local server serves it, the reviewer comments and answers, and the answers land in a JSON answers file the agent reads back and replies into.",
   "license": "MIT OR Apache-2.0",
   "repository": {
