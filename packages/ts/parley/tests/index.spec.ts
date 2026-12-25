@@ -13,6 +13,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { main as answersMain } from '../src/commands/answers.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { writeFixture } from './index-fixture.ts'
+import { showTab } from './panes.ts'
 
 let browser: Browser
 let server: Server
@@ -141,6 +142,7 @@ test("the reviewer's reply on the page clears the new replies and waits on the a
   const page = await browser.newPage()
   await page.goto(`http://127.0.0.1:${port}/d/orders-design-review`)
   await expect(page.locator('#persist')).toHaveText('saved to server')
+  await showTab(page, 'threads')
   await page.fill('[data-reply-comment="c1"] textarea', 'Thanks, and on the primary?')
   await page.press('[data-reply-comment="c1"] textarea', 'Enter')
   await expect(page.locator('[data-comment="c1"] .pending-text')).toHaveText('Waiting for a reply')

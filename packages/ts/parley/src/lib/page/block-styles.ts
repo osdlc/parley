@@ -74,7 +74,7 @@ export const BLOCK_CSS = `\
 `
 
 /** Figures, diagrams, details chips, workflow, trace, precedence, plan and schema blocks. */
-export const FIGURE_CSS = `\
+export const FIGURE_CSS = /* @__PURE__ */ (() => `\
 ${REGION_CSS}/* figure */
 .fig { margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--pane); cursor: pointer; }
 .fig:hover { border-color: var(--line-strong); }
@@ -190,7 +190,7 @@ ${REGION_CSS}/* figure */
 .rels .rel:hover, .rels .rel.on { background: var(--accent-soft); }
 .arrow { color: var(--muted); }
 
-`
+`)()
 
 /** The diff block. */
 export const DIFF_CSS = `\

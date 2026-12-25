@@ -23,6 +23,7 @@ import { chromium, expect, test } from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { pressIn } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -107,19 +108,24 @@ test.describe('accessibility', () => {
   /**
    * Ways to show what axe skips while hidden: the Questions tab with Settings open, then an item
    * selected with j and the comment box opened on it with c, then the Chat tab, then
-   * every item's details opened in the reading.
+   * every item's details opened in the reading, then the status island, the corner island's
+   * fold-out and the floating contents, then the Bars style.
    */
   const key = (k: string) =>
     `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true }))`
   const STATES = [
-    `(() => { document.querySelector('[data-view="questions"]').click(); document.querySelector('#settings-btn').click(); })()`,
+    `(() => { document.body.classList.contains('right-open') || document.querySelector('#talk').click(); document.querySelector('#tab-questions').click(); document.querySelector('#settings-btn').click(); })()`,
     `(() => { document.querySelector('#settings-close').click(); ${key('j')}; ${key('c')}; })()`,
     `document.querySelector('#tab-doc').click()`,
     `document.querySelectorAll('#left .more').forEach((d) => { d.open = true })`,
+    `document.querySelector('#island-bar').click()`,
+    `document.querySelector('#corner-btn').click()`,
+    `document.querySelector('#thumb').click()`,
+    `document.querySelector('#style [data-style-choice="bars"]').click()`,
   ]
   for (const scheme of ['light', 'dark'] as const) {
     test(`AC-1: no serious or critical axe issue on any page, ${scheme}`, async () => {
-      test.setTimeout(240_000)
+      test.setTimeout(420_000)
       const bad: string[] = []
       const counts: Record<string, Record<string, number>> = {}
       for (const p of pages) {
@@ -346,13 +352,13 @@ test.describe('accessibility', () => {
   test('the appearance choice is a radio group: Tab reaches the checked one, arrows move it', async () => {
     test.setTimeout(60_000)
     const { page, errors } = await open('/d/orders-design-review')
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     const radios = () =>
       page.evaluate<string[]>(
         `[...document.querySelectorAll('#theme [role=radio]')].map((b) => b.dataset.themeChoice + ':' + b.getAttribute('aria-checked') + ':' + b.tabIndex)`,
       )
     expect(await radios()).toEqual(['system:true:0', 'light:false:-1', 'dark:false:-1'])
-    await page.evaluate(`document.querySelector('[data-theme-choice="system"]').focus()`)
+    await page.evaluate(`document.querySelector('#theme [data-theme-choice="system"]').focus()`)
     await page.keyboard.press('ArrowRight')
     expect(await radios()).toEqual(['system:false:-1', 'light:true:0', 'dark:false:-1'])
     expect(await page.evaluate<string>(`document.documentElement.dataset.theme`)).toBe('light')

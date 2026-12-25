@@ -1,8 +1,8 @@
 /**
  * First-visit orientation, the header and question progress, in a real browser: the first-visit
  * line shows until dismissed, the header names no block types, question progress shows in one
- * place, a wide screen opens the diff example's findings, and at 400 px the header is under 160 px
- * with no control over another. Runs under `@playwright/test`; a missing Chromium fails the run.
+ * place, a wide screen in Bars opens the diff example's findings, and at 400 px the three pieces of
+ * the chrome fit with no control over another. Runs under `@playwright/test`; a missing Chromium fails the run.
  */
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -15,8 +15,10 @@ import type { ParleyDoc } from '../src/lib/compose.ts'
 import { renderDoc } from '../src/lib/compose.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
+import { BARS, pressIn, showStatus, showTab } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   reload(): Promise<unknown>
   setViewportSize(size: { width: number; height: number }): Promise<void>
@@ -101,8 +103,9 @@ test.describe('first-visit orientation, header and progress', () => {
   })
 
   /** A new page is a new browser context: nothing is stored, so it is a first visit. */
-  const open = async (id: string, width: number) => {
+  const open = async (id: string, width: number, init = '') => {
     const page = cspSafe(await browser!.newPage())
+    if (init) await page.addInitScript(init)
     const errors: string[] = []
     page.on('pageerror', (e) => errors.push(e.message))
     await page.setViewportSize({ width, height: 800 })
@@ -111,23 +114,75 @@ test.describe('first-visit orientation, header and progress', () => {
     return { page, errors }
   }
 
-  test('AC-1: a first visit shows the line; once dismissed, a reload does not', async () => {
+  test('AC-1: a first visit shows the line, with the conversation open for it on a wide screen; once dismissed, a reload starts closed without it', async () => {
     test.setTimeout(60_000)
+    const rightOpen = (p: Page) =>
+      p.evaluate<boolean>(`document.body.classList.contains('right-open')`)
+    // Under 1000 px there is no room beside the reading: the conversation stays closed.
+    for (const [width, isOpen] of [
+      [999, false],
+      [1000, true],
+    ] as const) {
+      const at = await open(DESIGN, width)
+      expect(await rightOpen(at.page), `${width}`).toBe(isOpen)
+      await at.page.close()
+    }
     const { page, errors } = await open(DESIGN, 1440)
+    // The line heads the Threads tab, and the conversation is open on it.
+    expect(await rightOpen(page)).toBe(true)
+    expect(await page.evaluate<string>(`document.querySelector('#tab-threads').ariaSelected`)).toBe(
+      'true',
+    )
     expect(await page.evaluate<boolean>(shown('#intro'))).toBe(true)
     expect(await page.evaluate<string>(`document.querySelector('#intro').textContent`)).toContain(
       'Answer the 5 questions, then press Finish review.',
     )
     await page.click('#intro-close')
     expect(await page.evaluate<boolean>(shown('#intro'))).toBe(false)
+    // Closing the line leaves the conversation as it is; the next load starts closed.
+    expect(await rightOpen(page)).toBe(true)
     await page.reload()
     await page.waitForFunction(READY, undefined, WAIT)
+    expect(await rightOpen(page)).toBe(false)
+    await showTab(page, 'threads')
     expect(await page.evaluate<boolean>(shown('#intro'))).toBe(false)
     expect(errors).toEqual([])
     await page.close()
   })
 
-  test('AC-3: question progress shows in one place, answered segments ticked', async () => {
+  test('AC-1, in Bars: the line shows on a first visit whatever the columns were left as, and nothing is stored for it', async () => {
+    test.setTimeout(60_000)
+    const id = 'orders-first-visit'
+    writeFileSync(
+      join(dir, `${id}.json`),
+      JSON.stringify({ ...readExample(`sql/${DESIGN}.json`), id }),
+    )
+    for (const [width, isOpen] of [
+      [999, false],
+      [1000, true],
+      [1100, true],
+      [1101, true],
+      [1280, true],
+    ] as const) {
+      // Closed, and on another tab, on the last document this browser had open.
+      const { page, errors } = await open(
+        id,
+        width,
+        `${BARS}; localStorage.setItem('parley:pane:right', '0'); localStorage.setItem('parley:pane:tab', 'questions')`,
+      )
+      expect(await page.evaluate<boolean>(shown('#conv')), `${width}`).toBe(isOpen)
+      expect(await page.evaluate<boolean>(shown('#intro')), `${width}`).toBe(isOpen)
+      expect(
+        await page.evaluate(
+          `['right', 'tab'].map((k) => localStorage.getItem('parley:pane:' + k))`,
+        ),
+      ).toEqual(['0', 'questions'])
+      expect(errors).toEqual([])
+      await page.close()
+    }
+  })
+
+  test('AC-3: question progress is said in words in one place, answered segments ticked', async () => {
     test.setTimeout(60_000)
     const { page, errors } = await open(DESIGN, 1440)
     await page.waitForFunction(
@@ -135,6 +190,11 @@ test.describe('first-visit orientation, header and progress', () => {
       undefined,
       WAIT,
     )
+    // The island's bar carries the same count in short; its fold-out holds the meter and the tally.
+    expect(await page.evaluate<string>(`document.querySelector('#island-n').textContent`)).toBe(
+      '1/5',
+    )
+    await showStatus(page)
     const text = await page.evaluate<string>(`document.body.innerText`)
     expect(text.match(/\banswered\b/g)?.length).toBe(1)
     expect(text).not.toMatch(/\b\d+ \/ \d+\b/)
@@ -156,9 +216,9 @@ test.describe('first-visit orientation, header and progress', () => {
     await page.close()
   })
 
-  test('AC-4: on a 1440 px screen the diff example opens with its findings in view', async () => {
+  test('AC-4: in Bars on a 1440 px screen the diff example opens with its findings in view', async () => {
     test.setTimeout(60_000)
-    const { page, errors } = await open('review-diff', 1440)
+    const { page, errors } = await open('review-diff', 1440, BARS)
     expect(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)).toBe(
       true,
     )
@@ -180,7 +240,7 @@ test.describe('first-visit orientation, header and progress', () => {
       await page.evaluate<string>(`getComputedStyle(document.querySelector('#right')).visibility`),
     ).toBe('visible')
     // A narrow screen leaves the reading column alone.
-    const narrow = await open('review-diff', 1000)
+    const narrow = await open('review-diff', 900, BARS)
     expect(
       await narrow.page.evaluate<boolean>(`document.body.classList.contains('right-open')`),
     ).toBe(false)
@@ -204,48 +264,70 @@ test.describe('first-visit orientation, header and progress', () => {
       return out;
     })()`)
 
-  test('AC-5: at 400 and 360 px the header is under 160 px with a full status row and no control overlaps another', async () => {
+  test('AC-5: at 400 and 360 px the chrome is one row of three pieces, and the full status island fits the screen with no control over another', async () => {
     test.setTimeout(120_000)
     for (const width of [400, 360]) {
-      for (const id of [DESIGN, 'review-diff']) {
-        const { page, errors } = await open(id, width)
-        // Force the whole status row: threads waiting, the listener, the save pill, Send all, and
-        // the new-replies count.
-        await page.evaluate(`(() => {
-          const p = document.querySelector('#review-progress'); p.textContent = '12 waiting for a reply'; p.dataset.short = '12 waiting'; p.hidden = false;
-          const l = document.querySelector('#listener'); l.textContent = 'No agent listening'; l.dataset.short = 'Not listening'; l.hidden = false;
-          const s = document.querySelector('#send-all'); s.textContent = 'Send 12 to agent'; s.dataset.short = 'Send 12'; s.hidden = false;
-          const n = document.querySelector('#unread'); n.textContent = '12 new replies'; n.dataset.short = '12 new'; n.hidden = false;
-        })()`)
-        const h = await page.evaluate<number>(`document.querySelector('.top').offsetHeight`)
-        expect(h).toBeLessThan(160)
-        const controls =
-          'button, select, a, .pill, .listener, .progress, .qbar-tally, h1, #intro-text'
-        expect(await overlaps(page, '.top, .status', controls)).toEqual([])
-        // Every status item is on the one row: they all span one line's height together.
-        expect(
-          await page.evaluate<number>(
-            `(() => { const r = [...document.querySelectorAll('.status > *')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()); return Math.max(...r.map((x) => x.bottom)) - Math.min(...r.map((x) => x.top)); })()`,
-          ),
-        ).toBeLessThan(34)
-        expect(errors).toEqual([])
-        await page.close()
+      for (const style of ['', BARS]) {
+        for (const id of [DESIGN, 'review-diff']) {
+          const { page, errors } = await open(id, width, style)
+          // Force the whole status: new replies and an unsaved page on the bar; threads waiting,
+          // the listener, Send all and the new-replies count in the fold-out.
+          await page.evaluate(`(() => {
+            document.querySelector('#island-new').textContent = '12 new';
+            document.querySelector('#talk-n').textContent = '12';
+            document.querySelector('#persist').classList.add('lost');
+            const p = document.querySelector('#review-progress'); p.textContent = '12 waiting for a reply'; p.hidden = false;
+            const l = document.querySelector('#listener'); l.textContent = 'No agent listening'; l.hidden = false;
+            const s = document.querySelector('#send-all'); s.textContent = 'Send 12 to agent'; s.hidden = false;
+            const n = document.querySelector('#unread'); n.textContent = '12 new replies'; n.hidden = false;
+          })()`)
+          // Closed: the thumb, the island's bar and the corner's buttons, on one row inside the screen.
+          expect(await overlaps(page, '.bar', '#thumb, #island-bar, .corner-btn')).toEqual([])
+          const row = await page.evaluate<{
+            left: number
+            right: number
+            top: number
+            bottom: number
+          }>(
+            `(() => { const r = [...document.querySelectorAll('#thumb, #island-bar, .corner-btn')].filter((e) => e.getClientRects().length).map((e) => e.getBoundingClientRect()); return { left: Math.min(...r.map((x) => x.left)), right: Math.max(...r.map((x) => x.right)), top: Math.min(...r.map((x) => x.top)), bottom: Math.max(...r.map((x) => x.bottom)) }; })()`,
+          )
+          expect(row.left).toBeGreaterThanOrEqual(0)
+          expect(row.right).toBeLessThanOrEqual(width)
+          expect(row.bottom - row.top).toBeLessThan(56)
+          // Open: everything the island holds, inside the screen.
+          await showStatus(page)
+          const controls = 'button, select, a, .pill, .listener, .progress, .qbar-tally'
+          expect(await overlaps(page, '#island', controls)).toEqual([])
+          const more = await page.evaluate<{ left: number; right: number; bottom: number }>(
+            `(() => { const r = document.querySelector('#island-more').getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom }; })()`,
+          )
+          expect(more.left).toBeGreaterThanOrEqual(0)
+          expect(more.right).toBeLessThanOrEqual(width)
+          expect(more.bottom).toBeLessThanOrEqual(800)
+          expect(
+            await page.evaluate<boolean>(
+              `[...document.querySelectorAll('#island-more :is(button, a, .pill, .listener, .progress)')].filter((e) => e.getClientRects().length).every((e) => { const r = e.getBoundingClientRect(); return r.left >= 0 && r.right <= ${width}; })`,
+            ),
+          ).toBe(true)
+          expect(errors).toEqual([])
+          await page.close()
+        }
       }
     }
   })
 
-  test('AC-5: at 400 px Settings opens inside the screen and the selected item clears the tab bar', async () => {
+  test('AC-5: at 400 px Settings opens inside the screen and the selected item clears the tabs', async () => {
     test.setTimeout(90_000)
     for (const id of [DESIGN, 'review-diff']) {
       const { page, errors } = await open(id, 400)
-      await page.click('#settings-btn')
+      await pressIn(page, '#settings-btn')
       const box = await page.evaluate<{ left: number; right: number }>(
         `(() => { const r = document.querySelector('#settings .sheet-body').getBoundingClientRect(); return { left: r.left, right: r.right }; })()`,
       )
       expect(box.left).toBeGreaterThanOrEqual(0)
       expect(box.right).toBeLessThanOrEqual(400)
       await page.click('#settings-close')
-      // Select an item: the Threads tab opens with its section first, below the tab bar.
+      // Select an item: the Threads tab opens with its section first, below the tabs.
       await page.evaluate(`document.querySelector('#left [data-select]').click()`)
       await page.waitForFunction(`document.body.classList.contains('right-open')`)
       expect(
@@ -263,17 +345,18 @@ test.describe('first-visit orientation, header and progress', () => {
     const focused = () => page.evaluate<string>(`document.activeElement.id`)
     const inside = () =>
       page.evaluate<boolean>(`document.querySelector('#settings').contains(document.activeElement)`)
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     expect(await isOpen()).toBe(true)
     await page.keyboard.press('Escape')
     expect(await isOpen()).toBe(false)
-    expect(await focused()).toBe('settings-btn')
+    // Its button is in the corner island's fold-out, which is closed: the fold-out's button takes the focus.
+    expect(await focused()).toBe('corner-btn')
     // A click on the backdrop closes it.
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     await page.mouse.click(5, 5)
     expect(await isOpen()).toBe(false)
     // Tab past the last control wraps to the first; Shift+Tab from the first goes to the last.
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     await page.focus('#settings-close')
     await page.keyboard.press('Tab')
     expect(await inside()).toBe(true)
@@ -288,7 +371,7 @@ test.describe('first-visit orientation, header and progress', () => {
     const { page, errors } = await open('review-diff', 1440)
     // The diff example names a repository, so the folder form exists.
     expect(await page.evaluate<boolean>(`!!document.querySelector('#root-form')`)).toBe(true)
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     await page.evaluate(
       `(() => { const f = document.querySelector('#root-form'); f.hidden = false; document.querySelector('#root-input').focus(); })()`,
     )
@@ -299,7 +382,7 @@ test.describe('first-visit orientation, header and progress', () => {
     await page.close()
   })
 
-  test('a static page keeps Export in the bar, and its intro ends with Finish review and Export', async () => {
+  test('a static page keeps Export in the status island, and its intro ends with Finish review and Export', async () => {
     test.setTimeout(60_000)
     const page = await browser!.newPage()
     const dir2 = mkdtempSync(join(tmpdir(), 'parley-static-'))
@@ -310,9 +393,10 @@ test.describe('first-visit orientation, header and progress', () => {
       await page.waitForFunction(READY, undefined, WAIT)
       expect(
         await page.evaluate<boolean>(
-          `document.querySelector('#export').closest('#settings') === null`,
+          `document.querySelector('#export').closest('.island-acts') !== null`,
         ),
       ).toBe(true)
+      await showStatus(page)
       expect(await page.evaluate<boolean>(shown('#export'))).toBe(true)
       expect(
         await page.evaluate<string>(`document.querySelector('#intro-text').textContent`),
@@ -323,7 +407,7 @@ test.describe('first-visit orientation, header and progress', () => {
     }
   })
 
-  test('at 400 and 360 px a broken answers file keeps the save pill on one line, its reason in full in the title and name', async () => {
+  test('at 400 and 360 px a broken answers file says not saved on the island, and its reason in full inside it', async () => {
     test.setTimeout(60_000)
     const id = 'orders-broken'
     writeFileSync(
@@ -339,28 +423,34 @@ test.describe('first-visit orientation, header and progress', () => {
         WAIT,
       )
       await page.evaluate(`(() => {
-        const p = document.querySelector('#review-progress'); p.textContent = '12 waiting for a reply'; p.dataset.short = '12 waiting'; p.hidden = false;
-        const l = document.querySelector('#listener'); l.textContent = 'No agent listening'; l.dataset.short = 'Not listening'; l.hidden = false;
-        const n = document.querySelector('#unread'); n.textContent = '12 new replies'; n.dataset.short = '12 new'; n.hidden = false;
+        const p = document.querySelector('#review-progress'); p.textContent = '12 waiting for a reply'; p.hidden = false;
+        const l = document.querySelector('#listener'); l.textContent = 'No agent listening'; l.hidden = false;
+        const n = document.querySelector('#unread'); n.textContent = '12 new replies'; n.hidden = false;
       })()`)
+      // Closed, the island's bar says so.
+      expect(
+        await page.evaluate<string>(
+          `getComputedStyle(document.querySelector('#island-bar'), '::after').content`,
+        ),
+      ).toBe('"not saved"')
+      await showStatus(page)
       const pill = await page.evaluate<{
-        h: number
+        left: number
         right: number
+        bottom: number
         text: string
         title: string
         cut: boolean
       }>(
-        `(() => { const p = document.querySelector('#persist'); return { h: p.offsetHeight, right: p.getBoundingClientRect().right, text: p.textContent, title: p.title, cut: p.scrollWidth > p.clientWidth }; })()`,
+        `(() => { const p = document.querySelector('#persist'), r = p.getBoundingClientRect(); return { left: r.left, right: r.right, bottom: r.bottom, text: p.textContent, title: p.title, cut: p.scrollWidth > p.clientWidth }; })()`,
       )
-      expect(pill.h).toBeLessThan(26)
-      // Cut short inside the screen, not past its edge.
+      // The reason wraps inside the island: all of it shows, inside the screen.
+      expect(pill.left).toBeGreaterThanOrEqual(0)
       expect(pill.right).toBeLessThanOrEqual(width)
-      expect(pill.cut).toBe(true)
+      expect(pill.bottom).toBeLessThanOrEqual(800)
+      expect(pill.cut).toBe(false)
       expect(pill.text).toContain('is broken: it is not JSON. Fix it and the page saves again.')
       expect(pill.title).toContain(pill.text)
-      expect(
-        await page.evaluate<number>(`document.querySelector('.top').offsetHeight`),
-      ).toBeLessThan(160)
       expect(errors).toEqual([])
       await page.close()
     }
@@ -378,11 +468,6 @@ test.describe('first-visit orientation, header and progress', () => {
     expect(await mark()).not.toBe(server)
     expect(errors).toEqual([])
     await page.close()
-  })
-
-  test('a short label shows where the browser lacks the alt-text form of content', () => {
-    const css = renderDoc(readExample(`sql/${DESIGN}.json`))
-    expect(css).toContain('content:attr(data-short);content:attr(data-short) / ""')
   })
 
   test('a rewrite swapped in place shows the new update time in the reader time zone', async () => {

@@ -13,6 +13,7 @@ import { chromium, expect, test } from '@playwright/test'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { renderDoc } from '../src/lib/compose.ts'
 import { cspSafe } from './csp-wait.ts'
+import { pressIn, showStatus, showTools } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -70,8 +71,8 @@ const open = async (width = 1440): Promise<Page> => {
 const px = (page: Page, sel: string, prop: string) =>
   page.evaluate<number>(`parseFloat(getComputedStyle(document.querySelector('${sel}')).${prop})`)
 const choose = async (page: Page, attr: string, value: string) => {
-  await page.click('#settings-btn')
-  await page.click(`[data-${attr}-choice="${value}"]`)
+  await pressIn(page, '#settings-btn')
+  await page.click(`#settings [data-${attr}-choice="${value}"]`)
   await page.click('#settings-close')
 }
 
@@ -81,8 +82,8 @@ test.describe('text size and density', () => {
     expect(await px(page, 'body', 'fontSize')).toBe(14)
     expect(await px(page, 'h1', 'fontSize')).toBe(14)
     expect(await px(page, '.doc-title', 'fontSize')).toBe(24)
-    expect(await px(page, '.left', 'paddingTop')).toBe(24)
-    expect(await px(page, '.left', 'paddingLeft')).toBe(32)
+    expect(await px(page, '.doc-head', 'marginBottom')).toBe(24)
+    expect(await px(page, '.left', 'paddingLeft')).toBe(56)
     expect(
       await page.evaluate<string>(`document.documentElement.outerHTML.slice(0, 40)`),
     ).not.toContain('data-text')
@@ -100,14 +101,14 @@ test.describe('text size and density', () => {
       expect(await px(page, 'body', 'fontSize')).toBeCloseTo(body, 1)
       expect(await px(page, '.doc-title', 'fontSize')).toBeCloseTo(title, 1)
       // Spacing is the other setting's: it did not move.
-      expect(await px(page, '.left', 'paddingTop')).toBe(24)
+      expect(await px(page, '.doc-head', 'marginBottom')).toBe(24)
       await page.reload()
       await page.waitForFunction(READY, undefined, WAIT)
       expect(await px(page, 'body', 'fontSize')).toBeCloseTo(body, 1)
-      await page.click('#settings-btn')
+      await pressIn(page, '#settings-btn')
       expect(
         await page.evaluate<string>(
-          `document.querySelector('[data-text-choice="${size}"]').getAttribute('aria-checked')`,
+          `document.querySelector('#text-size [data-text-choice="${size}"]').getAttribute('aria-checked')`,
         ),
       ).toBe('true')
       await page.close()
@@ -115,20 +116,20 @@ test.describe('text size and density', () => {
   }
 
   for (const [density, top, left] of [
-    ['compact', 18, 24],
-    ['cozy', 31.2, 41.6],
+    ['compact', 18, 42],
+    ['cozy', 31.2, 72.8],
   ] as const) {
     test(`${density} density scales the spacing and persists across a reload`, async () => {
       test.setTimeout(60_000)
       const page = await open()
       await choose(page, 'density', density)
-      expect(await px(page, '.left', 'paddingTop')).toBeCloseTo(top, 1)
+      expect(await px(page, '.doc-head', 'marginBottom')).toBeCloseTo(top, 1)
       expect(await px(page, '.left', 'paddingLeft')).toBeCloseTo(left, 1)
       // Font sizes are the other setting's: they did not move.
       expect(await px(page, 'body', 'fontSize')).toBe(14)
       await page.reload()
       await page.waitForFunction(READY, undefined, WAIT)
-      expect(await px(page, '.left', 'paddingTop')).toBeCloseTo(top, 1)
+      expect(await px(page, '.doc-head', 'marginBottom')).toBeCloseTo(top, 1)
       await page.close()
     })
   }
@@ -143,19 +144,19 @@ test.describe('text size and density', () => {
     await page.reload()
     await page.waitForFunction(READY, undefined, WAIT)
     expect(await px(page, 'body', 'fontSize')).toBe(14)
-    expect(await px(page, '.left', 'paddingTop')).toBe(24)
+    expect(await px(page, '.doc-head', 'marginBottom')).toBe(24)
     await page.close()
   })
 
   test('the controls are labelled radio groups that the arrow keys move', async () => {
     test.setTimeout(60_000)
     const page = await open()
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     expect(
       await page.evaluate<string[]>(
-        `['#text-size', '#density'].map((s) => { const g = document.querySelector(s); return g.getAttribute('role') + ':' + document.getElementById(g.getAttribute('aria-labelledby')).textContent })`,
+        `['#text-size', '#density'].map((s) => { const g = document.querySelector(s); return g.getAttribute('role') + ':' + g.getAttribute('aria-label') + ':' + g.previousElementSibling.textContent })`,
       ),
-    ).toEqual(['radiogroup:Text size', 'radiogroup:Density'])
+    ).toEqual(['radiogroup:Text size:Text size', 'radiogroup:Density:Density'])
     // The checked button takes Tab; the others do not.
     expect(
       await page.evaluate<number[]>(
@@ -170,7 +171,7 @@ test.describe('text size and density', () => {
     expect(await px(page, 'body', 'fontSize')).toBeCloseTo(12.25, 1)
     await page.focus('#density [data-density-choice="normal"]')
     await page.keyboard.press('ArrowRight')
-    expect(await px(page, '.left', 'paddingTop')).toBeCloseTo(31.2, 1)
+    expect(await px(page, '.doc-head', 'marginBottom')).toBeCloseTo(31.2, 1)
     await page.close()
   })
 
@@ -181,10 +182,10 @@ test.describe('text size and density', () => {
       ['Text size: Large', `parseFloat(getComputedStyle(document.body).fontSize) > 16`],
       [
         'Density: Compact',
-        `parseFloat(getComputedStyle(document.querySelector('.left')).paddingTop) < 20`,
+        `parseFloat(getComputedStyle(document.querySelector('.doc-head')).marginBottom) < 20`,
       ],
     ] as const) {
-      await page.focus('#settings-btn')
+      await page.focus('#thumb')
       await page.keyboard.press('ControlOrMeta+k')
       await page.keyboard.type(command)
       expect(
@@ -214,9 +215,9 @@ test.describe('text size and density', () => {
 
   for (const text of ['small', 'normal', 'large']) {
     for (const density of ['compact', 'normal', 'cozy']) {
-      test(`at 400 px every top-bar control is reachable with ${text} text and ${density} density`, async () => {
+      test(`at 400 px every control of the chrome is inside the screen with ${text} text and ${density} density`, async () => {
         test.setTimeout(60_000)
-        // A static page has Export beside Finish review: the widest bar.
+        // A static page has Export beside Finish review: the fullest status island.
         const file = join(base, 'static.html')
         writeFileSync(
           file,
@@ -229,21 +230,56 @@ test.describe('text size and density', () => {
         await page.setViewportSize({ width: 400, height: 900 })
         await page.goto(`file://${file}`)
         await page.waitForFunction(`document.querySelector('#settings-btn')`, undefined, WAIT)
-        // Tab through the bar: each control, once focused, lies fully inside the screen.
-        const seen = new Map<string, number[]>()
-        for (let i = 0; i < 30; i++) {
-          await page.keyboard.press('Tab')
-          const at = await page.evaluate<{ id: string; r: number[] } | null>(
-            `(() => { const e = document.activeElement; if (!e || !e.closest('.top')) return null; const b = e.getBoundingClientRect(); return { id: e.id || e.textContent.trim(), r: [b.left, b.right] } })()`,
+        /** The controls in `scope` that show, each with its left and right edge. */
+        const boxes = (scope: string) =>
+          page.evaluate<[string, number, number][]>(
+            `[...document.querySelectorAll('${scope}')].flatMap((s) => [s, ...s.querySelectorAll('button, a')]).filter((e) => e.matches('button, a') && e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return [e.id || e.textContent.trim(), b.left, b.right] })`,
           )
-          if (at) seen.set(at.id, at.r)
-          else if (seen.size) break
+        const inside = (seen: [string, number, number][]) => {
+          for (const [id, left, right] of seen) {
+            expect(left, id).toBeGreaterThanOrEqual(0)
+            expect(right, id).toBeLessThanOrEqual(400)
+          }
         }
-        expect([...seen.keys()]).toEqual(expect.arrayContaining(['export', 'finish']))
-        for (const [id, [left, right]] of seen) {
-          expect(left, id).toBeGreaterThanOrEqual(0)
-          expect(right, id).toBeLessThanOrEqual(400)
+        // Closed: the thumb, the island's bar and the corner's buttons, none over another.
+        const bar = await boxes('#thumb, #island, #corner')
+        expect(bar.map(([id]) => id)).toEqual(['thumb', 'island-bar', 'talk', 'corner-btn'])
+        inside(bar)
+        for (let i = 1; i < bar.length; i++)
+          expect(bar[i]![1], bar[i]![0]).toBeGreaterThanOrEqual(bar[i - 1]![2])
+        // Each fold-out open: everything it holds.
+        await showStatus(page)
+        const island = await boxes('#island')
+        expect(island.map(([id]) => id)).toEqual(expect.arrayContaining(['export', 'finish']))
+        inside(island)
+        await showTools(page)
+        const corner = await boxes('#corner')
+        expect(corner.map(([id]) => id)).toEqual(
+          expect.arrayContaining(['palette-btn', 'settings-btn', 'Bars', 'Dark', 'Large', 'Cozy']),
+        )
+        inside(corner)
+        await showTools(page, false)
+        // The same from the keyboard: Enter opens each fold-out, Tab reaches what it holds, and
+        // every control is inside the screen as it takes the focus.
+        const seen = new Map<string, [string, number, number]>()
+        await page.evaluate(
+          `document.activeElement.blur(); document.querySelector('#thumb').focus()`,
+        )
+        for (let i = 0; i < 40; i++) {
+          const at = await page.evaluate<[string, number, number] | null>(
+            `(() => { const e = document.activeElement; if (!e.closest('.bar')) return null; const b = e.getBoundingClientRect(); return [e.id || e.textContent.trim(), b.left, b.right] })()`,
+          )
+          if (!at) break
+          seen.set(at[0], at)
+          if (at[0] === 'island-bar' || at[0] === 'corner-btn') await page.keyboard.press('Enter')
+          await page.keyboard.press('Tab')
         }
+        inside([...seen.values()])
+        expect([...seen.keys()]).toEqual(
+          expect.arrayContaining(
+            'thumb island-bar export finish talk corner-btn palette-btn settings-btn'.split(' '),
+          ),
+        )
         await page.close()
       })
     }

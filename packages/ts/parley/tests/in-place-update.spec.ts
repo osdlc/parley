@@ -26,7 +26,7 @@ import type { Answers } from '../src/lib/doc.ts'
 import { questionHash } from '../src/lib/lifecycle.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions, showTab } from './panes.ts'
+import { inBars, showQuestions, showTab } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -83,6 +83,7 @@ const doc = (id: string, rev = 1, why: string = WHY.prompt): ParleyDoc => ({
 const IDS = [
   'typing',
   'scroll',
+  'scroll-islands',
   'debounce',
   'broken',
   'errorpage',
@@ -104,6 +105,7 @@ const IDS = [
   'backoff',
   'backoff-push',
   'queued',
+  'chrome',
 ]
 /** A document whose prose sections are titled `Section <n>`. */
 const titled = (d: ParleyDoc): ParleyDoc => ({
@@ -180,7 +182,7 @@ test.describe('an agent rewrite updates the page in place', () => {
 
   /** A fresh page on a document, wide enough to show the walkthrough, settled, with a marker that a navigation would drop; `init` runs before the page's own script. */
   async function open(id: string, init?: string): Promise<Page> {
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.setViewportSize({ width: 1400, height: 800 })
     if (init) await page.addInitScript(init)
     await page.goto(`http://127.0.0.1:${port}/d/${id}`)
@@ -202,7 +204,7 @@ test.describe('an agent rewrite updates the page in place', () => {
 
   /** A page with section 12 selected and the comment box open on it, holding unsent words, the caret inside them. */
   async function midComment(id: string, theme?: string): Promise<Page> {
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.setViewportSize({ width: 1400, height: 800 })
     await page.goto(`http://127.0.0.1:${port}/d/${id}`)
     await page.waitForFunction(PERSIST)
@@ -274,22 +276,27 @@ test.describe('an agent rewrite updates the page in place', () => {
     await page.close()
   })
 
-  test('both panes stay on the section in view, and the selection stays, when the layout above shifts', async () => {
-    test.setTimeout(60000)
-    const page = cspSafe(await browser!.newPage())
-    await page.setViewportSize({ width: 1400, height: 800 })
-    await page.goto(`http://127.0.0.1:${port}/d/scroll`)
-    await page.waitForFunction(PERSIST)
-    await page.evaluate(`window.marker = 'kept'`)
-    await page.evaluate(`document.querySelector('#left [data-node="s20"]').click()`)
-    await page.waitForFunction(`document.body.classList.contains('right-open')`)
-    await page.evaluate(
-      `document.querySelector('#left [data-node="s20"]').scrollIntoView({ block: 'start' })`,
-    )
-    await sleep(1000) // let the smooth scrolls settle
-    const where = () =>
-      page.evaluate<string>(`JSON.stringify((() => {
-        const at = (pane, el) => Math.round(el.getBoundingClientRect().top - document.querySelector(pane).getBoundingClientRect().top);
+  for (const [style, id] of [
+    ['Bars', 'scroll'],
+    ['Islands', 'scroll-islands'],
+  ] as const)
+    test(`both panes stay on the section in view, and the selection stays, when the layout above shifts: ${style}`, async () => {
+      test.setTimeout(60000)
+      const page = cspSafe(await browser!.newPage())
+      if (style === 'Bars') await inBars(page)
+      await page.setViewportSize({ width: 1400, height: 800 })
+      await page.goto(`http://127.0.0.1:${port}/d/${id}`)
+      await page.waitForFunction(PERSIST)
+      await page.evaluate(`window.marker = 'kept'`)
+      await page.evaluate(`document.querySelector('#left [data-node="s20"]').click()`)
+      await page.waitForFunction(`document.body.classList.contains('right-open')`)
+      await page.evaluate(
+        `document.querySelector('#left [data-node="s20"]').scrollIntoView({ block: 'start' })`,
+      )
+      await sleep(1000) // let the smooth scrolls settle
+      const where = () =>
+        page.evaluate<string>(`JSON.stringify((() => {
+        const at = (pane, el) => el.getBoundingClientRect().top - document.querySelector(pane).getBoundingClientRect().top;
         return {
           left: at('#left', document.querySelector('#left [data-node="s20"]')),
           right: at('#right', document.querySelector('#node-s20')),
@@ -297,18 +304,29 @@ test.describe('an agent rewrite updates the page in place', () => {
           open: document.body.classList.contains('right-open'), marker: window.marker,
         };
       })())`)
-    const before = await where()
-    // Section 1, far above, triples in length.
-    write(doc('scroll', 2))
-    await page.waitForFunction(`document.querySelector('#q-how')`, undefined, { timeout: 30000 })
-    expect(await where()).toBe(before)
-    expect(JSON.parse(before)).toMatchObject({ hash: '#s20', on: true, open: true, marker: 'kept' })
-    await page.close()
-  })
+      const before = await where()
+      // Section 1, far above, triples in length.
+      write(doc(id, 2))
+      await page.waitForFunction(`document.querySelector('#q-how')`, undefined, { timeout: 30000 })
+      // The page scrolls by whole pixels and the text's height is a fraction of one, so a pane may
+      // land under half a pixel off. A whole pixel is an error.
+      const was = JSON.parse(before) as { left: number; right: number }
+      const now = JSON.parse(await where()) as { left: number; right: number }
+      expect(Math.abs(now.left - was.left)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(now.right - was.right)).toBeLessThanOrEqual(0.5)
+      expect({ ...now, left: 0, right: 0 }).toEqual({ ...was, left: 0, right: 0 })
+      expect(JSON.parse(before)).toMatchObject({
+        hash: '#s20',
+        on: true,
+        open: true,
+        marker: 'kept',
+      })
+      await page.close()
+    })
 
   test('a save still in its debounce lands before the update, and the answer shows as stale', async () => {
     test.setTimeout(60000)
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     const T0 = Date.now()
     await page.clock.install({ time: T0 })
     await page.goto(`http://127.0.0.1:${port}/d/debounce`)
@@ -352,7 +370,7 @@ test.describe('an agent rewrite updates the page in place', () => {
 
   test('an open file viewer and its unsent comment stay open across a rewrite', async () => {
     test.setTimeout(60000)
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.goto(`http://127.0.0.1:${port}/d/viewer`)
     await page.waitForFunction(PERSIST)
     await page.evaluate(`window.marker = 'kept'`)
@@ -372,7 +390,7 @@ test.describe('an agent rewrite updates the page in place', () => {
   test('the error page of a document that cannot be rendered at load recovers once it is fixed', async () => {
     test.setTimeout(60000)
     write(BROKEN, 'errorpage')
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.goto(`http://127.0.0.1:${port}/d/errorpage`)
     await page.waitForFunction(
       `document.body.textContent.includes('errorpage cannot be shown yet')`,
@@ -386,7 +404,7 @@ test.describe('an agent rewrite updates the page in place', () => {
 
   test('a rewrite that cannot be rendered keeps the page with a line that says so, until it is fixed', async () => {
     test.setTimeout(60000)
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.goto(`http://127.0.0.1:${port}/d/broken`)
     await page.waitForFunction(PERSIST)
     await page.evaluate(`window.marker = 'kept'`)
@@ -457,6 +475,40 @@ test.describe('an agent rewrite updates the page in place', () => {
       s.dispatchEvent(new Event('change', { bubbles: true }));
     })()`)
     await until(() => page.url().endsWith('/d/typing'))
+    await page.close()
+  })
+
+  test('the line, the pins and the status island follow a rewrite that adds a question', async () => {
+    test.setTimeout(60000)
+    const page = await open('chrome', `localStorage.setItem('parley:style', 'islands')`)
+    const count = (sel: string) =>
+      page.evaluate<number>(`document.querySelectorAll('${sel}').length`)
+    // The one question has its place at the end of the reading: one mark and one pin.
+    await page.waitForFunction(`document.querySelectorAll('#line .line-mark.q').length === 1`)
+    const marks = 1
+    const pins = await count('.pins .pin.q')
+    expect(pins).toBe(1)
+    expect(await page.evaluate<string>(`document.querySelector('#island-n').textContent`)).toBe(
+      '0/1',
+    )
+    write(doc('chrome', 2))
+    await page.waitForFunction(`document.querySelector('#q-how')`, undefined, { timeout: 30000 })
+    expect(await page.evaluate<unknown>(`window.marker`)).toBe('kept')
+    // The new question is about section 12: one more mark on the line and one more pin beside it.
+    await page.waitForFunction(
+      `document.querySelectorAll('#line .line-mark.q').length === ${marks + 1}`,
+      undefined,
+      { timeout: 30000 },
+    )
+    expect(await count('.pins .pin.q')).toBe(pins + 1)
+    expect(await page.evaluate<string>(`document.querySelector('#island-n').textContent`)).toBe(
+      '0/2',
+    )
+    // The fold-outs still open, and the island lists both questions.
+    await page.evaluate(`document.querySelector('#island-bar').click()`)
+    await page.waitForFunction(`!document.querySelector('#island-more').hidden`)
+    expect(await count('#island-open a')).toBe(2)
+    expect(await count('#island .qseg')).toBe(2)
     await page.close()
   })
 
@@ -896,7 +948,7 @@ test.describe('an agent rewrite updates the page in place', () => {
     const tag = process.env.PARLEY_SHOTS_TAG ?? 'after'
     const fresh = async (id: string, theme: string) => {
       write(doc(id))
-      const page = cspSafe(await browser!.newPage())
+      const page = await inBars(cspSafe(await browser!.newPage()))
       await page.setViewportSize({ width: 1400, height: 800 })
       await page.goto(`http://127.0.0.1:${port}/d/${id}`)
       await page.waitForFunction(PERSIST)

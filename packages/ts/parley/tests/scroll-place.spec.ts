@@ -16,9 +16,10 @@ import type { ParleyDoc } from '../src/lib/compose.ts'
 import type { Answers } from '../src/lib/doc.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { inBars, showQuestions } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   setViewportSize(size: { width: number; height: number }): Promise<void>
   evaluate<T>(fn: string): Promise<T>
@@ -143,7 +144,7 @@ test.describe('content arriving above the reader', () => {
    */
   async function reading(start: Partial<Answers>, native = true, tab: Tab = 'threads') {
     write(start)
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.setViewportSize({ width: 1400, height: 800 })
     await page.goto(`http://127.0.0.1:${port}/d/place`)
     await page.waitForFunction(

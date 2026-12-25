@@ -12,13 +12,27 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
 
 ## The page
 
-- The page has three panes under a thin top bar: the contents on the left, the reading in the
-  centre, and the conversation on the right. The top bar holds the panes' toggles, the title, the
-  question meter, **Search** and **Finish review**. A quiet status bar at the foot holds where
-  answers are saved, whether an agent listens, what waits on the agent, Send, the new-reply count,
-  the keys and **Settings**. Panes close (`[` and `]`, or the bar's toggles) and resize by their
-  gutters; each browser keeps their state and widths. Up to 1100 px a pane floats over the reading;
-  up to 760 px bottom tabs (Contents, Read, Threads, Questions) switch between them.
+- The page is the reading, with the contents on its left and the conversation on its right. Three
+  pieces sit over it. The round contents button at the top left opens the contents; its ring fills
+  as questions are answered. The status island at the top shows the answered count and the new
+  replies, and folds out into the question meter, the open questions, where answers are saved,
+  whether an agent listens, what waits on the agent, Send, the new-reply count and **Finish
+  review**. The corner island at the top right has the conversation button with its thread count,
+  the light and dark switch, and a fold-out with Style, Appearance, Text size, Density, **Search**
+  and **Settings**. With a mouse a fold-out opens under the pointer and closes when it leaves; a
+  press holds it open until `Esc`, a press elsewhere, or the focus moving elsewhere.
+- **Style** has two choices, kept per browser. **Islands**, the default, floats those pieces and
+  both panes over the reading; the panes start closed. **Bars** sets the pieces in one top bar,
+  and on a screen wider than 1100 px keeps the contents and the conversation open as columns that
+  resize by their gutters; the browser keeps which are open and how wide. `[` and `]` open and
+  close the panes in both. A floating pane opened from the keyboard takes the focus, and gives it
+  back when it closes. Up to 760 px one pane shows at a time, as wide as the screen.
+- A line down the right edge is the whole reading end to end. It marks every question (a ring,
+  filled once answered) and every thread (a dash, thicker with a new reply) at its place, and the
+  span now in view. A click on a mark opens it, a click elsewhere goes there, and a drag scrubs
+  the reading and names the marks it passes; a finger's tap opens the nearest mark. The same
+  questions and threads show as pins in the margin beside their place, each tied to a faint outline
+  of what it is about; a pin opens its question or thread.
 - The reading shows the blocks in order, with every item numbered. The contents is a tree: each
   block with its items under it, and a comment count on every item that has one.
 - The conversation pane has three tabs. **Threads** lists the selected item first, with its
@@ -39,33 +53,37 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   reaches every item, and `Enter` opens it. `n` and `p` step through questions; with shift, open
   ones only. `u` steps to new replies. `c` comments on the selected words, or on the selected item
   when no words are selected. `m` opens the Chat tab with the focus in its message box.
-  `Esc` clears. The URL hash links to an item. `c` and `m` do nothing while a dialog, the
-  lightbox or the file viewer is open.
-- `⌘K` on a Mac, `Ctrl+K` elsewhere (or **Search** in the top bar), opens the command palette: one
+  `Esc` takes one step at a time: it closes the item's fold, then clears the selection, then closes
+  a floating conversation. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
+  a dialog, the lightbox or the file viewer is open.
+- `⌘K` on a Mac, `Ctrl+K` elsewhere (or **Search** in the corner island), opens the command palette: one
   list of commands (every key above, every Settings choice, Send, Export, Finish review), the
   contents' items, the questions and the other documents. Typing filters it; the arrow keys move,
-  `Enter` runs and `Esc` closes. Settings lists the keys from the same list, and a key's command
-  runs that key.
+  `Enter` runs and `Esc` closes. Settings and the `?` sheet list the keys from the same list, and
+  a key's command runs that key.
 - The reviewer can select words in the reading or the Threads tab. A **Comment** pill appears.
   The comment lands on the item under the selection and quotes the words. The quoted words stay
   highlighted on later renders until they change.
 - The question meter has one segment per question: red open, amber asked back or out of date,
-  green answered; a closed question counts as answered. Its tally ("1 of 5 answered") is the only
-  answered count. `blocking` questions come first, with the tallest bar, then `high` ones, with a
+  green answered; a closed question counts as answered. Its tally ("1 of 5 answered") is the
+  answered count in words; the status island shows the same count short ("1/5") while closed.
+  `blocking` questions come first, with the tallest bar, then `high` ones, with a
   taller bar; the tally adds "N blocking, N high priority open".
 - The line over the document's title, at the head of the reading, gives the author, the revision
   and when the document was last written.
-- The status bar says "Agent listening" while `answers --wait` or `--notify` runs on the
+- The status island says "Agent listening" while `answers --wait` or `--notify` runs on the
   document, and "No agent listening" otherwise. A thread waiting on the agent says "Waiting for a
-  reply". **Settings** says where each setting is kept. This browser keeps the appearance, where
-  source links open, the checkout folder per repository and which panes are open, for every
-  document. The answers file keeps whether the first-visit card is shown, so it follows the reviewer
+  reply". **Settings** says where each setting is kept. This browser keeps the style, the appearance, where
+  source links open, the checkout folder per repository and, in Bars, which panes are open, for
+  every document. The answers file keeps whether the first-visit card is shown, so it follows the reviewer
   to any browser. Settings also holds Export and the keys, and ends with **About**: the parley
   version, the build id and date baked in at build, and the server's `parley.mjs` (its name only
   on the local network). When a newer build is on disk than the server runs, the page says so and
   asks for a restart; the server checks the file each time it renders a page.
-- A first visit shows a card at the top of the Threads tab on how to review. Once closed it stays
-  closed for that document; Settings turns it back on.
+- A first visit shows a card at the top of the Threads tab on how to review. While the card is
+  due, a screen 1000 px or wider opens the conversation on that tab on load, in both styles, so the
+  card shows; the browser does not keep that as the reader's choice. Once closed it
+  stays closed for that document; Settings turns it back on.
 - Every figure and diagram has an expand button that opens it full size. A wide diagram uses the
   reading pane's full width. An expanded diagram fills the screen at the size that fits it, and
   zooms and pans: the toolbar's buttons, `+` `-` `0` and the arrow keys, Ctrl+wheel or pinch, and

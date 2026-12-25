@@ -46,7 +46,7 @@ export const EXPORT_JS = `\
   $('#export').addEventListener('click', () => {
     $('#export-text').value = exportJson();
     $('#export-note').textContent = 'Copy it, or save it as ' + exportName() + '.';
-    exportSheet.hidden = false; $('#export-text').select();
+    showSheet(exportSheet); $('#export-text').focus(); $('#export-text').select();
   });
   // Copies of the page come from the server; Settings hides their row on a static page (.if-served).
   $('#dl-html').href = BASE + '/d/' + encodeURIComponent(DATA.doc) + '?download=html';
@@ -56,8 +56,8 @@ export const EXPORT_JS = `\
   $('#export-copy').addEventListener('click', async (e) => {
     try { await navigator.clipboard.writeText(exportJson()); e.target.textContent = 'Copied'; setTimeout(() => (e.target.textContent = 'Copy'), 1200); } catch { $('#export-text').select(); }
   });
-  $('#export-close').addEventListener('click', () => (exportSheet.hidden = true));
-  exportSheet.addEventListener('click', (e) => { if (e.target === exportSheet) exportSheet.hidden = true; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !exportSheet.hidden) exportSheet.hidden = true; });
+  $('#export-close').addEventListener('click', () => hideSheet(exportSheet));
+  exportSheet.addEventListener('click', (e) => { if (e.target === exportSheet) hideSheet(exportSheet); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSheet(exportSheet); });
 
 `

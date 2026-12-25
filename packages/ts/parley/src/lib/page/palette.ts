@@ -1,5 +1,5 @@
 /**
- * The command palette: ⌘K or Ctrl+K, or the Search button in the top bar. One list, filtered as
+ * The command palette: ⌘K or Ctrl+K, or the Search button in the corner island's fold-out. One list, filtered as
  * the reader types: commands (each single-key action, each Settings choice, the page's actions),
  * the items in the contents tree, the questions and the other documents. Arrow keys move, Enter
  * runs, Esc closes and gives the focus back.
@@ -21,7 +21,12 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
   { key: 'm', label: 'Message the agent about the whole document' },
   { key: '[', label: 'Open or close the contents' },
   { key: ']', label: 'Open or close the conversation' },
-  { key: 'Escape', show: 'Esc', label: 'Close the fold, then clear the selection' },
+  {
+    key: 'Escape',
+    show: 'Esc',
+    label: 'Close the fold, then clear the selection, then close a floating conversation',
+  },
+  { key: '?', label: 'Show or hide the keyboard shortcuts' },
 ]
 
 /** The keys as Settings lists them, the palette's own key first. */
@@ -49,8 +54,7 @@ export const PALETTE_CSS = `\
 #palette-list .pal-label { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 #palette-list .pal-hint { flex: none; max-width: 40%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 12px; color: var(--muted); }
 #palette-list .pal-empty { color: var(--muted); cursor: default; }
-/* Narrow, the Search button takes room from the title, not from the question segments. */
-@media (max-width: 760px) { .top .qbar { flex-shrink: 0; } .palette { padding: 8px; } .palette-word, .palette-btn kbd, #palette-list .pal-kind { display: none; } }
+@media (max-width: 760px) { .palette { padding: 8px; } #palette-list .pal-kind { display: none; } }
 
 `
 
@@ -73,7 +77,8 @@ export const PALETTE_JS = `\
   function palEntries() {
     const out = [];
     const add = (kind, label, run, hint = '') => out.push({ kind, label, run, hint: kind.toLowerCase() + ' ' + hint, show: hint });
-    const usable = (el) => el && !el.disabled && !el.closest('[hidden]:not(#settings)');
+    // A control in Settings or in the status island's fold-out is there while its parent is closed.
+    const usable = (el) => el && !el.disabled && !el.closest('[hidden]:not(#settings, #island-more)');
     KEYS.forEach((k) => add('Command', k.label, () => pressKey(k.key), k.show || k.key));
     [['threads', 'Threads'], ['questions', 'Questions'], ['doc', 'Chat']].forEach(([t, n]) => add('Command', 'Show the ' + n + ' tab', () => { setTab(t, true); openRight(true); }));
     for (const [sel, label] of [['#send-all', 'Send all to the agent'], ['#finish', 'Finish review'], ['#change-verdict', 'Change verdict'], ['#export', 'Export answers'], ['#export-download', 'Download answers']])
@@ -111,7 +116,7 @@ export const PALETTE_JS = `\
     if (!settings.hidden) { settings.hidden = true; palBack = settingsBtn; } else palBack = document.activeElement;
     palAll = palEntries(); palIn.value = ''; palAt = 0; pal.hidden = false; palDraw(); palIn.focus();
   }
-  function closePalette() { pal.hidden = true; if (palBack && palBack.isConnected && palBack !== document.body) palBack.focus(); }
+  function closePalette() { pal.hidden = true; focusBack(palBack); }
   /** Close, give the focus back, then run: a command that moves the focus has the last word. */
   function palRun(i) { const e = palShown[i]; if (!e) return; closePalette(); e.run(); }
   $('#palette-btn').addEventListener('click', openPalette);

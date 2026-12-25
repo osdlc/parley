@@ -16,6 +16,7 @@ import { startServer, type Server } from '../src/commands/serve.ts'
 import { compose, type ParleyDoc } from '../src/lib/compose.ts'
 import { renderPage } from '../src/lib/shell.ts'
 import { cspSafe, pollEvaluate } from './csp-wait.ts'
+import { pressIn } from './panes.ts'
 
 interface Dialog {
   type(): string
@@ -98,7 +99,7 @@ async function pickEditor(
   value: string,
 ) {
   if (await page.evaluate<boolean>(`document.querySelector('#settings').hidden`))
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
   await page.selectOption('#editor', value)
 }
 
@@ -116,7 +117,7 @@ test.describe('source links and the checkout folder', () => {
     try {
       await page.goto(`file://${join(dir, 'page.html')}`)
       // The editor and the checkout folder are in Settings.
-      await page.click('#settings-btn')
+      await pressIn(page, '#settings-btn')
       expect(await page.evaluate<Record<string, unknown>>(LINK)).toEqual({
         href: null,
         on: false,
@@ -141,7 +142,7 @@ test.describe('source links and the checkout folder', () => {
     try {
       await page.goto(`file://${join(dir, 'page.html')}`)
       // The editor and the checkout folder are in Settings.
-      await page.click('#settings-btn')
+      await pressIn(page, '#settings-btn')
       let asked = ''
       page.once('dialog', (d) => {
         asked = d.type()
@@ -173,7 +174,7 @@ test.describe('source links and the checkout folder', () => {
     try {
       await page.goto(`file://${join(dir, 'page.html')}`)
       // The editor and the checkout folder are in Settings.
-      await page.click('#settings-btn')
+      await pressIn(page, '#settings-btn')
       page.once('dialog', (d) => void d.dismiss())
       await page.click('#set-root')
       expect(await page.evaluate<boolean>(shown('#root-form'))).toBe(true)
@@ -192,7 +193,7 @@ test.describe('source links and the checkout folder', () => {
     const page = await browser!.newPage()
     try {
       await page.goto(`file://${join(dir, 'page.html')}`)
-      await page.click('#settings-btn')
+      await pressIn(page, '#settings-btn')
       page.once('dialog', (d) => void d.accept('relative/dir'))
       await page.click('#set-root')
       expect(await page.evaluate<boolean>(shown('#root-form'))).toBe(true)

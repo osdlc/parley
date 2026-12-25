@@ -58,9 +58,8 @@ test('blocking question shots', async () => {
         { timeout: 45_000 },
       )
       await page.evaluate(`document.querySelector('#intro-close')?.click()`)
-      const phone = `document.querySelector('.tabbar').getClientRects().length > 0`
       await page.evaluate(
-        `(${phone} ? document.querySelector('[data-view="questions"]') : document.querySelector('[data-tab="questions"]'))?.click()`,
+        `(() => { if (!document.body.classList.contains('right-open')) document.querySelector('#talk').click(); document.querySelector('[data-tab="questions"]').click() })()`,
       )
       await sleep(400)
       await page.screenshot({ path: join(SHOTS!, `questions--${width}--${TAG}--${theme}.png`) })

@@ -17,6 +17,7 @@ import { startServer, type Server } from '../src/commands/serve.ts'
 import { emptyAnswers, type Answers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
 import { selectWords } from './select-words.ts'
+import { inBars } from './panes.ts'
 
 const DOC = 'orders-design-review'
 const AT = '2026-10-20T10:00:00.000Z'
@@ -54,10 +55,12 @@ test.afterAll(async () => {
   rmSync(base, { recursive: true, force: true })
 })
 
-async function open(answers: Answers = emptyAnswers(DOC), width = 1440) {
+async function open(answers: Answers = emptyAnswers(DOC), width = 1440, bars = true) {
   writeFileSync(join(dir, `${DOC}.answers.json`), JSON.stringify(answers))
   const context = await browser.newContext({ viewport: { width, height: 900 } })
+  // In Bars the conversation is open on load, so sending a comment does not move the reading.
   const page = cspSafe(await context.newPage())
+  if (bars) await inBars(page)
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(`http://127.0.0.1:${port}/d/${DOC}`)
@@ -127,45 +130,49 @@ function watchWrites(page: Page) {
 }
 
 test.describe('print', () => {
-  test('bars, panes and overlays drop out; the conversation follows the reading', async () => {
-    const { page, errors, context } = await open(SEEDED)
-    await page.evaluate(`document.querySelector('[data-toggle="nav"]').click()`)
-    await page.emulateMedia({ media: 'print' })
-    for (const sel of [
-      '.top',
-      '.status',
-      '#nav-pane',
-      '.gutter',
-      '.tabs',
-      '#filters',
-      '#settings-btn',
-    ])
-      expect(await shown(page, sel), sel).toBe(false)
-    // The sent thread and the answered question print; questions with no answer do not.
-    expect(await shown(page, '#right li[data-comment="c1"]')).toBe(true)
-    expect(await shown(page, '#q-q-batch')).toBe(true)
-    expect(await shown(page, '#q-q-rank-fn')).toBe(false)
-    // Only the chosen option prints, and no reply box or send button.
-    expect(
-      await page.evaluate<number>(
-        `[...document.querySelectorAll('#q-q-batch .opt')].filter((o) => o.getClientRects().length).length`,
-      ),
-    ).toBe(1)
-    expect(await shown(page, '#right .reply-form')).toBe(false)
-    const left = await rectOf(page, '#left'),
-      conv = await rectOf(page, '#conv')
-    expect(conv.top).toBeGreaterThanOrEqual(left.bottom - 1)
-    // The reading is not clipped to the window.
-    expect(
-      await page.evaluate<number>(
-        `document.querySelector('#left').scrollHeight - document.querySelector('#left').clientHeight`,
-      ),
-    ).toBeLessThanOrEqual(1)
-    await page.emulateMedia({ media: 'screen' })
-    expect(await shown(page, '.top')).toBe(true)
-    expect(errors).toEqual([])
-    await context.close()
-  })
+  for (const style of ['Bars', 'Islands'])
+    test(`bars, panes and overlays drop out; the conversation follows the reading: ${style}`, async () => {
+      const { page, errors, context } = await open(SEEDED, 1440, style === 'Bars')
+      await page.click('#thumb')
+      await page.emulateMedia({ media: 'print' })
+      for (const sel of [
+        '#thumb',
+        '#island',
+        '#corner',
+        '#line',
+        '.pins',
+        '#nav-pane',
+        '.gutter',
+        '.tabs',
+        '#filters',
+        '#settings-btn',
+      ])
+        expect(await shown(page, sel), sel).toBe(false)
+      // The sent thread and the answered question print; questions with no answer do not.
+      expect(await shown(page, '#right li[data-comment="c1"]')).toBe(true)
+      expect(await shown(page, '#q-q-batch')).toBe(true)
+      expect(await shown(page, '#q-q-rank-fn')).toBe(false)
+      // Only the chosen option prints, and no reply box or send button.
+      expect(
+        await page.evaluate<number>(
+          `[...document.querySelectorAll('#q-q-batch .opt')].filter((o) => o.getClientRects().length).length`,
+        ),
+      ).toBe(1)
+      expect(await shown(page, '#right .reply-form')).toBe(false)
+      const left = await rectOf(page, '#left'),
+        conv = await rectOf(page, '#conv')
+      expect(conv.top).toBeGreaterThanOrEqual(left.bottom - 1)
+      // The reading is not clipped to the window.
+      expect(
+        await page.evaluate<number>(
+          `document.querySelector('#left').scrollHeight - document.querySelector('#left').clientHeight`,
+        ),
+      ).toBeLessThanOrEqual(1)
+      await page.emulateMedia({ media: 'screen' })
+      expect(await shown(page, '#thumb')).toBe(true)
+      expect(errors).toEqual([])
+      await context.close()
+    })
 
   test('a long text answer prints whole, and a draft does not print', async () => {
     const long = Array.from(

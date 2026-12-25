@@ -16,6 +16,7 @@ import { chromium, expect, test, type Browser, type Page } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import type { Answers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
+import { showConversation } from './panes.ts'
 
 const DOC = join(import.meta.dirname, '../examples/code/ship-order-flow.json')
 const STEP = 'f-load'
@@ -77,6 +78,7 @@ test.describe('comments on an expanded figure', () => {
 
   test('a step in the expanded view opens its comments beside the figure', async () => {
     const page = await open(1280)
+    await showConversation(page, false)
     expect(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)).toBe(
       false,
     )
@@ -217,6 +219,27 @@ test.describe('comments on an expanded figure', () => {
         `(() => { const r = document.querySelector('.lb-close').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === document.querySelector('.lb-close') })()`,
       ),
     ).toBe(true)
+    await page.close()
+  })
+
+  test('the figure ends at the conversation column when the screen holds it under its stored width', async () => {
+    const page = cspSafe(await browser.newPage({ viewport: { width: 1200, height: 900 } }))
+    await page.addInitScript(
+      `localStorage.setItem('parley:style', 'bars'); localStorage.setItem('parley:pane:nav:w', '480'); localStorage.setItem('parley:pane:right:w', '760'); localStorage.setItem('parley:pane:right', '1')`,
+    )
+    await page.goto(`http://127.0.0.1:${port}/d/ship-order-flow`)
+    await expect(page.locator('#persist')).toHaveText('saved to server')
+    await expect(page.locator('#conv')).toBeVisible()
+    await expand(page)
+    const gap = () =>
+      page.evaluate<number>(
+        `Math.abs(document.querySelector('#conv').getBoundingClientRect().left - document.querySelector('#lightbox').getBoundingClientRect().right)`,
+      )
+    // They meet, and still do in the frame after the window changes.
+    for (const width of [1200, 1500, 1120]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect.poll(gap, { message: `${width}` }).toBeLessThanOrEqual(1)
+    }
     await page.close()
   })
 
