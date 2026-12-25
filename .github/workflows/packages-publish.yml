@@ -17,8 +17,9 @@
 # ts-packages-release.yml says why.
 #
 # The tag and the release are made with the workflow's own token, which starts no other workflow.
-# The site (pages.yml) and the skill bundle's upload to the release (claude-skill.yml) therefore
-# listen for this workflow's completion instead of the release.
+# The site (pages.yml), the skill bundle's upload to the release (claude-skill.yml) and the pull
+# request on osdlc/marketplace (marketplace.yml) therefore listen for this workflow's completion
+# instead of the release.
 name: packages-publish
 
 on:

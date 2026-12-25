@@ -1,0 +1,229 @@
+# Sends each release of the parley plugin to osdlc/marketplace, where people install it as
+# parley@osdlc beside sdlc and craft. It opens a pull request there; merging that pull request
+# publishes, and stays with the owner.
+#
+# The pull request replaces parley's packs and its entry in each marketplace manifest
+# (scripts/publish-marketplace.ts) and nothing else. The marketplace's own checks
+# (.github/scripts/validate.mjs there) run on the result first.
+#
+# The release is made with packages-publish's own token, which starts no `release:` workflow. So
+# this one, like claude-skill.yml, runs after each packages-publish run on main. Most of those runs
+# publish nothing, so `find` goes on only when the release `@osdlc/parley@<version>` exists and is
+# newer than the version the marketplace has. A release whose pull request was closed unmerged is not
+# sent again by itself.
+#
+# `workflow_dispatch` takes a release tag and is a dry run unless `dry_run` is unchecked: it copies
+# and validates, prints what would change and opens no pull request. It sends the release whatever
+# version the marketplace has, so it can also bring back an older one.
+#
+# Auth is the osdlc-release GitHub App, installed on osdlc/marketplace with contents and pull
+# requests write. `send` reads its private key, RELEASE_PLZ_APP_PRIVATE_KEY, in the `release-plz`
+# environment, as ts-packages-release.yml does, so either that environment or the organisation can
+# hold it. The marketplace's checks run code from that repository, so they have a job of their own,
+# `check`, with no secrets. Every action is pinned to a commit; the comment names its release.
+name: marketplace
+
+on:
+  workflow_run:
+    workflows: [packages-publish]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: The release to send, such as @osdlc/parley@0.6.0.
+        required: true
+        type: string
+      dry_run:
+        description: Dry run (open no pull request)
+        type: boolean
+        default: true
+
+permissions: {}
+
+concurrency:
+  group: marketplace
+  cancel-in-progress: false
+
+jobs:
+  find:
+    # After every packages-publish run, whatever its conclusion, for the reason claude-skill.yml
+    # gives: a run that failed part way can still have made the release.
+    if: github.repository == 'osdlc/parley'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.release.outputs.tag }}
+    steps:
+      - name: Find the release
+        id: release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          INPUT_TAG: ${{ inputs.tag }}
+          HEAD_SHA: ${{ github.event.workflow_run.head_sha }}
+        run: |
+          set -euo pipefail
+          if [ "$EVENT" = workflow_dispatch ]; then
+            tag="$INPUT_TAG"
+          else
+            version=$(gh api "repos/$GITHUB_REPOSITORY/contents/packages/ts/parley/package.json?ref=$HEAD_SHA" \
+              --jq .content | base64 -d | jq -r .version)
+            tag="@osdlc/parley@$version"
+          fi
+          err="$RUNNER_TEMP/release-view.err"
+          if ! gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName > /dev/null 2> "$err"; then
+            if [ "$EVENT" != workflow_dispatch ] && grep -q 'release not found' "$err"; then
+              echo "::notice::no release $tag; that run of packages-publish published nothing"
+              exit 0
+            fi
+            echo "::error::could not read the release $tag: $(cat "$err")"
+            exit 1
+          fi
+          if [ "$EVENT" != workflow_dispatch ]; then
+            listed=$(gh api repos/osdlc/marketplace/contents/.claude-plugin/marketplace.json --jq .content \
+              | base64 -d | jq -r '.plugins[] | select(.name == "parley") | .version')
+            # sort -V puts a prerelease before its release only when it is written with `~`.
+            newest=$(printf '%s\n' "$listed" "$version" | sed 's/-/~/' | sort -V | tail -1 | sed 's/~/-/')
+            if [ "$listed" = "$newest" ]; then
+              echo "::notice::osdlc/marketplace has parley $listed, so $version is not sent"
+              exit 0
+            fi
+          fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
+
+  check:
+    needs: find
+    if: needs.find.outputs.tag != ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    outputs:
+      version: ${{ steps.copy.outputs.version }}
+      send: ${{ steps.change.outputs.send }}
+    env:
+      TAG: ${{ needs.find.outputs.tag }}
+      DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
+    steps:
+      # The script from main, and the packs from the release's tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.find.outputs.tag }}
+          path: release
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: osdlc/marketplace
+          path: marketplace
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+
+      - name: Copy the packs into the marketplace
+        id: copy
+        run: |
+          set -euo pipefail
+          version=$(node scripts/publish-marketplace.ts release marketplace)
+          case "$TAG" in
+            "@osdlc/parley@$version" | "v$version") ;;
+            *) echo "::error::the packs at $TAG are at version $version"; exit 1 ;;
+          esac
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+      - name: Validate the marketplace
+        working-directory: marketplace
+        run: node .github/scripts/validate.mjs
+
+      - name: What would change
+        id: change
+        working-directory: marketplace
+        run: |
+          set -euo pipefail
+          git add -A
+          git diff --cached --stat
+          if git diff --cached --quiet; then
+            echo "::notice::osdlc/marketplace already matches $TAG"
+          elif [ "$DRY_RUN" = true ]; then
+            echo "::notice::dry run: no pull request opened"
+          else
+            echo "send=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  send:
+    needs: [find, check]
+    if: needs.check.outputs.send == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release-plz
+    permissions:
+      contents: read
+    env:
+      TAG: ${{ needs.find.outputs.tag }}
+    steps:
+      # The script from main, and the packs from the release's tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: refs/tags/${{ needs.find.outputs.tag }}
+          path: release
+          persist-credentials: false
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: osdlc/marketplace
+          path: marketplace
+          persist-credentials: false
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020 # v7.0.0
+        with:
+          node-version: '24'
+
+      - name: Copy the packs into the marketplace
+        run: node scripts/publish-marketplace.ts release marketplace
+
+      - name: Token for osdlc/marketplace
+        id: app-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: Iv23liYTGAl78fzN8YWm # osdlc-release
+          private-key: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY }}
+          owner: osdlc
+          repositories: marketplace
+          permission-contents: write
+          permission-pull-requests: write
+
+      - name: Open the pull request
+        working-directory: marketplace
+        env:
+          GH_TOKEN: ${{ steps.app-token.outputs.token }}
+          EVENT: ${{ github.event_name }}
+          VERSION: ${{ needs.check.outputs.version }}
+        run: |
+          set -euo pipefail
+          branch="release/parley-v$VERSION"
+          # A closed pull request was the owner's no, which only a manual run goes past.
+          state=all
+          if [ "$EVENT" = workflow_dispatch ]; then state=open; fi
+          sent=$(gh api "repos/osdlc/marketplace/pulls?state=$state&head=osdlc:$branch" --jq '.[0].html_url // empty')
+          if [ -n "$sent" ]; then
+            echo "::notice::parley $VERSION has a pull request already: $sent"
+            exit 0
+          fi
+          git config user.name "osdlc-release[bot]"
+          git config user.email "osdlc-release[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git add -A
+          git commit -q -m "release: parley v$VERSION" -m "The packs of osdlc/parley at $TAG."
+          # --force: a branch with no pull request is left from a run that failed after this push.
+          git push --force "https://x-access-token:$GH_TOKEN@github.com/osdlc/marketplace.git" "$branch"
+          gh api repos/osdlc/marketplace/pulls -f title="release: parley v$VERSION" \
+            -f head="$branch" -f base=main \
+            -f body="Publishes parley v$VERSION, from the osdlc/parley release \`$TAG\`. Merging publishes it." \
+            --jq .html_url
