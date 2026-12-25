@@ -15,7 +15,7 @@
       "path": "packages/ts/parley/src/lib/page/comments.ts",
       "line": 182,
       "title": "A kept draft follows the form to a different target",
-      "comment": null,
+      "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362744",
       "status": "open",
       "reason": null,
       "fixedIn": null
@@ -26,7 +26,7 @@
       "path": "packages/ts/parley/src/lib/page/comments.ts",
       "line": 298,
       "title": "Send to agent on a draft in the open thread drops the focus to the body",
-      "comment": null,
+      "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362750",
       "status": "open",
       "reason": null,
       "fixedIn": null
@@ -37,7 +37,7 @@
       "path": "packages/ts/parley/src/lib/page/navigation.ts",
       "line": 436,
       "title": "Esc pressed in the reading pulls the focus into the dock",
-      "comment": null,
+      "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362754",
       "status": "open",
       "reason": null,
       "fixedIn": null
@@ -48,7 +48,7 @@
       "path": "packages/ts/parley/src/lib/page/comments.ts",
       "line": 234,
       "title": "The fallback node keeps a selector measured on another node",
-      "comment": null,
+      "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362760",
       "status": "open",
       "reason": null,
       "fixedIn": null
@@ -59,7 +59,7 @@
       "path": "packages/ts/parley/src/lib/page/thread-view.ts",
       "line": 9,
       "title": "The thread-about button's name does not say what it does",
-      "comment": null,
+      "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362764",
       "status": "open",
       "reason": null,
       "fixedIn": null
@@ -70,7 +70,7 @@
       "path": "packages/ts/parley/src/lib/page/viewer.ts",
       "line": 341,
       "title": "No test for the form in the file viewer's side panel",
-      "comment": null,
+      "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362768",
       "status": "open",
       "reason": null,
       "fixedIn": null
