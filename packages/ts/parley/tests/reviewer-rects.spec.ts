@@ -171,12 +171,16 @@ test('a press on an image keeps an open comment, on a box or on words', async ()
   await page.locator(`${FIG} > img`).click({ position: { x: 300, y: 30 } })
   await expect(page.locator('#composer')).toBeVisible()
   await expect(page.locator('#composer textarea')).toHaveValue('About the words')
-  // Behind a closed dock the form does not hold up a new box, which takes over what is typed.
+  // Behind a closed dock the form does not hold up a new box, which starts empty.
   await page.locator('.conv-close').click()
   await page.locator(BTN).click()
   await expect(page.locator(`${FIG} .region.draft`)).toBeFocused()
   await page.keyboard.press('Enter')
   await expect(page.locator('#composer-quote')).toHaveText('Region')
+  await expect(page.locator('#composer textarea')).toHaveValue('')
+  // The words have theirs still.
+  await selectWords(page, '#block-intro p')
+  await page.locator('#anno-start').click()
   await expect(page.locator('#composer textarea')).toHaveValue('About the words')
   await page.close()
 })

@@ -62,8 +62,11 @@ export const THREAD_VIEW_JS = `\
     $$('#right .thread-on').forEach((x) => { if (x !== li) x.classList.remove('thread-on'); });
     $('#thread-head').hidden = !li; if (!li) return;
     li.classList.add('thread-on');
-    const c = answers.comments.find((x) => x.id === id); $('#thread-about').textContent = DATA.nodeTitles[c.node] || c.node;
+    const c = answers.comments.find((x) => x.id === id); const on = DATA.nodeTitles[c.node] || c.node;
+    $('#thread-about').textContent = on; $('#thread-about').setAttribute('aria-label', 'Go to ' + on);
   }
+  /** A thread's reply box, unless a finger would bring up the keyboard over the thread. */
+  const replyBox = (li) => li && !matchMedia('(pointer: coarse)').matches && $('.reply-form textarea', li);
   /**
    * Open a thread of the Threads tab, at its first new reply or else at its end. The focus goes to
    * the reply box, or to Back where a finger would bring up the keyboard; focus: false leaves it.
@@ -75,10 +78,10 @@ export const THREAD_VIEW_JS = `\
     right.dataset.thread = id; showThread(); setTab('threads'); openRight(true); rectSelect(id);
     const n = $('.msg.unread', li); right.scrollTop = 0;
     right.scrollTop = n ? n.getBoundingClientRect().top - right.getBoundingClientRect().top - 8 : right.scrollHeight;
-    if (focus) (!matchMedia('(pointer: coarse)').matches && $('.reply-form textarea', li) || $('#thread-back')).focus({ preventScroll: true });
+    if (focus) focusBack(replyBox(li), $('#thread-back'));
     return true;
   }
-  /** Back to the list, where it was. focus: on the thread's row. True when a thread was open. */
+  /** Back to the list, where it was. focus: on the thread's row, wherever it is now; else only from inside the tab. True when a thread was open. */
   function closeThread(focus) {
     const id = right.dataset.thread; if (!id) return false;
     const had = $('#panel-threads').contains(document.activeElement);

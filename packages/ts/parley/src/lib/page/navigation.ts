@@ -433,7 +433,7 @@ export const SELECTION_JS = `\
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); return; }
     // Esc takes one step at a time: the new-thread form, the open thread, the item's fold, the selection, a floating conversation. What
     // lies over the page closes first: a sheet, the meter's legend, the button on selected words.
-    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !leaveForm() && !(right.getClientRects().length && closeThread(true)) && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
+    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !leaveForm() && !(right.getClientRects().length && closeThread()) && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
     if (!lb && (e.key === 'j' || e.key === 'k')) {
       const i = ORDER.indexOf(DATA.sectionOf[selected] || selected);
       const next = e.key === 'j' ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);

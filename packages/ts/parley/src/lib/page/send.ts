@@ -28,10 +28,13 @@ export const SEND_JS = `\
   document.addEventListener('click', (e) => {
     const sc = e.target.closest('[data-send-comment]'); const sq = e.target.closest('[data-send-question]'); const all = e.target.closest('#send-all');
     if (!sc && !sq && !all) return;
+    const at = sc && sc.closest('#viewer, #docpane, #right');
     if (sc) sendComment(sc.dataset.sendComment);
     if (sq) sendChoice(sq.dataset.sendQuestion);
     if (all) { const u = unsent(); u.comments.forEach((c) => sendComment(c.id)); u.choices.forEach(sendChoice); }
     renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save();
+    // The button is gone with the draft: on to the thread's reply box.
+    if (at && document.activeElement === body) focusBack(replyBox($('li[data-comment="' + CSS.escape(sc.dataset.sendComment) + '"]', at)), $({ viewer: '#viewer-close', docpane: '#tab-doc', right: '#thread-back' }[at.id]));
     notice(away ? sentNote() : all ? 'Sent to the agent' : 'Sent');
   });
 `

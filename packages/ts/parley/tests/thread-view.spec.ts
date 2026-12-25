@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 
+import { spawnRunner } from '@osdlc/command-seam'
 import { type Browser, chromium, expect, type Page, test } from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
@@ -64,6 +65,29 @@ const THREADS: Comment[] = [
   { id: 'draft', node: 'w-cancel', text: 'A private note', at: AT },
 ]
 
+/** A document with a link to a file, and a table whose column a rewrite can drop. */
+const column = (name: string, purpose: string) => ({
+  id: `jobs.${name}`,
+  name,
+  type: 'text',
+  purpose,
+})
+const drafts = (columns: ReturnType<typeof column>[]) => ({
+  id: 'drafts',
+  title: 'Drafts',
+  blocks: [
+    { id: 'intro', type: 'prose', text: 'Read [the notes](docs/notes.md) before the plan.' },
+    {
+      id: 'schema',
+      type: 'schema',
+      title: 'Tables',
+      tables: [{ id: 'jobs', name: 'jobs', purpose: 'One row per job.', columns }],
+    },
+  ],
+})
+const STATE = column('state', 'Where the job stands right now.')
+const DRAFTS = drafts([STATE, column('owner', 'Who runs it.')])
+
 let browser: Browser
 let base: string
 let dir: string
@@ -86,6 +110,10 @@ test.beforeAll(async () => {
     join(import.meta.dirname, '..', 'examples', 'sql', `${DOC}.json`),
     join(dir, `${DOC}.json`),
   )
+  writeFileSync(join(dir, 'notes.md'), '# Notes\n\nThe freeze starts on Monday.\n')
+  writeFileSync(join(dir, 'drafts.json'), JSON.stringify(DRAFTS))
+  // The viewer serves files of a repository only.
+  spawnRunner('git').run(['init', '-q'], { cwd: base, env: { GIT_CONFIG_GLOBAL: '/dev/null' } })
   server = startServer({ dir, port: 0, root: base })
   port = await server.ready
 })
@@ -571,7 +599,7 @@ test.describe('a new thread', () => {
     await page.keyboard.press('Escape')
     expect([await shown(page, '#composer'), await shown(page, '#conv')]).toEqual([false, true])
     expect(await marked()).toBe(0)
-    expect(await focus(page)).not.toBe('')
+    expect(await focus(page)).toBe('intro')
     // Closed by its button, to look at the reading: the form is there when the dock comes back.
     await select(page, 'without a long lock')
     await page.click('#anno-start')
@@ -595,6 +623,187 @@ test.describe('a new thread', () => {
     expect(await page.inputValue('#composer textarea')).toBe('About this')
     await page.context().close()
   })
+})
+
+test.describe('what is typed in the form stays with what it is about', () => {
+  const text = (page: Page) => page.inputValue('#composer textarea')
+  const quote = (page: Page) => page.locator('#composer-quote').innerText()
+  async function drafting(): Promise<Page> {
+    writeFileSync(join(dir, 'drafts.json'), JSON.stringify(DRAFTS))
+    writeFileSync(
+      join(dir, 'drafts.answers.json'),
+      JSON.stringify({ ...emptyAnswers('drafts'), settings: { intro: AT } }),
+    )
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+    const page = cspSafe(await context.newPage()) as Page
+    await page.goto(`http://127.0.0.1:${port}/d/drafts`)
+    await expect(page.locator('#persist')).toHaveText('saved to server')
+    await page.evaluate(
+      `window.marker = 'kept'; document.querySelectorAll('#left details').forEach((d) => { d.open = true })`,
+    )
+    return page
+  }
+  const theirs = () =>
+    (JSON.parse(readFileSync(join(dir, 'drafts.answers.json'), 'utf8')) as Answers).comments
+  /** Select words of the page and press Comment. */
+  const commentOn = async (page: Page, words: string) => {
+    await select(page, words)
+    await page.click('#anno-start')
+  }
+
+  test('an item, another item and words each open the form with their own text', async () => {
+    const page = await open()
+    await page.click('#left [data-node="op-type"]')
+    await page.keyboard.press('c')
+    await expect.poll(() => focus(page)).toBe('TEXTAREA')
+    await page.keyboard.type('On the type')
+    await page.keyboard.press('Escape')
+    await page.click('#left [data-node="op-add"]')
+    await page.keyboard.press('c')
+    expect(await text(page)).toBe('')
+    await page.keyboard.type('On the column')
+    // With the form still open, too.
+    await commentOn(page, 'without a long lock')
+    expect(await text(page)).toBe('')
+    await page.keyboard.type('On the words')
+    await page.keyboard.press('Escape')
+    for (const [node, was] of [
+      ['op-type', 'On the type'],
+      ['op-add', 'On the column'],
+    ] as const) {
+      await page.click(`#left [data-node="${node}"]`)
+      await page.focus(`#left [data-node="${node}"]`)
+      await page.keyboard.press('c')
+      expect(await text(page), node).toBe(was)
+      await page.keyboard.press('Escape')
+    }
+    await commentOn(page, 'without a long lock')
+    expect(await text(page)).toBe('On the words')
+    // Sent or cancelled, it does not come back.
+    await page.click('#composer .cancel')
+    await commentOn(page, 'without a long lock')
+    expect(await text(page)).toBe('')
+    await page.context().close()
+  })
+
+  test('in the file viewer the form is in its side panel, Esc closes it first, and its text stays with the file', async () => {
+    const page = await drafting()
+    const viewing = () => shown(page, '#viewer')
+    const openFile = async () => {
+      await page.click('#left a[href*="notes.md"]')
+      await expect(page.locator('#viewer-doc')).toContainText('The freeze starts')
+    }
+    const onWords = async () => {
+      await page.evaluate(`(() => {
+        const w = document.createTreeWalker(document.querySelector('#viewer-doc'), NodeFilter.SHOW_TEXT);
+        for (let n; (n = w.nextNode()); ) { const i = n.data.indexOf('starts on Monday'); if (i >= 0) return getSelection().setBaseAndExtent(n, i, n, i + 16); }
+      })()`)
+      await page.click('#anno-start')
+    }
+    await openFile()
+    await onWords()
+    expect(await shown(page, '#viewer-composer #composer')).toBe(true)
+    expect(await page.locator('#composer-on').innerText()).toContain('notes.md')
+    expect(await quote(page)).toBe('“starts on Monday”')
+    await page.keyboard.type('Which Monday?')
+    await page.keyboard.press('Escape')
+    expect([await shown(page, '#composer'), await viewing()]).toEqual([false, true])
+    expect(await focus(page)).toBe('viewer-close')
+    await page.keyboard.press('Escape')
+    expect(await viewing()).toBe(false)
+    // The file's words do not follow the form to an item of the page.
+    await page.focus('#left [data-node="intro"]')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('c')
+    expect(await shown(page, '#composer-slot #composer')).toBe(true)
+    expect(await text(page)).toBe('')
+    await page.keyboard.press('Escape')
+    // Closed with the form open, by its button, the viewer keeps them as well.
+    await openFile()
+    await onWords()
+    expect(await text(page)).toBe('Which Monday?')
+    await page.click('#viewer-close')
+    await openFile()
+    await onWords()
+    expect(await text(page)).toBe('Which Monday?')
+    await page.click('#composer button[value="send"]')
+    await expect.poll(() => theirs().length, WAIT).toBe(1)
+    expect(theirs()[0]).toMatchObject({
+      text: 'Which Monday?',
+      selector: { type: 'TextQuoteSelector', exact: 'starts on Monday' },
+    })
+    expect(theirs()[0]!.node).toMatch(/^f:.*notes\.md$/)
+    await page.context().close()
+  })
+
+  test('a rewrite that drops the place an open form is on, and keeps its section, puts the form on the section', async () => {
+    const page = await drafting()
+    await commentOn(page, 'job stands')
+    expect(await quote(page)).toBe('“job stands”')
+    await page.keyboard.type('Which states?')
+    writeFileSync(
+      join(dir, 'drafts.json'),
+      JSON.stringify(drafts([column('owner', 'Who runs it.')])),
+    )
+    await expect(page.locator('[data-node="jobs.state"]')).toHaveCount(0, WAIT)
+    await expect(page.locator('#composer-on')).toHaveText('jobs')
+    expect(await shown(page, '#composer-quote')).toBe(false)
+    expect(await text(page)).toBe('Which states?')
+    expect(await focus(page)).toBe('TEXTAREA')
+    await page.click('#composer button[value="send"]')
+    await expect.poll(() => theirs().length, WAIT).toBe(1)
+    // No quote of words that are gone, on an item they were never in.
+    expect(theirs()[0]).toMatchObject({ node: 'jobs', text: 'Which states?' })
+    expect(theirs()[0]).not.toHaveProperty('selector')
+    expect(await page.evaluate<string>(`window.marker`)).toBe('kept')
+    await page.context().close()
+  })
+
+  test('text kept for a place a rewrite drops moves to the message box, with its name', async () => {
+    const page = await drafting()
+    await commentOn(page, 'job stands')
+    await page.keyboard.type('Which states?')
+    await page.keyboard.press('Escape')
+    // Another place has the form by then.
+    await commentOn(page, 'before the plan')
+    await page.keyboard.type('Which plan?')
+    writeFileSync(
+      join(dir, 'drafts.json'),
+      JSON.stringify(drafts([column('owner', 'Who runs it.')])),
+    )
+    await expect(page.locator('[data-node="jobs.state"]')).toHaveCount(0, WAIT)
+    await expect(page.locator('#chat textarea')).toHaveValue(/^On “.*state.*”:\nWhich states\?$/)
+    expect(await text(page)).toBe('Which plan?')
+    await page.context().close()
+  })
+})
+
+test('Send to agent on an open draft moves the focus to its reply box', async () => {
+  const page = await open()
+  await openThread(page, 'draft')
+  await page.focus('.thread-on [data-send-comment]')
+  await page.keyboard.press('Enter')
+  await expect.poll(() => !!saved().comments.find((c) => c.id === 'draft')!.sent, WAIT).toBe(true)
+  expect(await focus(page)).toBe('reply draft')
+  await page.context().close()
+})
+
+test('Esc in the reading closes the open thread and leaves the focus where it is', async () => {
+  const page = await open()
+  await openThread(page, 'long')
+  await page.focus('#left [data-node="intro"]')
+  await page.keyboard.press('Escape')
+  expect(await opened(page)).toBe('')
+  expect(await focus(page)).toBe('intro')
+  await page.context().close()
+})
+
+test('the buttons over an open thread say what they do', async () => {
+  const page = await open()
+  await openThread(page, 'long')
+  await expect(page.getByRole('button', { name: 'All threads' })).toBeVisible()
+  await expect(page.locator('#thread-about')).toHaveAccessibleName(/^Go to .*enum type/i)
+  await page.context().close()
 })
 
 test('the agent chat stays one whole conversation, with its box under it', async () => {

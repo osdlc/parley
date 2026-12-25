@@ -175,6 +175,26 @@ export const COMMENT_FORMS_JS = `\
   const composer = $('#composer');
   // composeOn: the words or the region the form is on, or null for an item.
   let composerFrom = null, composeOn = null;
+  // formFor: what the text in the form was typed for: {key, sec, node, name}. kept: text typed for other places, by key.
+  let formFor = null; const kept = new Map();
+  /** Point the form at a place. Text typed for another place stays with that place and comes back there; other words of the same item count as the same place. */
+  function aimForm(sec, on, node) {
+    const ta = $('textarea', composer), key = (on ? on.selector.type : 'item') + ' ' + node;
+    if (formFor && formFor.key !== key) {
+      if (ta.value.trim()) kept.set(formFor.key, { ...formFor, text: ta.value });
+      const was = kept.get(key); ta.value = was ? was.text : ''; kept.delete(key);
+    }
+    composeOn = on; composer.dataset.on = sec;
+    formFor = { key, sec, node, name: node.startsWith('f:') ? vpath : DATA.nodeTitles[node] || node };
+    $('#composer-on').textContent = formFor.name;
+  }
+  /** A rewrite removed the words, the region or the row the open form is on, and not its section: the form is on the section now, and shows so. */
+  function widenForm() {
+    const ta = $('textarea', composer), text = ta.value, at = ta.selectionStart, gone = formFor.key;
+    aimForm(formFor.sec, null, formFor.sec); kept.delete(gone);
+    const lead = ta.value ? ta.value + '\\n\\n' : ''; ta.value = lead + text; ta.setSelectionRange(lead.length + at, lead.length + at);
+    $('#composer-quote').hidden = true; $$('.region.draft').forEach((b) => b.remove());
+  }
   /**
    * Open the form. on: {node, selector, el, back, crop} for words or a region, else null for the
    * item sec. label names the words or the region. back takes the focus when the form closes.
@@ -182,8 +202,7 @@ export const COMMENT_FORMS_JS = `\
   function openForm(sec, on, label) {
     if (!composer.contains(document.activeElement)) composerFrom = (on && on.back) || document.activeElement;
     $$('.region.draft').forEach((b) => { if (!on || b !== on.el) b.remove(); });
-    composeOn = on; composer.dataset.on = sec;
-    const node = on ? on.node : selected || sec; $('#composer-on').textContent = node.startsWith('f:') ? vpath : DATA.nodeTitles[node] || node;
+    aimForm(sec, on, on ? on.node : selected || sec);
     $('#composer-quote').textContent = label || ''; $('#composer-quote').hidden = !label;
     const inFile = body.classList.contains('viewing');
     $(inFile ? '#viewer-composer' : '#composer-slot').append(composer);
@@ -223,15 +242,19 @@ export const COMMENT_FORMS_JS = `\
   });
   /** Esc: close the form when it shows, and keep the words. True when it did. A form behind a closed dock stays for when the dock opens. */
   const formShows = () => composer.getClientRects().length > 0;
-  function leaveForm() { if (!formShows()) return false; closeComposer(true); composerBack(); return true; }
+  function leaveForm() {
+    if (!formShows()) return false;
+    const a = document.activeElement, had = a === body || composer.contains(a);
+    closeComposer(true); if (had) composerBack(); return true;
+  }
   composer.addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.stopPropagation(); leaveForm(); } });
   composer.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('textarea', composer).value.trim(); if (!text) return;
     const sec = composer.dataset.on, on = composeOn;
-    // Words and regions name their own node, unless a rewrite removed it. Else attach to the selected
-    // node when it lives in this section (a column, a step), else to the section.
-    const node = on && (!sec || DATA.sectionOf[on.node]) ? on.node : selected && DATA.sectionOf[selected] === sec ? selected : sec;
+    // Words and regions name their own node. Else attach to the selected node when it lives in this
+    // section (a column, a step), else to the section.
+    const node = on ? on.node : selected && DATA.sectionOf[selected] === sec ? selected : sec;
     // Send is the default: a comment goes to the agent as it is added. Save draft keeps it private.
     const now = new Date().toISOString(); const draft = e.submitter && e.submitter.value === 'draft';
     const id = 'c' + rid(), inFile = node.startsWith('f:'); closeComposer();

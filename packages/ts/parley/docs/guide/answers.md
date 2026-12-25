@@ -54,7 +54,8 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   `--wait` wakes on each new message. The Finish review summary ends the conversation as the
   reviewer's message with the verdict. One form starts every other thread: it
   opens at the top of the Threads tab, headed by the item and the quoted words, and once sent the
-  new thread shows open there. In the file viewer the form opens beside the file.
+  new thread shows open there. In the file viewer the form opens beside the file. Text typed
+  and not sent stays with the item, the words or the file it was typed for, and comes back there.
 - Click or hover any pane and the others highlight. `j` and `k` step through items. `Tab` also
   reaches every item, and `Enter` opens it. `n` and `p` step through questions; with shift, open
   ones only. `u` steps to new replies. `c` comments on the selected words, or on the selected item

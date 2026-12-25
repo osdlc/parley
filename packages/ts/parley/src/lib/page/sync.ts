@@ -729,6 +729,11 @@ export const SWAP_JS = `\
       if (f.value.trim()) { lost.push(['c:' + on, f.value]); ui.labels.set('c:' + on, { id: on, text: '“' + ($('#composer-on').textContent || on) + '”' }); }
       closeComposer();
     }
+    // The words, the region or the row it was on is gone, and the section is not.
+    const gone = (d) => d.sec && !(DATA.sectionOf[d.sec] && DATA.sectionOf[d.node]);
+    const move = (d, text) => { lost.push(['c:' + d.key, text]); ui.labels.set('c:' + d.key, { id: d.node, text: '“' + d.name + '”' }); };
+    if (formFor && gone(formFor)) { if (!composer.hidden) widenForm(); else { if (f.value.trim()) move(formFor, f.value); f.value = ''; } }
+    kept.forEach((d, k) => { if (gone(d)) { move(d, d.text); kept.delete(k); } });
     if (!lost.length) return null;
     // Two places with the same name are told apart by id.
     const ids = new Map(); lost.forEach(([k]) => { const l = ui.labels.get(k); ids.set(l.text, (ids.get(l.text) || new Set()).add(l.id)); });
