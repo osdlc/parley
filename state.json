@@ -1,12 +1,244 @@
 {
   "schema": 1,
   "pr": 20,
-  "head": null,
-  "base": null,
-  "round": 0,
+  "head": "825fb18af0a32854acae84b59092bc2eff98bd7f",
+  "base": "35d96578661fa89655f0056c8f37d956e9f0aa88",
+  "round": 1,
   "claim": {
     "owner": "Mac.local:claude-xts7ms",
     "at": "2026-12-25T10:32:22.383Z"
   },
-  "findings": []
+  "findings": [
+    {
+      "id": "r1-1",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/navigation.ts",
+      "line": 157,
+      "title": "A hover fold-out no longer closes on leave once its button has the focus",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-2",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/navigation.ts",
+      "line": 155,
+      "title": "An open fold-out stays open after Tab leaves it and covers the focused element",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-3",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/navigation.ts",
+      "line": 177,
+      "title": "Opening the floating conversation from the keyboard leaves the focus behind the whole reading",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-4",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/navigation.ts",
+      "line": 283,
+      "title": "Esc that closes the floating conversation drops the focus to body",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-5",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/orientation.ts",
+      "line": 162,
+      "title": "First-visit card is due but never shown in Bars wider than 1100 px",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-6",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/marks.ts",
+      "line": 124,
+      "title": "Marks with no place stack past the end of the line, off the screen",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-7",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/marks.ts",
+      "line": 222,
+      "title": "A touch tap on a line mark opens it twice on screens wider than 760 px",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-8",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/chrome.ts",
+      "line": 161,
+      "title": "Every redraw rebuilds the island's question links and drops the focus",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-9",
+      "round": 1,
+      "path": null,
+      "line": null,
+      "title": "Esc on the meter legend also clears the selection and closes the conversation",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-10",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/chrome.ts",
+      "line": 187,
+      "title": "Closing the keys sheet by its backdrop loses the focus when it was opened from a fold-out",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-11",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/shell.ts",
+      "line": 211,
+      "title": "Finish, Export, name and Share sheets give no focus back, and their buttons now sit in closed fold-outs",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-12",
+      "round": 1,
+      "path": "packages/ts/parley/tests/panes.ts",
+      "line": 43,
+      "title": "pressIn replaces Playwright clicks with el.click(), so a control that cannot be pressed still passes",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-13",
+      "round": 1,
+      "path": "packages/ts/parley/tests/print-box.spec.ts",
+      "line": 62,
+      "title": "The print layout test now runs only in Bars; Islands, the default, loses it",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-14",
+      "round": 1,
+      "path": "packages/ts/parley/tests/chrome.spec.ts",
+      "line": 730,
+      "title": "The Islands axe pass never scans the floating contents",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-15",
+      "round": 1,
+      "path": "packages/ts/parley/tests/shell.spec.ts",
+      "line": 222,
+      "title": "The tab-order test moved to Bars; the default Islands order is untested",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-16",
+      "round": 1,
+      "path": "packages/ts/parley/tests/orientation.spec.ts",
+      "line": 122,
+      "title": "The 1000 px first-visit boundary is not pinned",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-17",
+      "round": 1,
+      "path": "packages/ts/parley/tests/chrome.spec.ts",
+      "line": 430,
+      "title": "No test for a stale or invalid stored value",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-18",
+      "round": 1,
+      "path": "packages/ts/parley/tests/orientation.spec.ts",
+      "line": 398,
+      "title": "Only the 'broken' save state is checked on the closed island",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-19",
+      "round": 1,
+      "path": "packages/ts/parley/tests/scale.spec.ts",
+      "line": 244,
+      "title": "The 400 px chrome test no longer uses Tab",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-20",
+      "round": 1,
+      "path": "packages/ts/parley/tests/in-place-update.spec.ts",
+      "line": 308,
+      "title": "Scroll anchoring now allows 1 px of drift, and runs only in Bars",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-21",
+      "round": 1,
+      "path": "packages/ts/parley/docs/guide/design.md",
+      "line": 71,
+      "title": "Docs: a floating conversation does not open on hover, and Esc's new effect is undocumented",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    }
+  ]
 }
