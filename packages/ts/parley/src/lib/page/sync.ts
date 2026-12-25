@@ -729,10 +729,11 @@ export const SWAP_JS = `\
       if (f.value.trim()) { lost.push(['c:' + on, f.value]); ui.labels.set('c:' + on, { id: on, text: '“' + ($('#composer-on').textContent || on) + '”' }); }
       closeComposer();
     }
-    // The words, the region or the row it was on is gone, and the section is not.
+    // The item it was on is gone, and the section is not. Or the item stays, and the words of an open form are gone from it.
     const gone = (d) => d.sec && !(DATA.sectionOf[d.sec] && DATA.sectionOf[d.node]);
     const move = (d, text) => { lost.push(['c:' + d.key, text]); ui.labels.set('c:' + d.key, { id: d.node, text: '“' + d.name + '”' }); };
-    if (formFor && gone(formFor)) { if (!composer.hidden) widenForm(); else { if (f.value.trim()) move(formFor, f.value); f.value = ''; } }
+    if (formFor && !composer.hidden) { if (gone(formFor) || (formFor.sec && formFor.found && !resolveQuote(composeOn).length)) widenForm(); }
+    else if (formFor && gone(formFor)) { if (f.value.trim()) move(formFor, f.value); f.value = ''; }
     kept.forEach((d, k) => { if (gone(d)) { move(d, d.text); kept.delete(k); } });
     if (!lost.length) return null;
     // Two places with the same name are told apart by id.

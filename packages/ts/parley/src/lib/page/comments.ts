@@ -175,7 +175,7 @@ export const COMMENT_FORMS_JS = `\
   const composer = $('#composer');
   // composeOn: the words or the region the form is on, or null for an item.
   let composerFrom = null, composeOn = null;
-  // formFor: what the text in the form was typed for: {key, sec, node, name}. kept: text typed for other places, by key.
+  // formFor: what the text in the form was typed for: {key, sec, node, name, found}, found when its words are on the page. kept: text typed for other places, by key.
   let formFor = null; const kept = new Map();
   /** Point the form at a place. Text typed for another place stays with that place and comes back there; other words of the same item count as the same place. */
   function aimForm(sec, on, node) {
@@ -185,13 +185,13 @@ export const COMMENT_FORMS_JS = `\
       const was = kept.get(key); ta.value = was ? was.text : ''; kept.delete(key);
     }
     composeOn = on; composer.dataset.on = sec;
-    formFor = { key, sec, node, name: node.startsWith('f:') ? vpath : DATA.nodeTitles[node] || node };
+    formFor = { key, sec, node, found: !!on && on.selector.type === 'TextQuoteSelector' && resolveQuote(on).length > 0, name: node.startsWith('f:') ? vpath : DATA.nodeTitles[node] || node };
     $('#composer-on').textContent = formFor.name;
   }
-  /** A rewrite removed the words, the region or the row the open form is on, and not its section: the form is on the section now, and shows so. */
+  /** A rewrite removed what the open form is on. Words: it is on their item now. The item itself: on its section. It shows so. */
   function widenForm() {
     const ta = $('textarea', composer), text = ta.value, at = ta.selectionStart, gone = formFor.key;
-    aimForm(formFor.sec, null, formFor.sec); kept.delete(gone);
+    aimForm(formFor.sec, null, DATA.sectionOf[formFor.node] ? formFor.node : formFor.sec); kept.delete(gone);
     const lead = ta.value ? ta.value + '\\n\\n' : ''; ta.value = lead + text; ta.setSelectionRange(lead.length + at, lead.length + at);
     $('#composer-quote').hidden = true; $$('.region.draft').forEach((b) => b.remove());
   }
@@ -251,10 +251,9 @@ export const COMMENT_FORMS_JS = `\
   composer.addEventListener('submit', (e) => {
     e.preventDefault();
     const text = $('textarea', composer).value.trim(); if (!text) return;
-    const sec = composer.dataset.on, on = composeOn;
-    // Words and regions name their own node. Else attach to the selected node when it lives in this
-    // section (a column, a step), else to the section.
-    const node = on ? on.node : selected && DATA.sectionOf[selected] === sec ? selected : sec;
+    const on = composeOn;
+    // The item the form names, whatever is selected by now.
+    const node = formFor.node;
     // Send is the default: a comment goes to the agent as it is added. Save draft keeps it private.
     const now = new Date().toISOString(); const draft = e.submitter && e.submitter.value === 'draft';
     const id = 'c' + rid(), inFile = node.startsWith('f:'); closeComposer();
