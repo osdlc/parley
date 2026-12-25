@@ -1,0 +1,32 @@
+# A one-off check on its own branch, deleted afterwards: can this repository read the release App's
+# client ID and key, and is the App installed here with the permissions the release needs? It uses
+# no environment, writes nothing, and the token it asks for is revoked when the job ends.
+name: try-release-key
+
+on:
+  push:
+    branches: [try-release-key]
+
+permissions: {}
+
+jobs:
+  try:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: The client ID and the key are set
+        env:
+          HAS_ID: ${{ vars.RELEASE_PLZ_APP_CLIENT_ID != '' }}
+          HAS_KEY: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY != '' }}
+        run: |
+          echo "RELEASE_PLZ_APP_CLIENT_ID set: $HAS_ID"
+          echo "RELEASE_PLZ_APP_PRIVATE_KEY set: $HAS_KEY"
+          [ "$HAS_ID" = true ] && [ "$HAS_KEY" = true ]
+
+      - name: The App is installed here with contents and pull requests write
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ vars.RELEASE_PLZ_APP_CLIENT_ID }}
+          private-key: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY }}
+          permission-contents: write
+          permission-pull-requests: write
