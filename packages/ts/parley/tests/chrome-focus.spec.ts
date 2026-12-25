@@ -39,6 +39,16 @@ test.beforeAll(async () => {
     join(dir, `${DOC}.answers.json`),
     JSON.stringify({ ...emptyAnswers(DOC), settings: { intro: SENT } }),
   )
+  // No answers yet: a first visit.
+  writeFileSync(
+    join(dir, 'first.json'),
+    JSON.stringify({
+      id: 'first',
+      title: 'First visit',
+      blocks: [{ id: 'p', type: 'prose', text: 'One line.' }],
+      questions: [{ id: 'q', kind: 'text', prompt: 'Which?' }],
+    }),
+  )
   server = startServer({ dir, port: 0, root: base })
   port = await server.ready
 })
@@ -325,6 +335,25 @@ test.describe('hover and touch', () => {
   })
 })
 
+test('on a first visit, a tab picked while the answers load stays picked', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 900 } })
+  const page = cspSafe(await context.newPage())
+  let release = () => {}
+  const held = new Promise<void>((r) => (release = r))
+  await page.route('**/a/*', async (route) => {
+    await held
+    await route.continue()
+  })
+  await page.goto(`http://127.0.0.1:${port}/d/first`)
+  await expect(page.locator('#intro')).toHaveCount(1)
+  await page.click('#talk')
+  await page.click('#tab-questions')
+  release()
+  await expect(page.locator('#persist')).toHaveText('saved to server')
+  await expect(page.locator('#tab-questions')).toHaveAttribute('aria-selected', 'true')
+  await context.close()
+})
+
 test('down to a phone’s width with both floating panes open, only the conversation stays', async () => {
   test.setTimeout(60_000)
   const page = await open()
@@ -420,6 +449,24 @@ test.describe('stored values', () => {
     const page = await open({ init: widths('480', '760'), width: 1200 })
     expect(await width(page, '.center')).toBeGreaterThanOrEqual(320)
     expect(await page.evaluate<number>(`document.documentElement.scrollWidth`)).toBe(1200)
+    // The gutter tells and moves the width on screen, not the stored one.
+    const gutter = page.locator('[data-gutter="right"]')
+    const now = async () => Number(await gutter.getAttribute('aria-valuenow'))
+    const at = await width(page, '#conv')
+    expect(at).toBeLessThan(760)
+    expect(await now()).toBe(Math.round(at))
+    await gutter.press('ArrowRight')
+    expect(await width(page, '#conv')).toBeCloseTo(at - 16, 0)
+    expect(await now()).toBe(Math.round(at) - 16)
+    const box = (await gutter.boundingBox())!
+    await page.mouse.move(box.x + 3, 400)
+    await page.mouse.down()
+    await page.mouse.move(box.x + 43, 400, { steps: 4 })
+    await page.mouse.up()
+    expect(await width(page, '#conv')).toBeCloseTo(at - 56, 0)
+    // At its limit a press changes nothing, and the gutter still tells what shows.
+    for (let i = 0; i < 8; i++) await gutter.press('ArrowLeft')
+    expect(await now()).toBe(Math.round(await width(page, '#conv')))
     await page.context().close()
   })
 })

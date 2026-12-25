@@ -144,9 +144,11 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   // Down to a phone's width with both floating panes open: the contents close, as one shows at a time.
   phoneMq.addEventListener('change', () => { if (phoneMq.matches && isOpen('right')) navFold.close(); });
   syncToggles();
+  /** The reader has picked a tab since the page opened. */
+  let tabPicked = false;
   /** Show a tab. remember: the reader picked it, so this browser opens on it next time. */
   function setTab(t, remember) {
-    tab = t; if (remember) store('tab', t);
+    tab = t; if (remember) { tabPicked = true; store('tab', t); }
     $$('[data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !on; });
   }
   try { const t = localStorage.getItem('parley:pane:tab'); if (t && $('#tab-' + t)) setTab(t); } catch {}
@@ -235,16 +237,23 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   });
   // ---- resizing: as columns, drag a gutter, or focus it and use the arrow keys. Each width is kept per browser.
   const WIDTHS = ${JSON.stringify(PANE_WIDTHS)};
-  function paneWidth(k) { return parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--' + k + '-w')) || WIDTHS[k][2]; }
+  /** A column's width on screen, which is under its stored one when the reading needs the room. */
+  function paneWidth(k) { return Math.round(PANES[k].el.getBoundingClientRect().width) || WIDTHS[k][2]; }
+  function widthShown(k) {
+    const w = paneWidth(k); $('[data-gutter="' + k + '"]').setAttribute('aria-valuenow', String(w));
+    if (k === 'right') document.documentElement.style.setProperty('--right-is', w + 'px');
+  }
+  // The window, a gutter or the other column can each change a column's width.
+  const widthRo = new ResizeObserver(() => { widthShown('nav'); widthShown('right'); });
   function setWidth(k, w) {
     w = Math.round(Math.max(WIDTHS[k][0], Math.min(WIDTHS[k][1], w)));
     document.documentElement.style.setProperty('--' + k + '-w', w + 'px');
-    $('[data-gutter="' + k + '"]').setAttribute('aria-valuenow', String(w));
+    widthShown(k);
     return w;
   }
   for (const g of $$('[data-gutter]')) {
     const k = g.dataset.gutter; const dir = k === 'nav' ? 1 : -1;
-    g.setAttribute('aria-valuemin', String(WIDTHS[k][0])); g.setAttribute('aria-valuemax', String(WIDTHS[k][1])); g.setAttribute('aria-valuenow', String(paneWidth(k)));
+    g.setAttribute('aria-valuemin', String(WIDTHS[k][0])); g.setAttribute('aria-valuemax', String(WIDTHS[k][1])); widthShown(k); widthRo.observe(PANES[k].el);
     g.addEventListener('pointerdown', (e) => {
       e.preventDefault(); g.setPointerCapture(e.pointerId); body.classList.add('resizing');
       const x0 = e.clientX, w0 = paneWidth(k); let w = w0;

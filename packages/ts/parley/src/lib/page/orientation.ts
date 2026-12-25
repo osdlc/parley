@@ -161,7 +161,8 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
    * it there. The reader did not ask for this, so the browser does not keep it.
    */
   function showIntro() {
-    if (intro.hidden || !matchMedia('${ROOM_MQ}').matches) return;
+    // A reader who picked a tab while the answers were loading stays on it.
+    if (tabPicked || intro.hidden || !matchMedia('${ROOM_MQ}').matches) return;
     // In place at once: the page is still arriving, and a slide would move the words being read.
     // The next change to a pane takes the class away.
     setTab('threads'); openRight(true); body.classList.add('still');

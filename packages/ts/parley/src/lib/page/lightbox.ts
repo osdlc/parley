@@ -10,7 +10,7 @@ export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" 
 
 /**
  * The expand button and the overlay. On a wide screen the overlay leaves room for the conversation
- * pane (`--right-w`), so a step picked in the expanded figure shows its comments beside it. Where the
+ * pane (`--right-is`, its measured width), so a step picked in the expanded figure shows its comments beside it. Where the
  * pane floats, it opens on top of the overlay. `lb-open` is on the body while the
  * overlay is open.
  */
@@ -39,7 +39,7 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
 /* layout while a figure is expanded: the overlay stops at a conversation column; a floating conversation covers it from below the corner island, so the close button above the pane stays reachable */
-body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-w, 400px) + var(--line-w)); }
+body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
 @media ${ROOM_MQ} { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); } }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .qpop, body.lb-open .anno { z-index: 52; }

@@ -222,6 +222,28 @@ test.describe('comments on an expanded figure', () => {
     await page.close()
   })
 
+  test('the figure ends at the conversation column when the screen holds it under its stored width', async () => {
+    const page = cspSafe(await browser.newPage({ viewport: { width: 1200, height: 900 } }))
+    await page.addInitScript(
+      `localStorage.setItem('parley:style', 'bars'); localStorage.setItem('parley:pane:nav:w', '480'); localStorage.setItem('parley:pane:right:w', '760'); localStorage.setItem('parley:pane:right', '1')`,
+    )
+    await page.goto(`http://127.0.0.1:${port}/d/ship-order-flow`)
+    await expect(page.locator('#persist')).toHaveText('saved to server')
+    await expect(page.locator('#conv')).toBeVisible()
+    await expand(page)
+    const gap = () =>
+      page.evaluate<number>(
+        `document.querySelector('#conv').getBoundingClientRect().left - document.querySelector('#lightbox').getBoundingClientRect().right`,
+      )
+    // Only the gutter is between them, and it stays so as the window changes.
+    for (const width of [1200, 1500, 1120]) {
+      await page.setViewportSize({ width, height: 900 })
+      await expect.poll(gap, { message: `${width}` }).toBeLessThanOrEqual(6)
+      expect(await gap(), `${width}`).toBeGreaterThanOrEqual(-1)
+    }
+    await page.close()
+  })
+
   test('Escape with focus in the panel leaves the figure open; elsewhere it closes it', async () => {
     const page = await open(1280)
     await expand(page)
