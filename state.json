@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "pr": 22,
-  "head": "d376221f7ae9a2f2b972829c5df9ac03d54ecdf5",
+  "head": "bd4f63630c89ed349e940f733c97d40ebf398555",
   "base": "315c639a95143ad0d5a4ef8d471a2e57d752181b",
-  "round": 1,
+  "round": 2,
   "claim": {
     "owner": "Mac.local:claude-qk1w72",
     "at": "2026-12-25T14:16:31.017Z"
@@ -71,6 +71,17 @@
       "line": 341,
       "title": "No test for the form in the file viewer's side panel",
       "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362768",
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r2-1",
+      "round": 2,
+      "path": "packages/ts/parley/src/lib/page/comments.ts",
+      "line": 76,
+      "title": "A table in a message now breaks its words instead of scrolling",
+      "comment": null,
       "status": "open",
       "reason": null,
       "fixedIn": null
