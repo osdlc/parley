@@ -1,9 +1,9 @@
 # Releases @osdlc/parley with Changesets on every push to main: packages-ci.yml first, then
 # ts-packages-release.yml from osdlc/osdlc, pinned to a commit. The checks here run on Ubuntu alone:
 # hosted macOS runners can stay queued for an hour, and a release should not wait for them. Pull
-# requests still run on macOS too. When the package's version is not on npm yet, it publishes it,
-# tags it `@osdlc/parley@<version>` and makes the GitHub release from the CHANGELOG entry. When
-# changesets are pending under .changeset/, it opens or updates the Version Packages pull request,
+# requests run on macOS too (packages-macos.yml). When the package's version is not on npm yet, it
+# publishes it, tags it `@osdlc/parley@<version>` and makes the GitHub release from the CHANGELOG
+# entry. When changesets are pending under .changeset/, it opens or updates the Version Packages pull request,
 # whose branch runs `pnpm run version-packages`: `changeset version`, the changelog rewrite, the
 # lockfile refresh and the plugin packs at the root, rebuilt for the new version
 # (scripts/build-packs.ts). Merging that pull request is the release.
@@ -39,8 +39,6 @@ jobs:
     permissions:
       contents: read
     uses: ./.github/workflows/packages-ci.yml
-    with:
-      os: '["ubuntu-latest"]'
 
   release:
     needs: verify

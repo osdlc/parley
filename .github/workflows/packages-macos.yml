@@ -1,0 +1,26 @@
+# Checks the package on macOS, on every pull request: the same shared CI as the `packages` job of
+# packages-ci.yml, whose header says what it runs. It is a workflow of its own so that nothing
+# waits for a macOS runner, which can stay queued for an hour. The job has the same name there and
+# here, so the checks report as `packages / verify (macos-latest, node <n>)`.
+name: packages-macos
+
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+# A newer push to the same pull request cancels this workflow's older run, whose result no longer
+# matters. A run started by hand gets a group of its own and is never cancelled.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.event.pull_request.number || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  packages:
+    uses: osdlc/osdlc/.github/workflows/ts-packages-ci.yml@448c6965d4ef96a84ae75082c69a55cef52548f2 # osdlc/osdlc main, 2026-12-22
+    with:
+      os: '["macos-latest"]'
+      # As in packages-ci.yml, which also runs the repository's own checks.
+      conformance: false
