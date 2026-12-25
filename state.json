@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "pr": 20,
+  "head": null,
+  "base": null,
+  "round": 0,
+  "claim": {
+    "owner": "Mac.local:claude-xts7ms",
+    "at": "2026-12-25T10:32:22.383Z"
+  },
+  "findings": []
+}
