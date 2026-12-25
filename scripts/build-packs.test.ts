@@ -2,9 +2,10 @@
 //
 //   node --test scripts/build-packs.test.ts
 import { strict as assert } from 'node:assert'
+import { execFileSync } from 'node:child_process'
 import { chmodSync, mkdirSync, mkdtempSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
-import { join } from 'node:path'
+import { join, resolve } from 'node:path'
 import { test } from 'node:test'
 
 import {
@@ -102,4 +103,17 @@ test('dropExecutable clears the executable bits under a folder and names what it
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
+})
+
+test('no committed pack file is executable', () => {
+  const root = resolve(import.meta.dirname, '..')
+  const listed = execFileSync('git', ['ls-files', '-s', '--', ...PACKS.map((p) => p.root)], {
+    cwd: root,
+    encoding: 'utf8',
+  })
+  const executable = listed
+    .split('\n')
+    .filter((line) => line.startsWith('100755 '))
+    .map((line) => line.split('\t')[1])
+  assert.deepEqual(executable, [])
 })
