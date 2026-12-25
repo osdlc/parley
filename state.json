@@ -4,7 +4,10 @@
   "head": "825fb18af0a32854acae84b59092bc2eff98bd7f",
   "base": "35d96578661fa89655f0056c8f37d956e9f0aa88",
   "round": 1,
-  "claim": null,
+  "claim": {
+    "owner": "Mac.local:claude-vb8egd",
+    "at": "2026-12-25T12:48:03.110Z"
+  },
   "findings": [
     {
       "id": "r1-1",
