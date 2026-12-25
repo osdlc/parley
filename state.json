@@ -1,9 +1,9 @@
 {
   "schema": 1,
   "pr": 20,
-  "head": "825fb18af0a32854acae84b59092bc2eff98bd7f",
+  "head": "85660dcefaac2cf4f17654e012c419ffb12a3978",
   "base": "35d96578661fa89655f0056c8f37d956e9f0aa88",
-  "round": 1,
+  "round": 2,
   "claim": {
     "owner": "Mac.local:claude-vb8egd",
     "at": "2026-12-25T12:48:03.110Z"
@@ -239,6 +239,17 @@
       "status": "fixed",
       "reason": null,
       "fixedIn": "5ab175b"
+    },
+    {
+      "id": "r2-1",
+      "round": 2,
+      "path": "packages/ts/parley/src/lib/page/styles.ts",
+      "line": 94,
+      "title": "A column held narrower by the reading's 320 px still reports and resizes from its stored width",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
     }
   ]
 }
