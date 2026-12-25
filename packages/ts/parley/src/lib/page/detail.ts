@@ -66,15 +66,14 @@ export const DETAIL_CSS = `\
 .more-body th, .more-body td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .more-body th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .more-body tr[data-node] { cursor: pointer; }
-.more-body tr[data-node]:hover, .more-body tr[data-node].on { background: var(--accent-soft); }
+.more-body tr[data-node]:hover { background: var(--accent-soft); }
 .more-body .mono { font: 12.5px var(--mono); }
 .more-body pre.code { font: 12px/1.5 var(--mono); background: var(--code-bg); border-radius: var(--radius-sm); padding: 10px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
-.more.on.titled { border-color: var(--accent); }
 .dtable .more-row > td { padding: 4px 8px 8px; background: var(--pane); }
 .dtable .more-row .more { position: sticky; left: 8px; width: calc(100cqw - 18px); font-family: var(--sans); white-space: normal; }
 .dscroll { container-type: inline-size; }
 #right .side-detail { margin-top: 6px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--sel-bg); }
-/* Go to: the item the reading scrolled to flashes once. */
+/* Show in page: the place the reading scrolled to flashes once. */
 .goto-flash { animation: goto-flash 1.6s ease-out; }
 @keyframes goto-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
 svg .goto-flash { animation: goto-flash-svg 1.6s ease-out; }
@@ -85,8 +84,7 @@ svg .goto-flash { animation: goto-flash-svg 1.6s ease-out; }
  * Selecting an item opens its fold, and the fold selection opened closes when the selection moves on;
  * a fold the reader opened stays open. Esc closes the selected item's fold. Printing opens every fold.
  * A copy of the selected item's detail also shows in its Threads section, under its title, so it
- * stays beside the threads when the reading scrolls away or a figure is expanded over it. Go to
- * scrolls the reading to the selected item.
+ * stays beside the threads when the reading scrolls away or a figure is expanded over it.
  */
 export const DETAIL_JS = `\
   // ---- an item's detail: in its Threads section, and its fold in the reading
@@ -123,15 +121,6 @@ export const DETAIL_JS = `\
     const t = $(':scope > .node-title', sec);
     if (t) t.after(copy); else sec.prepend(copy);
   }
-  /** Scroll the reading to an item and mark it for a moment. */
-  function goTo(id) {
-    const t = id && ($$('#left [data-node="' + CSS.escape(id) + '"]')[0] || moreOf(id)); if (!t) return;
-    if (narrowMq.matches) openRight(false);
-    t.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    t.classList.remove('goto-flash'); void t.getBoundingClientRect(); t.classList.add('goto-flash');
-    setTimeout(() => t.classList.remove('goto-flash'), 1700);
-  }
-  $('#goto-here').addEventListener('click', () => goTo(selected));
   // Print opens every fold and data disclosure in the reading, then puts them back; a source excerpt and a diagram's source stay shut.
   let printed = [];
   window.addEventListener('beforeprint', () => { printed = $$('#left details:not([open], .excerpt, .mermaid-src)'); printed.forEach((d) => { d.open = true; }); });

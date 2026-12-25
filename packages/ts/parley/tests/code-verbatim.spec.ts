@@ -21,8 +21,14 @@ import {
 import { startServer, type Server } from '../src/commands/serve.ts'
 import type { ParleyDoc } from '../src/lib/compose.ts'
 import { cspSafe } from './csp-wait.ts'
+import { dragOver } from './panes.ts'
 
 interface Page {
+  mouse: {
+    move(x: number, y: number, o?: { steps: number }): Promise<void>
+    down(): Promise<void>
+    up(): Promise<void>
+  }
   goto(url: string): Promise<unknown>
   setViewportSize(size: { width: number; height: number }): Promise<void>
   evaluate<T>(fn: string): Promise<T>
@@ -184,15 +190,10 @@ test.describe('code block', () => {
     expect(copied).toBe(CODE)
     const on = (js: string) => page.evaluate<boolean>(js)
     const block = `document.querySelector('.code-block').classList.contains('on')`
-    await page.evaluate(`(() => {
-      document.querySelector('.code-block').classList.remove('on')
-      const pre = document.querySelector('pre#code-sig')
-      const range = document.createRange()
-      range.selectNodeContents(pre)
-      getSelection().removeAllRanges(); getSelection().addRange(range)
-      pre.dispatchEvent(new MouseEvent('click', { bubbles: true }))
-    })()`)
-    // With text selected, the click is the end of a selection: it does not open the details.
+    await page.evaluate(`document.querySelector('.code-block').classList.remove('on')`)
+    // A drag over the text ends in a click: it does not open the details.
+    await dragOver(page, 'pre#code-sig')
+    expect(await page.evaluate<string>(`String(getSelection()).trim()`)).not.toBe('')
     expect(await on(`(${block})`)).toBe(false)
     await page.evaluate(`(() => {
       getSelection().removeAllRanges()
@@ -299,8 +300,8 @@ test.describe('code block selection and layout in a browser', () => {
 
   test('selecting text in the listing does not select the block', async () => {
     const page = await open()
-    await page.evaluate(select(`document.querySelector('#code-sig')`, 8))
-    await page.evaluate(`${SIG}.click()`)
+    await dragOver(page, 'pre#code-sig')
+    expect(await page.evaluate<string>(`String(getSelection()).trim()`)).not.toBe('')
     expect(await page.evaluate<boolean>(on)).toBe(false)
     await page.close()
   })

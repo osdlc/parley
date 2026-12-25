@@ -71,6 +71,8 @@ export const STATE_JS = `\
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const right = $('#right');
   const left = $('#left');
+  /** The key goes into a field. A radio or a checkbox takes no letters, so the page's single keys work on it. */
+  function isTyping(e) { return e.target.matches('textarea, select, input:not([type=radio], [type=checkbox])'); }
   // A page opened from a file, or rendered static, has no server; load() settles it for any other.
   document.body.classList.toggle('static', location.protocol === 'file:' || !!DATA.static);
 
@@ -82,7 +84,7 @@ export const BOOT_JS = `\
     // After a full reload, messages the page had already shown stay put and new ones fade in.
     let carried = null; try { carried = (JSON.parse(sessionStorage.getItem('parley:scroll:' + DATA.doc) || 'null') || {}).seen; } catch {}
     if (Array.isArray(carried)) { carried.forEach((k) => seen.set(k, 0)); primed = true; }
-    hydrateChoices(); renderComments(); checkChips(); keepToggles(); primed = true;
+    recallSeen(); hydrateChoices(); renderComments(); checkChips(); keepToggles(); primed = true;
     showIntro(); probe();
     const first = location.hash.slice(1);
     const restored = restoreScroll();

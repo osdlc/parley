@@ -178,9 +178,9 @@ test.describe('what goes to the agent when', () => {
         `document.querySelector('.qseg[data-nav-question="old"]').classList.contains('out-of-date')`,
       ),
     ).toBe(true)
-    // picked, sent and settled count; name is open and old is out of date.
+    // picked and sent count; name is open, old is out of date, and settled was closed by the agent.
     expect(await page.evaluate<string>(`document.querySelector('#qbar-tally').textContent`)).toBe(
-      '3 of 5 answered',
+      '2 of 4 answered · 1 closed',
     )
     await pressIn(page, '#finish')
     const sheet = await page.evaluate<string>(`document.querySelector('#finish-open').textContent`)
@@ -201,7 +201,7 @@ test.describe('what goes to the agent when', () => {
       `!document.querySelector('#q-old').classList.contains('out-of-date')`,
     )
     expect(await page.evaluate<string>(`document.querySelector('#qbar-tally').textContent`)).toBe(
-      '4 of 5 answered',
+      '3 of 4 answered · 1 closed',
     )
     await page.close()
   })
@@ -215,7 +215,7 @@ test.describe('what goes to the agent when', () => {
     ).toBe('About the whole document')
     expect(
       await page.evaluate<number>(
-        `document.body.textContent.split('Comments and asks go to the agent now. Answers go when you finish.').length - 1`,
+        `document.body.textContent.split('Comments, replies and asks go to the agent when you send them. Drafts and answers go when you finish.').length - 1`,
       ),
     ).toBe(1)
     await page.click('#tab-doc')

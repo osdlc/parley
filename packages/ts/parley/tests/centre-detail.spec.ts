@@ -133,13 +133,13 @@ test.describe('detail in the reading', () => {
     await context.close()
   })
 
-  test('Go to scrolls the reading back to the selected item and flashes it; the tab is called Agent chat', async () => {
+  test('Show in page scrolls the reading back to the selected item and flashes it; the tab is called Agent chat', async () => {
     const { page, context } = await open('orders-design-review')
     await page.click('#left [data-node="op-backfill"]')
     await page.evaluate(`document.querySelector('#left').scrollTop = 0`)
     const inView = `(() => { const r = document.querySelector('#left [data-node="op-backfill"]').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight })()`
     expect(await page.evaluate<boolean>(inView)).toBe(false)
-    await page.click('#goto-here')
+    await page.click('#show-here')
     await page.waitForFunction(inView, undefined, { timeout: 5000 })
     expect(
       await page.evaluate<boolean>(

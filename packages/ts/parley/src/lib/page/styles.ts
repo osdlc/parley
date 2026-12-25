@@ -117,6 +117,12 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
   body.floating.right-open .banners { padding-right: calc(var(--conv-room) - 36px); }
   :root:not([data-style="bars"]) body.floating.right-open .island { left: calc(50% - var(--conv-w) / 2 - 11px); }
 }
+/* Too narrow for that: Show in page drops the conversation to the lower half, and the place shows above it. */
+@media not all and ${ROOM_MQ} {
+  :root body.floating.peek.right-open .conv { top: 56vh; transition: top .22s var(--ease); animation: none; }
+  body.floating.peek .conv-head { cursor: pointer; }
+  body.floating.peek .left { scroll-padding-bottom: 44vh; padding-bottom: 70vh; }
+}
 .conv-close { margin-left: 4px; font-size: 18px; line-height: 1; }
 .conv-head { flex: none; display: flex; align-items: center; padding-right: 8px; border-bottom: 1px solid var(--line); }
 .nav { flex: 1; overflow: auto; padding: 0 8px 12px; font-size: 13px; }
@@ -136,21 +142,16 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .nav-head.lvl-1 { font-size: 13.5px; }
 .nav-item { display: flex; gap: 8px; align-items: baseline; padding: 4px 8px; border-radius: var(--radius-sm); color: var(--fg); text-decoration: none; }
 .nav-item:hover { background: var(--code-bg); text-decoration: none; }
-.nav-item.on { background: var(--accent-soft); color: var(--accent); }
 .nav-n { font: 600 10.5px/1 var(--sans); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--badge); color: var(--pane); display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.nav-item.on .nav-n { background: var(--accent-fill); color: #fff; }
 .nav-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 /* Row counts: a mark, then the number; the mark says what is counted, the name says it in words. */
 .nav-c { flex: none; font: 600 11px/1 var(--sans); min-width: 18px; height: 18px; padding: 0 6px 0 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .nav-c::before { content: ''; width: 7px; height: 7px; border-radius: 2px 2px 2px 0; background: currentColor; }
-.nav-item.on .nav-c { background: var(--accent-fill); color: #fff; }
 .nav-q { flex: none; font: 600 11px/1 var(--sans); min-width: 18px; height: 18px; padding: 0 6px 0 4px; border-radius: 999px; background: var(--danger-soft); color: var(--danger-text); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 /* The open-question mark: a ? in a ring, red like an open segment of the question meter. */
 .nav-q::before { content: '?'; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 8px/1 var(--sans); }
 /* A blocking or high-priority question under the row adds a ! after the count; the row's name says it in words. */
 .nav-q.pri-high::after { content: '!' / ''; font-weight: 800; }
-/* On the selected row the counts are solid, as .nav-c is: --pane on --danger is over 4.5:1 in both themes. */
-.nav-item.on .nav-q { background: var(--danger); color: var(--pane); }
 .nav-block > .nav-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-block > .nav-q, .nav-block > .nav-c { font-weight: 600; }
 /* A section heading in the reading */
@@ -167,7 +168,7 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .left { flex: 1; overflow: auto; padding: 36px 56px 30vh; container-type: inline-size; scrollbar-width: none; transition: padding-right .22s var(--ease); }
 .left::-webkit-scrollbar { display: none; }
 .left-inner { max-width: 860px; margin: 0 auto; }
-:root:not([data-style="bars"]) .left { padding-top: calc(var(--clear) + 22px); }
+:root:not([data-style="bars"]) .left { padding-top: calc(var(--clear) + 22px); scroll-padding-top: calc(var(--clear) + 8px); }
 :root:not([data-style="bars"]) .center::before { content: ''; position: absolute; z-index: 4; inset: 0 0 auto; height: 68px; background: linear-gradient(var(--bg) 30%, transparent); pointer-events: none; }
 /* A banner sits under the islands, and the reading then starts right below it. */
 :root:not([data-style="bars"]) .banners:has(> :not([hidden])) { position: relative; z-index: 5; padding-top: calc(var(--clear) + 8px); }
@@ -205,6 +206,7 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 export const SOURCES_CSS = `\
 /* Source links */
 .sources { display: flex; flex-wrap: wrap; gap: 4px 12px; align-items: baseline; margin: 8px 0 4px; font: 11.5px var(--mono); }
+.src-local, .src-abs, .src-path { min-width: 0; overflow-wrap: anywhere; }
 .src-label { font: 600 10.5px var(--sans); color: var(--muted); text-transform: uppercase; letter-spacing: .05em; }
 .src-local, .src-abs, .src-path { color: var(--fg); text-decoration: none; border-bottom: 1px dotted var(--muted); }
 :is(.src-local, .src-abs):not(.src-on), :is(.src-local, .src-abs):not(.src-on):hover { border-bottom-color: transparent; cursor: text; text-decoration: none; }
@@ -232,6 +234,25 @@ a.ln { color: inherit; } a.ex-ln { color: var(--muted); } a.ln:hover, a.ln:focus
 
 `
 
+/**
+ * The selected item looks the same everywhere: one 2 px accent ring over the lightest fill. The
+ * ring is an outline inside the edge, so a box that scrolls does not cut it and a coloured cell
+ * does not cover it; the focus ring takes its place while the item has the focus. What a fill says
+ * by its colour keeps it: a level's cell, a lane, a badge, a region, a tinted span. In a drawing
+ * the shape takes the ring. An item's fold takes it only when nothing else in its block shows the item. A chart's mark is ringed in the
+ * text colour, since its own may be the accent.
+ */
+export const SELECTED_CSS = `\
+:is(#left, #nav) [data-node].on:not(svg *, :focus-visible), #lightbox [data-select].on:not(svg *, :focus-visible), #left .more.on.titled, #left .sql .seg.on { outline: 2px solid var(--accent); outline-offset: -2px; }
+:is(#left, #nav) [data-node].on:not(.cell, .chip, .badge, .rg) { background-color: var(--sel-bg); }
+#left .sql .seg.on, #left .badge.on { outline-offset: 1px; }
+#left .block:has([data-node].on) > .mores > .more.on { outline: 0; }
+#left .sec-head.on { outline-offset: 4px; border-radius: 1px; }
+.diagram .fc-node.on .shape, .diagram .seq-msg.on .band { fill: var(--sel-bg); stroke: var(--accent); stroke-width: 2; }
+.diagram [data-node]:focus-visible { outline: none; }
+.diagram [data-node]:focus-visible :is(.shape, .band) { stroke: var(--accent); stroke-width: 3; }
+`
+
 /** Reduced motion. */
 export const MOTION_CSS = `\
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } .msg.arrived { animation: none; } .pending-dots i { animation: none; opacity: .7; } }
@@ -244,7 +265,7 @@ export const MOTION_CSS = `\
  */
 export const PRINT_CSS = `\
 @media print {
-  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .question .about, .reply-form, .chat-form, .thread.draft, .copy, .thread .remove, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
+  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .show-in, .q-on, .reply-form, .chat-form, .thread.draft, .copy, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
   body { display: block; height: auto; overflow: visible; background: none; }
   .split { display: block; margin: 0; }
   .left { overflow: visible; padding: 0 !important; transition: none; }
@@ -296,6 +317,7 @@ const PARTS = [
   ASK_CSS,
   UNREAD_CSS,
   KEEP_CSS,
+  SELECTED_CSS,
   MOTION_CSS,
   PRINT_CSS,
 ]

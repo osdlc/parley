@@ -3,6 +3,7 @@ import type { DocMeta, Option, Question } from './doc.ts'
 import { escapeHtml, labelled, PRIORITY_LABEL, prose } from './doc.ts'
 import type { ShapeOf } from './guard.ts'
 import { NODE } from './guard.ts'
+import { showBtn } from './page/icons.ts'
 import { hasMedia, MEDIA, mediaHtml } from './media.ts'
 
 /** The value of the "None of these" input; the page reads a pick of it as an ask. `check` reserves it. */
@@ -32,15 +33,15 @@ export const QUESTION = {
 } satisfies ShapeOf<Question>
 
 /**
- * One question as a form. `inline` means it sits beside the node it is about, so the "see" link is
- * dropped; the Questions tab shows every form with the link. When an option carries stories or shots the options
+ * One question as a form. `placed` means the reading has a place for it, which its Show in page
+ * control goes to; any other question is about the whole document, and says so. When an option carries stories or shots the options
  * are laid out side by side as cards, each with its media under its title. A closed question is
  * collapsed: its resolution and the chosen option show, the rest sits behind a disclosure. The
  * page undoes that when the reviewer reopens it.
  */
 export function renderQuestion(
   q: Question,
-  inline = false,
+  placed = false,
   doc: Pick<DocMeta, 'storybook'> = {},
 ): string {
   const id = escapeHtml(q.id)
@@ -76,7 +77,7 @@ export function renderQuestion(
   <textarea rows="2" data-question-note="${id}" placeholder="${q.kind === 'text' ? 'Your answer' : 'Optional note'}"${dis}></textarea>`
   const pri = labelled(q.priority) ? q.priority : ''
   return `<article class="question${closed ? ' closed' : ''}${side ? ' wide' : ''}${pri ? ` pri-${pri}` : ''}" id="q-${id}" data-question="${id}"${pri ? ` data-priority="${pri}"` : ''}>
-  ${pri ? `<span class="q-pri ${pri}">${PRIORITY_LABEL[pri]}</span>` : ''}${q.group ? `<span class="q-group">${escapeHtml(q.group)}</span>` : ''}<span class="state"></span><span class="q-flags"></span><p class="prompt">${prose(q.prompt).replace(/^<p>|<\/p>$/g, '')}${q.about && !inline ? ` <a href="#" class="about" data-select="${escapeHtml(q.about)}">↗ see</a>` : ''}</p>
+  ${pri ? `<span class="q-pri ${pri}">${PRIORITY_LABEL[pri]}</span>` : ''}${q.group ? `<span class="q-group">${escapeHtml(q.group)}</span>` : ''}<span class="state"></span><span class="q-flags"></span><p class="prompt">${prose(q.prompt).replace(/^<p>|<\/p>$/g, '')}</p>${placed ? showBtn(`q:${id}`) : '<p class="q-on">About the whole document</p>'}
   ${
     closed
       ? `<div class="resolution">${prose(q.resolution) || '<p>Closed.</p>'}</div><p class="decided" data-decided="${id}"${only ? '' : ' hidden'}>Chosen: <b>${escapeHtml(only)}</b></p>

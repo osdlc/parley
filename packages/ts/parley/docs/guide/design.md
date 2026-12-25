@@ -87,9 +87,18 @@ parley; this file is for people changing it.
   reading, so the item's details open in the reading instead.
 - Every question and thread with a place in the reading is a mark (`src/lib/page/marks.ts`). One
   list of marks and one measure of where a mark is on screen draw both the line down the right
-  edge and the pins in the margin, and both open a mark the same way. The line and the pins are for
+  edge and the pins in the margin, and both open a mark the same way. An expanded diagram draws
+  the pins of its own steps from the same list. Everything that goes to a place in the reading goes
+  through one function, `showInPage`. The line and the pins are for
   a pointer: the keys (`n`, `p`, `u`, `j`, `k`), the contents and the conversation reach the same
   questions and threads from the keyboard.
+- A selected item has one look everywhere (`SELECTED_CSS` in `src/lib/page/styles.ts`): a 2px ring
+  and a light fill. A state is a mark with a word (a dot, a clock, a pencil, a badge), not a stripe
+  down the left edge: a stripe is for words the author sets apart, such as a callout or a resolution.
+- Undo of a deleted thread holds the deletion back from the save. The server takes no agent's reply
+  from a page, so a thread deleted there and put back would lose them.
+- A drawing's cut label shows whole in the page's own tip (`data-tip`), not an SVG `<title>`: a
+  browser's tooltip can stay up after the pointer has gone.
 - The reading and each pane scroll on their own; the window never scrolls.
 - The verdict is given once, at the end of a round: **Finish review** opens a sheet that lists what
   is still open and the out-of-date answers, takes the reviewer's text about the whole document, and
@@ -99,8 +108,8 @@ parley; this file is for people changing it.
   and `summary`; the agent's `--new-round` returns it to `reviewing` when it revises; with no
   verdict to clear it changes nothing. A setting that could sit in any state was replaced by this
   one act, so the verdict cannot disagree with the answers.
-- The page states the sending rule at the head of the Questions tab: comments and asks go to the
-  agent now; answers go when you finish. A comment is sent as it is added; **Save draft** keeps it
+- The page states the sending rule at the head of the Questions tab: comments, replies and asks go to the
+  agent when you send them; drafts and answers go when you finish. A comment is sent as it is added; **Save draft** keeps it
   private until **Send**. A question asked back, or a note beside a chosen option, is sent with its
   own button. A chosen option with no words and a free-text answer are answers: they open no thread
   and go with the verdict, which stamps them `sent`. **Reopen question** shows only on a closed
@@ -128,13 +137,13 @@ parley; this file is for people changing it.
   strip it before pasting. Every block writes its own markdown beside its HTML.
 - The status island carries a question progress meter when a document asks questions: one segment
   per question, red, amber or green with a tick, each a jump to the question; the tally beside it
-  ("1 of 5 answered") is the answered count in words, and the island's bar shows the same count
-  short ("1/5"). Amber is an ask, or an answer given to an earlier
+  ("1 of 5 answered") is the answered count in words, and the island's bar shows the same count short
+  ("1/5 answered"). A question the agent closed is not in it. Amber is an ask, or an answer given to an earlier
   wording of the question: such an answer is out of date, does not count as answered, and is listed
   in the Finish sheet until the reviewer answers again or presses **Keep answer**. Arrows beside the
   meter and `n`/`p` step through the questions, with shift for open ones only. A question with
   `priority: high` is listed first, after any blocking one, in the meter and the Questions tab,
-  labelled "High priority" with a mark and a red edge, and its meter bar is taller; the tally adds
+  labelled "High priority" with a mark, and its meter bar is taller; the tally adds
   "N high priority open", and a contents count shows a `!` while an open high question is under the
   row. A `low` question is labelled quietly and listed last. Priority is not part of the question
   hash: changing it never makes an answer out of date. A `blocking` question sorts above high, is

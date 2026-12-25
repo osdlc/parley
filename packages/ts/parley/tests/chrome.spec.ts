@@ -15,7 +15,7 @@ import { chromium, expect, test } from '@playwright/test'
 import { renderDoc } from '../src/lib/compose.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { openThread } from './panes.ts'
+import { replyIn } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -198,12 +198,12 @@ test.describe('the contents button and the floating contents', () => {
     const ring = () =>
       page.evaluate<string>(`document.querySelector('#thumb').style.getPropertyValue('--p')`)
     expect(await ring()).toBe('0')
-    expect(await text(page, '#island-n')).toBe('0/5')
+    expect(await text(page, '#island-n')).toBe('0/5 answered')
     await page.evaluate(
       `document.querySelector('.question[data-question="q-batch"] input[type="radio"]').click()`,
     )
     await page.waitForFunction(
-      `document.querySelector('#island-n').textContent === '1/5'`,
+      `document.querySelector('#island-n').textContent === '1/5 answered'`,
       undefined,
       WAIT,
     )
@@ -316,20 +316,15 @@ test.describe('the corner island', () => {
     await page.close()
   })
 
-  test('the switch flips light and dark, and Settings shows the same choice', async () => {
+  test('the fold-out’s Appearance is the one light and dark switch, and Settings shows the same choice', async () => {
     test.setTimeout(60_000)
     const page = await open()
-    await page.emulateMedia({ colorScheme: 'light' })
-    const theme = () => page.evaluate<string>(`document.documentElement.dataset.theme || 'system'`)
-    expect(await attr(page, '#theme-flip', 'aria-label')).toBe('Switch to dark')
-    await page.click('#theme-flip')
-    expect(await theme()).toBe('dark')
-    expect(await attr(page, '#theme-flip', 'aria-label')).toBe('Switch to light')
+    expect(await count(page, '#corner .corner-btn')).toBe(2)
+    await page.click('#corner-btn')
+    await page.click('#corner-more [data-theme-choice="dark"]')
+    expect(await page.evaluate<string>(`document.documentElement.dataset.theme`)).toBe('dark')
     expect(await stored(page, 'theme')).toBe('dark')
-    for (const group of ['#theme', '#corner-more'])
-      expect(await attr(page, `${group} [data-theme-choice="dark"]`, 'aria-checked')).toBe('true')
-    await page.click('#theme-flip')
-    expect(await theme()).toBe('light')
+    expect(await attr(page, '#theme [data-theme-choice="dark"]', 'aria-checked')).toBe('true')
     await page.close()
   })
 
@@ -390,9 +385,9 @@ test('a matrix’s corner cell stays in its table, and the corner island’s but
     // The element at each button's centre is the button itself.
     expect(
       await page.evaluate<string[]>(
-        `['talk', 'theme-flip', 'corner-btn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return at.closest('button') ? at.closest('button').id : at.outerHTML.slice(0, 60) })`,
+        `['talk', 'corner-btn'].map((id) => { const r = document.getElementById(id).getBoundingClientRect(); const at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); return at.closest('button') ? at.closest('button').id : at.outerHTML.slice(0, 60) })`,
       ),
-    ).toEqual(['talk', 'theme-flip', 'corner-btn'])
+    ).toEqual(['talk', 'corner-btn'])
     await page.close()
   }
 })
@@ -507,7 +502,7 @@ test.describe('the line and the pins', () => {
     expect(await count(page, '.line-mark.t')).toBe(2)
     expect(await count(page, '.line-mark.t.new')).toBe(1)
     expect(await attr(page, '.line-mark.t.new', 'aria-label')).toBe(
-      'Thread with a new reply: Is one column enough?',
+      'Thread, 2 messages, new reply: Is one column enough?',
     )
     // In reading order: the thread on the summary's words comes first.
     expect(
@@ -550,7 +545,9 @@ test.describe('the line and the pins', () => {
     const [x, y] = await centre(page, '.line-mark.t.new')
     await page.mouse.move(x, y)
     await page.waitForFunction(`!document.querySelector('#line-tip').hidden`, undefined, WAIT)
-    expect(await text(page, '#line-tip')).toBe('Thread with a new reply: Is one column enough?')
+    expect(await text(page, '#line-tip')).toBe(
+      'Thread, 2 messages, new reply: Is one column enough?',
+    )
     const line = await box(page, '#line')
     await page.mouse.down()
     await page.mouse.move(x, line.y + line.height * 0.6, { steps: 8 })
@@ -585,7 +582,13 @@ test.describe('the line and the pins', () => {
     )
     expect(pin.y).toBeGreaterThanOrEqual(words.top - 2)
     expect(pin.y).toBeLessThan(words.bottom + 24)
-    expect(await attr(page, '.pins .pin.t.new', 'data-n')).toBe('2')
+    expect(await attr(page, '.pins .pin.t.new', 'data-t')).toMatch(/^2 messages · /)
+    // A bubble, not a digit: a number there would read as an item's.
+    expect(
+      await page.evaluate<string>(
+        `getComputedStyle(document.querySelector('.pins .pin.t.new'), '::before').content`,
+      ),
+    ).toBe('""')
     // Its outline and hairline light up with it.
     await page.hover('.pins .pin.t.new')
     expect(await count(page, '.pins .pin-box.hot')).toBeGreaterThan(0)
@@ -661,7 +664,7 @@ test.describe('the keys sheet', () => {
     }
     await page.keyboard.press('m')
     await typed('the chat box')
-    await openThread(page, 'c1')
+    await replyIn(page, 'c1')
     await typed('a reply box')
     await page.click('#tab-questions')
     await page.click('#q-q-batch textarea')
@@ -682,7 +685,6 @@ test.describe('a phone', () => {
       test.setTimeout(60_000)
       const page = await open(init, 390, true)
       expect(await has(page, 'floating')).toBe(true)
-      expect(await shown(page, '#theme-flip')).toBe(false)
       // Nothing is wider than the screen.
       expect(await page.evaluate<number>(`document.documentElement.scrollWidth`)).toBe(390)
       for (const sel of ['#thumb', '#island-bar', '#talk', '#corner-btn']) {

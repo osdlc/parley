@@ -4,7 +4,7 @@
 export const REVIEW_PROGRESS_HTML = `<span id="review-progress" class="progress" hidden></span>`
 
 /** The status island's actions: Finish review, and the verdict chip after. */
-export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary">Finish review</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="link">Change verdict</button></span></div>`
+export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary finish-btn">Finish review</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="link">Change verdict</button></span></div>`
 
 /** The verdict sheet. */
 export const FINISH_SHEET_HTML = `<div id="finish-sheet" class="sheet" hidden><div class="sheet-body" role="dialog" aria-modal="true" aria-labelledby="finish-title">
@@ -12,9 +12,10 @@ export const FINISH_SHEET_HTML = `<div id="finish-sheet" class="sheet" hidden><d
   <p class="sheet-lead"><span id="finish-how">The verdict goes to the agent with everything you have answered and sent.</span> <b>Request changes</b>: revise and come back. <b>Approve</b>: build it.</p>
   <div id="finish-blocking" class="finish-warn" role="alert" hidden></div>
   <h4 id="finish-open-head"></h4><ul id="finish-open" class="finish-open"></ul>
-  <label class="finish-label" for="finish-summary">About the whole document</label>
-  <textarea id="finish-summary" rows="3" placeholder="Anything for the agent about the document as a whole (optional)"></textarea>
-  <div class="form-row"><button type="button" id="finish-cancel" class="quiet">Cancel</button><span class="spacer"></span><button type="button" id="finish-changes" class="quiet">Request changes</button><button type="button" id="finish-approve" class="primary">Approve</button></div>
+  <label class="finish-label" for="finish-summary">Note with your verdict</label>
+  <textarea id="finish-summary" rows="3" placeholder="Optional"></textarea>
+  <p id="finish-why" class="sheet-lead" hidden></p>
+  <div class="form-row"><button type="button" id="finish-cancel" class="quiet">Cancel</button><span class="spacer"></span><button type="button" id="finish-changes" class="quiet">Request changes</button><button type="button" id="finish-approve" class="primary" aria-describedby="finish-why">Approve</button></div>
 </div></div>`
 
 /** Waiting threads, the sheet and the verdict chip. */
@@ -24,7 +25,7 @@ export const FINISH_CSS = `\
 .verdict-note { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 860px) { .verdict-note { display: none; } }
 .progress { font-size: 12px; color: var(--muted); white-space: nowrap; }
-#finish { border-radius: 999px; font-weight: 600; white-space: nowrap; }
+.finish-btn { padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
 .verdict-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .verdict-chip.v-ok { background: var(--ok-soft); color: var(--ok-text); }
 .verdict-chip.v-warn { background: var(--warn-soft); color: var(--warn-text); }
@@ -39,7 +40,7 @@ export const FINISH_CSS = `\
 .finish-open li.q::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-right: 8px; vertical-align: 1px; }
 .finish-open li.q.out-of-date::before { background: var(--warn); }
 .finish-open .why { color: var(--warn-text); font-size: 12px; margin-left: 6px; }
-.finish-warn { padding: 8px 12px; border: 1px solid var(--danger); border-left-width: 4px; border-radius: var(--radius-sm); background: var(--danger-soft); font-size: 13px; }
+.finish-warn { padding: 8px 12px; border: 1px solid var(--danger); border-radius: var(--radius-sm); background: var(--danger-soft); font-size: 13px; }
 .finish-warn ul { margin: 4px 0 0; padding-left: 18px; }
 .finish-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: -6px; }
 .finish-open li a, .finish-warn li a { color: var(--fg); } .finish-open li a:hover, .finish-warn li a:hover { color: var(--accent); }
@@ -72,11 +73,14 @@ export const FINISH_JS = `\
     const prog = $('#review-progress'); prog.textContent = o.awaiting ? o.awaiting + ' waiting for a reply' : ''; prog.hidden = !o.awaiting || !!finished;
     btn.hidden = !!finished; $('#verdict-note').hidden = !finished;
     // The foot of the Questions tab: what is left before finishing.
-    const left = [o.questions.length ? o.questions.length + ' open' : '', o.outOfDate.length ? o.outOfDate.length + ' out of date' : '', o.unsent ? o.unsent + ' not sent' : '', o.awaiting ? o.awaiting + ' waiting on the agent' : ''].filter(Boolean);
-    $('#q-finish-text').textContent = finished ? 'Review finished' : left.length ? left.join(' · ') : 'Nothing left open';
+    const left = [o.questions.length ? o.questions.length + ' open' : '', o.outOfDate.length ? o.outOfDate.length + ' out of date' : '', o.unsent ? o.unsent + (o.unsent === 1 ? ' draft' : ' drafts') : '', o.awaiting ? o.awaiting + ' waiting for a reply' : ''].filter(Boolean);
+    $('#q-finish-text').textContent = finished ? verdictWord() : left.length ? left.join(' · ') : 'Nothing left open';
+    const fb = $('[data-finish]'); fb.textContent = finished ? 'Change verdict' : 'Finish review'; fb.classList.toggle('primary', !finished); fb.classList.toggle('quiet', !!finished);
     const chip = $('#verdict-chip'); chip.hidden = !finished;
-    if (finished) { chip.className = 'verdict-chip ' + (answers.verdict === 'approved' ? 'v-ok' : 'v-warn'); $('.vc-label', chip).textContent = answers.verdict === 'approved' ? 'Approved' : 'Changes requested'; chip.title = 'Finished ' + clock(answers.finished) + (answers.summary ? '\\n' + answers.summary : '') + '\\n' + $('#verdict-note').textContent; }
+    if (finished) { chip.className = 'verdict-chip ' + (answers.verdict === 'approved' ? 'v-ok' : 'v-warn'); $('.vc-label', chip).textContent = verdictWord(); chip.title = 'Finished ' + clock(answers.finished) + (answers.summary ? '\\n' + answers.summary : '') + '\\n' + $('#verdict-note').textContent; }
   }
+  /** The verdict in words; '' while the review is open. */
+  function verdictWord() { return !answers.finished || answers.verdict === 'reviewing' ? '' : answers.verdict === 'approved' ? 'Approved' : 'Changes requested'; }
   const sheet = $('#finish-sheet');
   /** The sheet's list of open items and the Approve state; rerun when a revision lands while it is open. */
   function renderSheet() {
@@ -94,12 +98,13 @@ export const FINISH_JS = `\
     for (const q of ood.slice(0, 6)) rows.push(row(q, 'q out-of-date', '<span class="why">out of date</span>'));
     if (ood.length > 6) rows.push('<li class="q out-of-date">… and ' + (ood.length - 6) + ' more out of date</li>');
     if (o.awaiting) rows.push('<li>' + o.awaiting + ' thread' + (o.awaiting === 1 ? '' : 's') + ' waiting for a reply</li>');
-    if (o.unsent) rows.push('<li>' + o.unsent + ' draft' + (o.unsent === 1 ? '' : 's') + ' not yet sent; finishing sends them</li>');
+    if (o.unsent) rows.push('<li>' + o.unsent + ' draft' + (o.unsent === 1 ? '' : 's') + '; finishing sends ' + (o.unsent === 1 ? 'it' : 'them') + '</li>');
     const head = [o.questions.length ? plural(o.questions.length, 'question', 'questions') + ' still open' : '', o.outOfDate.length ? plural(o.outOfDate.length, 'answer needs', 'answers need') + ' a look' : ''].filter(Boolean).join(' · ');
     $('#finish-open-head').textContent = head || (DATA.questions.length ? 'Every question is answered' : rows.length ? 'Still open' : '');
     $('#finish-open').innerHTML = rows.join('');
     const blocked = o.questions.length + o.outOfDate.length;
-    const approve = $('#finish-approve'); approve.disabled = blocked > 0; approve.title = o.questions.length ? 'Answer every question to approve' : o.outOfDate.length ? 'Answer again or keep each out-of-date answer to approve' : 'The agent builds it';
+    const approve = $('#finish-approve'); approve.disabled = blocked > 0;
+    const why = $('#finish-why'); why.hidden = !blocked; why.textContent = o.questions.length ? 'Answer every question to approve.' : blocked ? 'Answer again or keep each out-of-date answer to approve.' : '';
   }
   function openSheet() {
     renderSheet();
@@ -119,12 +124,12 @@ export const FINISH_JS = `\
     if (bl.length) answers.blocking = bl; else delete answers.blocking;
     closeSheet(); renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save();
     if (!hosted) { download(); notice('Downloaded ' + exportName() + '. Give the file to the agent.'); return; }
-    notice((verdict === 'approved' ? 'Approved. The agent builds it.' : 'Changes requested. The agent revises and starts a new round.') + (away ? ' It goes when the server is back.' : ''));
+    notice(verdict === 'approved' ? 'Approved. ' + (agentWhen() || 'The agent builds it') : 'Changes requested. ' + (agentWhen() || 'The agent revises and starts a new round'));
   }
   function changeVerdict() { answers.verdict = 'reviewing'; delete answers.finished; delete answers.blocking; save(); renderReviewState(); renderComments(); notice('Verdict cleared'); }
   if ($('#finish')) {
     $('#finish').addEventListener('click', openSheet);
-    $('[data-finish]').addEventListener('click', openSheet);
+    $('[data-finish]').addEventListener('click', () => (verdictWord() ? changeVerdict() : openSheet()));
     $('#finish-cancel').addEventListener('click', closeSheet);
     $('#finish-changes').addEventListener('click', () => finish('changes-requested'));
     $('#finish-approve').addEventListener('click', () => { if (!$('#finish-approve').disabled) finish('approved'); });

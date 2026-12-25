@@ -310,7 +310,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
       return r.ok ? (await r.json()).path : null;
     } catch { return null; }
   }
-  // A region and its thread light each other up, in the viewer and on the page's images; a click on one goes to the other.
+  // A region and its thread light each other up, in the viewer and on the page's images; a click on the region goes to its thread.
   document.addEventListener('mouseover', (e) => {
     if (!document.querySelector('.region[data-region]')) return;
     const li = e.target.closest('li[data-comment]'); const rg = e.target.closest('.region[data-region]');
@@ -318,12 +318,6 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
     $$('.region[data-region]').forEach((r) => r.classList.toggle('hot', r.dataset.region === id));
   });
   vdoc.addEventListener('click', (e) => { const rg = e.target.closest('.region[data-region]'); if (rg) flashThread(rg.dataset.region); });
-  document.addEventListener('click', (e) => {
-    const chip = e.target.closest('[data-region-of]'); if (!chip) return;
-    const rg = $$('.region[data-region="' + CSS.escape(chip.dataset.regionOf) + '"]').find((r) => r.getClientRects().length); if (!rg) return;
-    rectSelect(rg.dataset.region);
-    rg.scrollIntoView({ block: 'center', behavior: 'smooth' }); rg.classList.remove('flash'); void rg.offsetWidth; rg.classList.add('flash');
-  });
   function flashThread(id) {
     const li = $('#viewer li[data-comment="' + CSS.escape(id) + '"]'); if (!li) return;
     li.scrollIntoView({ block: 'center', behavior: 'smooth' }); li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash');
