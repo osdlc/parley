@@ -196,14 +196,14 @@ test.describe('comments on an expanded figure', () => {
     await page.close()
   })
 
-  test('narrow screen: the overlay stays full width and the panel opens on top of it', async () => {
+  test('narrow screen: the overlay keeps its width beside the line and the panel opens on top of it', async () => {
     const page = await open(700)
     await expand(page)
     expect(
       await page.evaluate<number>(
         `document.querySelector('#lightbox').getBoundingClientRect().right`,
       ),
-    ).toBe(700)
+    ).toBe(680)
     await step(page, STEP).click()
     await expect(page.locator('body')).toHaveClass(/right-open/)
     const seen = await page.evaluate<{ right: number; hit: boolean }>(`(() => {
@@ -211,7 +211,7 @@ test.describe('comments on an expanded figure', () => {
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       return { right: document.querySelector('#lightbox').getBoundingClientRect().right, hit: !!hit && !!hit.closest('#right') }
     })()`)
-    expect(seen.right).toBe(700)
+    expect(seen.right).toBe(680)
     expect(seen.hit).toBe(true)
     // The close button sits above the panel, so the figure can still be closed by touch.
     expect(

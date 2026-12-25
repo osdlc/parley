@@ -134,8 +134,8 @@ test.describe('answers file and document values on the page', () => {
     expect(await page.evaluate<number>(`document.querySelectorAll('[data-pwn]').length`)).toBe(0)
     expect(await page.evaluate<number>(`document.querySelectorAll('li.thread').length`)).toBe(1)
     expect(
-      await page.evaluate<string>(`document.querySelector('.quote[data-jump]').dataset.jump`),
-    ).toBe(ID)
+      await page.evaluate<string>(`document.querySelector('.thread .show-in').dataset.show`),
+    ).toBe(`t:${ID}`)
     expect(await page.evaluate<string>(`document.querySelector('li.thread').dataset.comment`)).toBe(
       ID,
     )

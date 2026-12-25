@@ -143,16 +143,8 @@ export const ANNOTATIONS_JS = `\
   document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape' && !anno.hidden) hideAnno();
     // c: the keyboard way to comment on the selected words.
-    if (e.key === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey && pendingSel && !e.target.matches('textarea, input, select') && !overlayOpen()) { e.preventDefault(); commentOnWords(); }
+    if (e.key === 'c' && !e.metaKey && !e.ctrlKey && !e.altKey && pendingSel && !isTyping(e) && !overlayOpen()) { e.preventDefault(); commentOnWords(); }
   });
-  document.addEventListener('click', (e) => {
-    const j = e.target.closest('[data-jump]'); if (!j) return;
-    e.stopPropagation();
-    const c = answers.comments.find((x) => x.id === j.dataset.jump); if (!c) return;
-    const rs = resolveQuote(c); if (!rs.length) return;
-    paintQuotes(c.id); setTimeout(() => paintQuotes(), 1200);
-    const el = rs[0].startContainer.parentElement; revealNode(el); el.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }, true);
   document.addEventListener('mouseover', (e) => { const li = e.target.closest('li[data-comment]'); if (li) paintQuotes(li.dataset.comment); });
   document.addEventListener('mouseout', (e) => { const li = e.target.closest('li[data-comment]'); if (li) paintQuotes(); });
 `
@@ -173,7 +165,7 @@ export const QUOTED_WORDS_JS = `\
     const li = $('li[data-comment="' + CSS.escape(id) + '"]'); if (!li) return;
     reveal(li); li.scrollIntoView({ block: 'center' });
     li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash');
-    const ta = focus && $('.reply-form textarea', li); if (ta) ta.focus({ preventScroll: true });
+    if (focus) focusBack($('#tab-doc'));
   }
   let hoverRaf = 0, hoverOn = null;
   document.addEventListener('mousemove', (e) => {

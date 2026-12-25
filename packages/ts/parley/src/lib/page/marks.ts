@@ -26,9 +26,10 @@ export const MARKS_CSS = `\
 .line-mark.q i { width: 7px; height: 7px; border: 1.5px solid var(--danger); border-radius: 50%; background: var(--pane); }
 .line-mark.q.asked i { border-color: var(--warn); background: var(--warn); }
 .line-mark.q.answered i { width: 5px; height: 5px; border-color: var(--ok); background: var(--ok); }
-.line-mark.q.blocking:not(.answered) i { width: 9px; height: 9px; background: var(--danger); }
+.line-mark.q.blocking:where(:not(.answered)) i { width: 9px; height: 9px; background: var(--danger); }
 .line-mark.t i { width: 11px; height: 2px; border-radius: 1px; background: var(--muted); }
 .line-mark.t.new i { height: 3px; background: var(--accent); }
+.line-mark.q.new i { border-color: var(--accent); background: var(--accent); }
 .line-tip { position: fixed; z-index: 15; max-width: min(280px, calc(100vw - 60px)); padding: 6px 10px; border-radius: 10px; background: var(--pane); box-shadow: var(--shadow), 0 0 0 1px var(--line); font-size: 12px; line-height: 1.4; pointer-events: none; }
 /* Pins: one beside each place a question or a thread is about, with a hairline to a faint outline
    on the place. They scroll with the reading. Their words are attributes, so no search of the
@@ -43,14 +44,22 @@ export const MARKS_CSS = `\
 .pin-box.q { box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 16%, transparent); }
 .pin-box.hot { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--accent) 20%, transparent); }
 .pin-box.q.hot { background: color-mix(in srgb, var(--danger-text) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--danger-text) 18%, transparent); }
-.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--accent-soft); color: var(--accent); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
-.pin::before { content: attr(data-n); flex: none; width: 18px; text-align: center; }
-.pin::after { content: attr(data-t); padding-right: 9px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fg); }
-.pin.q { background: var(--danger-soft); color: var(--danger-text); }
-.pin.q.answered { background: var(--code-bg); color: var(--muted); }
-.pin.t.new { background: var(--accent-fill); color: #fff; }
-.pin.hot, .pin:focus-visible { z-index: 2; max-width: var(--pin-max, 240px); background: var(--pane); color: var(--accent); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow); }
-.pin.q.hot { color: var(--danger-text); }
+.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--pin-bg); color: var(--pin-fg); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
+.pin::before { content: '?'; flex: none; width: 18px; text-align: center; }
+/* A thread is the contents' bubble. A digit here would read as an item's number. */
+.pin.t::before { content: ''; width: 8px; height: 8px; margin: 0 5px; border-radius: 2px 2px 2px 0; background: currentColor; }
+.pin::after { content: attr(data-t); min-width: 0; padding-right: 9px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fg); }
+/* A state sets the pin's colours: its fill, its sign on the fill, and its sign once the pin is open on
+   the pane's own colour. :where keeps every state at one weight, so the last that applies wins. */
+.pin { --pin-bg: var(--accent-soft); --pin-fg: var(--accent); --pin-open: var(--accent); }
+.pin:where(.q) { --pin-bg: var(--danger-soft); --pin-fg: var(--danger-text); --pin-open: var(--danger-text); }
+.pin:where(.q.asked) { --pin-bg: var(--warn-soft); --pin-fg: var(--warn-text); --pin-open: var(--warn-text); }
+.pin:where(.q.blocking) { --pin-bg: var(--danger-text); --pin-fg: var(--pane); --pin-open: var(--danger-text); }
+.pin:where(.q.answered) { --pin-bg: var(--ok-soft); --pin-fg: var(--ok-text); --pin-open: var(--ok-text); }
+.pin:where(.new) { --pin-bg: var(--accent-fill); --pin-fg: #fff; --pin-open: var(--accent); }
+.pin:is(.hot, :focus-visible) { z-index: 2; max-width: var(--pin-max, 240px); background: var(--pane); color: var(--pin-open); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow); }
+/* No room for the words beside the pin: the line's label says them, to its left. */
+.pins.tight .pin.hot { max-width: 18px; }
 @media (max-width: 760px) {
   .line { top: 56px; }
   :root[data-style="bars"] .line { top: 60px; }
@@ -70,20 +79,39 @@ export const MARKS_JS = `\
   // Threads and questions redraw many times in one update, and a draw measures the reading: it runs once, after them.
   function marksSoon() { clearTimeout(marksT); marksT = setTimeout(drawMarks, 150); }
   /** The element in the reading that shows id: the item, else its block. */
-  function placeEl(id) { if (!id) return null; const q = CSS.escape(id); return $('#left [data-node="' + q + '"]') || $('#left [data-block="' + q + '"]'); }
-  /** Every question and thread: its kind, state and words, and the element or the words it is about. */
+  function placeEl(id) { if (!id) return null; const q = CSS.escape(id); return $('#left [data-node="' + q + '"]') || $('#left [data-block="' + q + '"]') || moreOf(id); }
+  /**
+   * What a question ('q'), a thread ('t') or a thread on the open file ('f') is about: {el, range},
+   * range for quoted words that are still there. Null for the whole document.
+   */
+  function placeOf(kind, id) {
+    let el, range = null;
+    if (kind === 'n') el = placeEl(id);
+    else if (kind === 'c') { range = composeOn && composeOn.selector.type === 'TextQuoteSelector' ? resolveQuote(composeOn)[0] : null; el = range ? null : composeOn && composeOn.el || placeEl(formFor.node); }
+    else if (kind === 'f') { el = $('#viewer-doc [data-region="' + CSS.escape(id) + '"]'); range = el ? null : resolveQuote(answers.comments.find((x) => x.id === id))[0]; }
+    else if (kind === 'q') el = $('#left .q-link[data-nav-question="' + CSS.escape(id) + '"]') || placeEl((QBY[id] || {}).about) || placeEl(DATA.qAt[id]);
+    else {
+      const c = answers.comments.find((x) => x.id === id), sec = c && (DATA.sectionOf[c.node] || c.node); if (!c || sec === DATA.doc) return null;
+      if (c.selector && c.selector.type === 'TextQuoteSelector') range = resolveQuote(c).find((r) => left.contains(r.startContainer)) || null;
+      el = $('#left [data-region="' + CSS.escape(id) + '"]') || placeEl(c.node) || placeEl(sec);
+    }
+    return el || range ? { el, range } : null;
+  }
+  /** Every question and thread: its kind, state and words, and its place. */
   function readMarks() {
     const out = [];
-    for (const q of DATA.questions) out.push({ kind: 'q', id: q.id, n: '?', state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', pri: q.priority === 'blocking' ? ' blocking' : '', text: String(q.prompt).replace(/\\x60/g, ''), el: $('#left .q-link[data-nav-question="' + CSS.escape(q.id) + '"]') || placeEl(DATA.qAt[q.id]) });
+    for (const q of DATA.questions) { const replies = (answers.choices[q.id] || {}).replies || []; out.push({ kind: 'q', id: q.id, state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', more: (q.priority === 'blocking' ? ' blocking' : '') + (replies.some((x) => isUnread(x, replies)) ? ' new' : ''), text: String(q.prompt).replace(/\\x60/g, ''), ...placeOf('q', q.id) }); }
     for (const c of answers.comments) {
       // The whole document's conversation is the Agent chat tab: it has no place in the reading.
       const sec = DATA.sectionOf[c.node] || c.node; if (sec === DATA.doc) continue;
       const replies = c.replies || [];
-      out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: replies.some((m) => isUnread(m, replies)) ? 'new' : 'read', pri: '', text: String(c.text), range: c.selector && c.selector.type === 'TextQuoteSelector' ? resolveQuote(c)[0] : null, el: $('#left [data-region="' + CSS.escape(c.id) + '"]') || placeEl(c.node) || placeEl(sec) });
+      out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: '', more: replies.some((x) => isUnread(x, replies)) ? ' new' : '', text: String(c.text), ...placeOf('t', c.id) });
     }
     return out;
   }
-  const markName = (m) => (m.kind === 'q' ? 'Question, ' + (m.state === 'open' ? 'needs your answer' : m.state === 'asked' ? 'asked back' : 'answered') : m.state === 'new' ? 'Thread with a new reply' : 'Thread') + ': ' + m.text.replace(/\\s+/g, ' ').slice(0, 80);
+  const cutTo = (t, n) => { t = t.replace(/\\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+  const messages = (m) => m.n + (m.n === 1 ? ' message' : ' messages');
+  const markName = (m) => (m.kind === 'q' ? 'Question, ' + (m.state === 'open' ? 'needs your answer' : m.state === 'asked' ? 'asked back' : 'answered') + (m.more.includes('blocking') ? ', blocking' : '') : 'Thread, ' + messages(m)) + (m.more.includes('new') ? ', new reply' : '') + ': ' + cutTo(m.text, 80);
   /**
    * Where a mark is on screen: a box for each line of its words, else one around its element. Words
    * inside a closed fold have no place of their own, so the nearest element that shows stands in.
@@ -101,10 +129,13 @@ export const MARKS_JS = `\
       if (lines.length) return lines.map((l) => ({ left: l.left - 3, right: l.right + 3, top: l.top - 1, bottom: l.bottom + 1 }));
     }
     let el = r ? r.startContainer.parentElement : m.el;
+    // A closed fold still measures what it hides, so its item stands in, else the fold itself.
+    for (let d = el, f; d && (f = d.closest('details:not([open])')); d = f.parentElement) if (el !== f && !el.closest('summary')) el = f.closest('[data-node]') || f;
     while (el && el !== left && !el.getClientRects().length) el = el.parentElement;
     if (!el || !left.contains(el) || el === left) return [];
-    const b = el.getBoundingClientRect();
-    return [{ left: b.left - 8, right: b.right + 8, top: b.top - 6, bottom: b.bottom + 6 }];
+    // A row wider than the box it scrolls in ends at the reading's edge.
+    const b = el.getBoundingClientRect(), edge = left.getBoundingClientRect().left + left.clientWidth - 1;
+    return [{ left: Math.min(b.left - 8, edge), right: Math.min(b.right + 8, edge), top: b.top - 6, bottom: b.bottom + 6 }];
   }
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
   function fracAt(y) { return Math.max(0, Math.min(1, (y - left.getBoundingClientRect().top + left.scrollTop) / (left.scrollHeight || 1))); }
@@ -116,7 +147,7 @@ export const MARKS_JS = `\
     // A mark with no place (a question about nothing, a thread whose item is gone) sits at the end.
     for (const m of marks) { m.rects = markRects(m); m.frac = m.rects.length ? fracAt(m.rects[0].top) : 1; }
     marks.sort((a, b) => a.frac - b.frac);
-    drawLine(); drawPins();
+    drawLine(); drawPins(); drawFigurePins();
   }
   function drawLine() {
     lineH = lineEl.clientHeight; lineBox.textContent = '';
@@ -126,7 +157,7 @@ export const MARKS_JS = `\
     const ys = marks.map((m) => (y = Math.max(m.frac * lineH, y + gap)));
     y = lineH + gap; for (let i = ys.length; i--;) y = ys[i] = Math.min(ys[i], y - gap);
     marks.forEach((m, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'line-mark ' + m.kind + ' ' + m.state + m.pri;
+      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'line-mark ' + m.kind + ' ' + m.state + m.more;
       b.dataset.i = String(i); b.style.top = ys[i] + 'px'; b.setAttribute('aria-label', markName(m)); b.appendChild(document.createElement('i'));
       lineBox.appendChild(b);
     });
@@ -137,7 +168,11 @@ export const MARKS_JS = `\
     const sh = left.scrollHeight || 1;
     lineView.style.top = (left.scrollTop / sh) * lineH + 'px'; lineView.style.height = Math.max(14, (left.clientHeight / sh) * lineH) + 'px';
   }
-  left.addEventListener('scroll', drawView, { passive: true });
+  left.addEventListener('scroll', () => { drawView(); if (!press) hideTip(); }, { passive: true });
+  function pinEl(m, i) {
+    const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.more;
+    pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + cutTo(m.text, 90); pin.setAttribute('aria-label', markName(m)); return pin;
+  }
   function drawPins() {
     const inner = $('.left-inner'); let layer = $(':scope > .pins', inner);
     if (!layer) { layer = document.createElement('div'); layer.className = 'pins'; inner.appendChild(layer); }
@@ -147,13 +182,13 @@ export const MARKS_JS = `\
     // than a floating conversation. It never passes the reading's edge, which would let it scroll sideways.
     const edge = Math.min(left.getBoundingClientRect().right, floats() && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
     const x = Math.min(ib.width + (phone ? 2 : 16), edge - ib.left - 18);
-    layer.style.setProperty('--pin-max', Math.max(18, Math.min(240, edge - ib.left - x)) + 'px');
+    const max = Math.max(18, Math.min(240, edge - ib.left - x));
+    layer.style.setProperty('--pin-max', max + 'px'); layer.classList.toggle('tight', max < 160);
     const parts = [svg]; let last = -99;
     const px = (el, l, t, w, h) => { el.style.left = l + 'px'; el.style.top = t + 'px'; if (w != null) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
     marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
       const y = Math.max(rs[0].top - ib.top, last + 24); last = y;
-      const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.pri;
-      pin.dataset.i = String(i); pin.dataset.n = String(m.n); pin.dataset.t = m.text.replace(/\\s+/g, ' ').slice(0, 90); pin.setAttribute('aria-label', markName(m)); px(pin, x, y);
+      const pin = pinEl(m, i); px(pin, x, y);
       parts.push(pin);
       for (const r of rs) { const box = document.createElement('i'); box.className = 'pin-box ' + m.kind; box.dataset.i = String(i); px(box, r.left - ib.left, r.top - ib.top, r.right - r.left, r.bottom - r.top); parts.push(box); }
       if (phone) return;
@@ -166,7 +201,11 @@ export const MARKS_JS = `\
     layer.replaceChildren(...parts);
   }
   /** A pin, its outline and its hairline light up together. */
-  const hotPin = (e, on) => { const b = e.target.closest && e.target.closest('.pin'); if (b) $$('.pins [data-i="' + b.dataset.i + '"]').forEach((x) => x.classList.toggle('hot', on)); };
+  const hotPin = (e, on) => {
+    const b = e.target.closest && e.target.closest('.pin'); if (!b) return;
+    $$('.pins [data-i="' + b.dataset.i + '"]').forEach((x) => x.classList.toggle('hot', on));
+    if (!on) hideTip(); else if (b.parentElement.classList.contains('tight') && e.pointerType === 'mouse') showTip(b, true);
+  };
   left.addEventListener('pointerover', (e) => hotPin(e, true));
   left.addEventListener('pointerout', (e) => hotPin(e, false));
   // The pins are redrawn when the reading changes size: a fold opens, a pane takes room, the text wraps.
@@ -176,34 +215,66 @@ export const MARKS_JS = `\
   left.addEventListener('transitionend', (e) => { if (e.target === left) drawMarks(); });
   function watchMarks() { marksRo.disconnect(); marksRo.observe(left); marksRo.observe($('.left-inner')); }
   watchMarks();
-  /** Bring what a mark is about into view in the reading, and flash it. */
-  function showPlace(m) {
-    const at = m.range ? m.range.startContainer.parentElement : m.el; if (!at) return;
+  // ---- Show in page: the one way to a place in the reading, for pins, the line, contents rows,
+  // threads, questions and the selected item
+  /**
+   * Bring a place into view and flash it: placeOf's, an item's ('n'), or what the open comment form is on ('c').
+   * Its folds open. It lands mid-screen, or at the top when it is taller than the screen. Under a
+   * conversation that covers the reading, the conversation drops to the lower half first. A place in
+   * the expanded figure shows there; for any other the figure closes.
+   */
+  function showInPage(kind, id) {
+    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats() && !roomMq.matches);
+    if (part) { peek(); showInFigure(part); return; }
+    const p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
-    revealNode(at);
-    at.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    if (m.range) { paintQuotes(m.id); setTimeout(() => paintQuotes(), 1200); return; }
-    at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash');
-    setTimeout(() => at.classList.remove('goto-flash'), 1700);
+    revealNode(at); peek();
+    const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
+    at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
+    flashPlace(at);
   }
+  function flashPlace(at) { at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash'); setTimeout(() => at.classList.remove('goto-flash'), 1700); }
+  // Capture: a thread's row does not also open under its control.
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { e.stopPropagation(); const of = b.dataset.show.match(/^(.):(.*)$/s); if (of) showInPage(of[1], of[2]); } }, true);
+  // The lowered conversation comes back up from a press on its head, or as the reader types in it.
+  $('#conv').addEventListener('click', (e) => { if (e.target.closest('.conv-head')) body.classList.remove('peek'); });
+  $('#conv').addEventListener('focusin', (e) => { if (e.target.matches('textarea')) body.classList.remove('peek'); });
   /** Open a mark: its question or its thread in the conversation, and its place in the reading. */
   function openMark(m) {
     if (!m) return;
-    hideTip(); folds.forEach((f) => f.close());
-    if (m.kind === 'q') showQuestion(m.id); else goToThread(m.id);
-    showPlace(m);
+    hideTip(); folds.forEach((f) => f.close()); figureFor(m.kind, m.id);
+    if (m.kind === 't') goToThread(m.id);
+    else { const on = (QBY[m.id] || {}).about; if (on && DATA.sectionOf[on]) select(on, { from: 'left', open: false }); showQuestion(m.id); }
+    showInPage(m.kind, m.id);
   }
   left.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
   // ---- the line under a pointer: a press on a mark opens it, a press elsewhere goes there, a drag
   // scrubs the reading and names what it passes. A finger opens the nearest mark, since they are small.
-  function showTip(b) {
+  /** The label of a mark on the line, or, beside, of a pin with no room for its own. */
+  function showTip(b, beside) {
     const m = marks[b.dataset.i]; if (!m) return;
     tipEl.textContent = markName(m); tipEl.hidden = false;
     const r = b.getBoundingClientRect();
-    tipEl.style.right = innerWidth - lineEl.getBoundingClientRect().left + 10 + 'px';
+    tipEl.style.right = innerWidth - (beside ? r.left - 8 : lineEl.getBoundingClientRect().left - 10) + 'px';
     tipEl.style.top = Math.max(10, Math.min(r.top + r.height / 2 - tipEl.offsetHeight / 2, innerHeight - tipEl.offsetHeight - 10)) + 'px';
   }
-  function hideTip() { tipEl.hidden = true; }
+  function hideTip() { tipEl.hidden = true; tipOn = null; }
+  // The tip of a part of a drawing (data-tip): a label that is cut, a chart's value. The page's own,
+  // since a browser's stays up after the pointer has gone. It goes with the pointer or the focus,
+  // and as anything scrolls or the window loses the focus.
+  let tipOn = null;
+  function partTip(el) {
+    if (el === tipOn) return; if (!el) { hideTip(); return; }
+    tipOn = el; tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
+    const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, x = Math.max(8, Math.min((r.left + r.right - w) / 2, innerWidth - w - 8));
+    tipEl.style.right = innerWidth - x - w + 'px'; tipEl.style.top = (r.top - h - 6 > 8 ? r.top - h - 6 : Math.min(r.bottom + 6, innerHeight - h - 8)) + 'px';
+  }
+  document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') partTip(e.target.closest('[data-tip]')); });
+  document.documentElement.addEventListener('pointerleave', () => partTip(null));
+  document.addEventListener('focusin', (e) => partTip(e.target.matches('[data-tip]:focus-visible') ? e.target : null));
+  addEventListener('blur', () => partTip(null));
+  document.addEventListener('scroll', () => partTip(null), true);
   function markAt(y, within) {
     let best = null, d = within;
     for (const b of $$('.line-mark', lineEl)) { const r = b.getBoundingClientRect(); const off = Math.abs(r.top + r.height / 2 - y); if (off < d) { d = off; best = b; } }

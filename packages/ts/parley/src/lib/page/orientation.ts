@@ -1,12 +1,11 @@
 /**
- * Orientation: the card a first visit shows at the head of the Threads tab, and Settings, which
+ * Orientation: the card a first visit shows, and Settings, which
  * holds what a reviewer sets once (style, appearance, text size, density, source links, the card,
  * export), the keys and About.
  */
 import { BUILD_ID, BUILT, version } from '../build-info.ts'
 import type { DocMeta } from '../doc.ts'
 import { escapeHtml, repoKey } from '../doc.ts'
-import { ROOM_MQ } from './navigation.ts'
 import { KEYS_HTML } from './palette.ts'
 import { PREFS, prefGroup } from './preferences.ts'
 
@@ -18,7 +17,7 @@ const SETTING_IDS = {
   density: 'density',
 } as const
 
-/** The first-visit card. Its words depend on the question count, so the script fills them. */
+/** The first-visit card: over the conversation's tabs' content, or a strip over the reading where the conversation starts closed. Its words depend on the question count, so the script fills them. */
 export const INTRO_HTML = `<section id="intro" class="intro" aria-label="How to review" hidden><span id="intro-text"></span><button type="button" id="intro-close" class="quiet">Got it</button></section>`
 
 /** What About shows of the server: its program file, and whether a newer build is on disk. */
@@ -79,7 +78,10 @@ export function SETTINGS_HTML(meta: DocMeta, server?: ServerInfo): string {
 
 /** The first-visit card and Settings. */
 export const ORIENTATION_CSS = `\
-.intro { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; margin-bottom: 12px; font-size: 13px; background: var(--accent-soft); border-radius: var(--radius); }
+.intro { display: grid; gap: 8px; justify-items: start; padding: 12px 14px; margin: 12px 14px 0; font-size: 13px; background: var(--accent-soft); border-radius: var(--radius); }
+/* The strip leaves its left end to the words. */
+.banners > .intro { grid-template-columns: 1fr auto; align-items: center; margin: 0; padding: 8px 12px; }
+.intro[hidden] { display: none; }
 .intro button { font-size: 12.5px; padding: 3px 10px; justify-self: end; }
 .settings-body { gap: 14px; max-height: calc(100vh - 48px); overflow-y: auto; }
 .set-group { display: grid; gap: 10px; justify-items: start; padding-top: 12px; border-top: 1px solid var(--line); }
@@ -102,10 +104,10 @@ export const ORIENTATION_CSS = `\
 /**
  * Settings opens and closes; placeExport(): Export sits in the status island on a static page,
  * where it is how answers reach the agent, and in Settings otherwise. renderIntro(): show the first-visit
- * card until closed; setIntro(on) keeps the choice in the answers file; showIntro() opens the
- * conversation for it on the first load.
+ * card until closed; setIntro(on) keeps the choice in the answers file; showIntro() picks the first tab
+ * and opens the conversation for the card on the first load.
  */
-export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
+export const ORIENTATION_JS = `\
   // ---- Settings: a dialog; Close, Esc or a click outside closes it and gives the focus back
   const settings = $('#settings'); const settingsBtn = $('#settings-btn');
   function setSettings(on) { settings.hidden = !on; if (on) $('[role="radio"][tabindex="0"]', settings).focus(); else if (!overlayOpen()) focusBack(settingsBtn); }
@@ -144,11 +146,14 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
   function renderIntro() {
     const on = !(answers.settings && answers.settings.intro);
     intro.hidden = !on; introCtl.checked = on; if (!on) return;
-    const n = DATA.questions.length; const done = body.classList.contains('static') ? 'Finish review, then Export your answers' : 'Finish review';
+    const n = qCounts().total, wide = roomMq.matches, then = body.classList.contains('static') ? ', and Export your answers.' : '.';
+    // Where the conversation starts closed the card is a strip over the reading.
+    if (wide) $('.conv-head').after(intro); else $('.banners').append(intro);
     // A page with no numbered items (a markdown file in document mode) is commented by words or section.
     const how = DATA.nav.some((e) => e.n != null) ? 'Click a numbered item for details and to comment. ' : 'Select words or click a section to comment on it. ';
-    $('#intro-text').textContent = 'Read down the page. ' + how + (n ? 'Answer the ' + (n === 1 ? 'question' : n + ' questions') + ', then press ' + done + '.' : 'Then press ' + done + '.');
+    $('#intro-text').textContent = 'Read down the page. ' + how + (n ? (wide ? 'Answer ' : 'Open the conversation, top right, and answer ') + 'the ' + (n === 1 ? 'question' : n + ' questions') + ' in ' + (wide ? 'the' : 'its') + ' Questions tab, then press Finish review at its foot' : 'Then press Finish review in the status at the top of the page') + then;
   }
+  roomMq.addEventListener('change', renderIntro);
   function setIntro(on) {
     const s = { ...answers.settings };
     if (on) delete s.intro; else s.intro = new Date().toISOString();
@@ -156,18 +161,20 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
     renderIntro(); save();
   }
   /**
-   * The first load, with the answers in. The card is in the Threads tab, and the conversation may
-   * be closed or on another tab: while the card is due, a screen with room beside the reading opens
-   * it there. The reader did not ask for this, so the browser does not keep it.
+   * The first load, with the answers in. With questions to answer and no thread yet the
+   * conversation starts on the Questions tab, unless this browser keeps another. While the card is
+   * due, a screen with room beside the reading opens the conversation for it. The reader asked for
+   * neither, so the browser does not keep them.
    */
   function showIntro() {
     // A reader who picked a tab while the answers were loading stays on it.
-    if (tabPicked || intro.hidden || !matchMedia('${ROOM_MQ}').matches) return;
+    if (!tabPicked && !stored('tab') && qCounts().done < qCounts().total && !answers.comments.some((c) => DATA.sectionOf[c.node] && DATA.sectionOf[c.node] !== DATA.doc)) setTab('questions');
+    if (tabPicked || intro.hidden || !roomMq.matches) return;
     // In place at once: the page is still arriving, and a slide would move the words being read.
     // The next change to a pane takes the class away.
-    setTab('threads'); openRight(true); body.classList.add('still');
+    openRight(true); body.classList.add('still');
   }
-  $('#intro-close').addEventListener('click', () => setIntro(false));
+  $('#intro-close').addEventListener('click', () => { setIntro(false); focusBack($('#tab-' + tab), $('#talk')); });
   introCtl.addEventListener('change', () => setIntro(introCtl.checked));
 
-`)()
+`

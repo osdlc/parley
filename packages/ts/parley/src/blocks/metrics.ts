@@ -158,7 +158,7 @@ function spark(m: Measure, hidden = false): string {
   )
   const [lx, ly] = pts.at(-1)!
   const text = `Trend of ${m.title}: ${v.map((n) => withUnit(numberShown(n), m.unit)).join(', ')}`
-  return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" ${hidden ? 'aria-hidden="true"' : `role="img" aria-label="${escapeHtml(text)}"`}><title>${escapeHtml(text)}</title><polyline points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.2"/></svg>`
+  return `<svg class="spark" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" ${hidden ? 'aria-hidden="true"' : `role="img" aria-label="${escapeHtml(text)}"`} data-tip="${escapeHtml(text)}"><polyline points="${pts.map(([x, y]) => `${x.toFixed(1)},${y.toFixed(1)}`).join(' ')}"/><circle cx="${lx.toFixed(1)}" cy="${ly.toFixed(1)}" r="2.2"/></svg>`
 }
 
 const shown = (m: Measure, col: string | undefined) => {

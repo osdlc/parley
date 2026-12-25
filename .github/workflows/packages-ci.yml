@@ -3,11 +3,14 @@
 #
 # The `packages` job calls ts-packages-ci.yml, the shared CI of osdlc/osdlc, pinned to a commit; its
 # header says what it checks. Its jobs report as `packages / changes` and `packages / verify (<os>,
-# node <n>)`; a ruleset on main requires the `verify` ones. On Ubuntu and macOS (Ubuntu alone when
-# packages-publish.yml calls it), on Node 22 and 24, it installs, builds, typechecks, runs
-# `check:extra` (the skill bundle, the conformance suite and the size budget), the unit tests, the
-# smoke test, lint and the format check, and on Node 24 `package-checks ts` (the tarball, publint
-# and attw). `changes` also runs the repository scripts' tests and typecheck.
+# node <n>)`; a ruleset on main requires the `verify` ones. On Ubuntu, on Node 22 and 24, it
+# installs, builds, typechecks, runs `check:extra` (the skill bundle, the conformance suite and the
+# size budget), the unit tests, the smoke test, lint and the format check, and on Node 24
+# `package-checks ts` (the tarball, publint and attw). `changes` also runs the repository scripts'
+# tests and typecheck.
+#
+# macOS has a workflow of its own, packages-macos.yml, for pull requests alone. Hosted macOS runners
+# can stay queued for an hour, and `browser` waits for every job of `packages`.
 #
 # `browser` runs the Playwright tests, which the shared CI leaves out, on one runner. It is the
 # only job that retries: a browser test can fail on a slow runner for no reason of its own, so
@@ -21,11 +24,6 @@ name: packages
 on:
   pull_request:
   workflow_call:
-    inputs:
-      os:
-        description: JSON array of runner labels for the verify matrix.
-        type: string
-        default: '["ubuntu-latest", "macos-latest"]'
   workflow_dispatch:
 
 permissions:
@@ -42,8 +40,7 @@ jobs:
   packages:
     uses: osdlc/osdlc/.github/workflows/ts-packages-ci.yml@448c6965d4ef96a84ae75082c69a55cef52548f2 # osdlc/osdlc main, 2026-12-22
     with:
-      # Both for a pull request; packages-publish.yml passes Ubuntu alone.
-      os: ${{ inputs.os || '["ubuntu-latest", "macos-latest"]' }}
+      os: '["ubuntu-latest"]'
       # The package has its own conformance suite (`check:extra`); the shared registry is not used.
       conformance: false
       repo-checks: |

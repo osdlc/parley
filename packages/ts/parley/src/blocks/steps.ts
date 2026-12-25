@@ -180,7 +180,6 @@ export const css = `\
 .steps-frame::marker{color:var(--muted);font-weight:600}
 .steps figure{margin:0}
 .steps-vid video{display:block;max-width:100%;height:auto;border-radius:var(--radius-sm)}
-.steps-vid.on{outline:2px solid var(--accent);outline-offset:2px}
 .steps-vid figcaption{font-size:12px;color:var(--muted);padding:8px 4px 2px}
 .steps-cap{margin:8px 0 0;font-size:13px}
 .steps-bar{display:flex;align-items:center;gap:10px;margin-bottom:8px}

@@ -3,7 +3,8 @@ import type { DocMeta, Question } from '../doc.ts'
 import { escapeHtml, PRIORITY_LABEL } from '../doc.ts'
 
 /** The sending rule, stated once, under the question meter. */
-export const SEND_RULE = 'Comments and asks go to the agent now. Answers go when you finish.'
+export const SEND_RULE =
+  'Comments, replies and asks go to the agent when you send them. Drafts and answers go when you finish.'
 /** The same line on a static page, which sends nothing. */
 export const STATIC_RULE =
   'Nothing is sent from this page. Export your answers and give the file to the agent.'
@@ -42,7 +43,7 @@ const QBAR_KEYS: [string, string][] = [
 export const QBAR_LEGEND =
   'Red outline: needs your answer. Amber half: asked back, or answer out of date. Green: answered, or answered (closed by the agent). Blue ring: changed since you last looked. Tallest bar: blocking, listed first. Taller bar: high priority, listed next. Click a segment to open its question; n and p step through them.'
 /** The legend the "?" button opens; the meter group's description. */
-const QBAR_LEGEND_HTML = `<div class="qbar-legend" id="qbar-legend" hidden><ul>${QBAR_KEYS.map(([k, t]) => `<li><span class="qkey ${k}"></span>${t}</li>`).join('')}</ul><p>Click a segment to open its question; n and p step through them.</p></div>`
+const QBAR_LEGEND_HTML = `<div class="qbar-legend" id="qbar-legend" hidden><ul>${QBAR_KEYS.map(([k, t]) => `<li><span class="qkey ${k}"></span>${t}</li>`).join('')}</ul><p>Click a segment to open its question; n and p step through them. On the line at the right edge and in the margin, a ring or a ? is a question, a dash or a bubble is a thread, and blue is a new reply.</p></div>`
 
 /** A link to a question in the Questions tab, where an item or a question block names it. */
 export function questionLink(q: Question): string {
@@ -99,13 +100,13 @@ export const QUESTION_CSS = `\
 .qpane .question:last-child { margin-bottom: 0; }
 .ask-block { display: grid; gap: 6px; max-width: 72ch; }
 .node-questions { display: grid; gap: 6px; margin-top: 10px; }
-.q-link { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line-strong); border-left: 3px solid var(--danger); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); font-size: 13px; }
+.q-link { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); font-size: 13px; }
 .q-link:hover { text-decoration: none; border-color: var(--accent); }
 .q-link .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
 .q-link-t { flex: 1; min-width: 0; }
 .q-link-go { flex: none; font-size: 12px; color: var(--accent); }
-.q-link.asked, .q-link.out-of-date { border-left-color: var(--warn); } .q-link.asked .dot, .q-link.out-of-date .dot { background: var(--warn); }
-.q-link.answered { border-left-color: var(--ok); } .q-link.answered .dot { background: var(--ok); } .q-link.answered .q-link-t { color: var(--muted); }
+.q-link.asked .dot, .q-link.out-of-date .dot { background: var(--warn); }
+.q-link.answered .dot { background: var(--ok); } .q-link.answered .q-link-t { color: var(--muted); }
 .q-finish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; }
 .q-finish span { flex: 1; }
 .question { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; background: var(--bg); }
@@ -118,7 +119,8 @@ export const QUESTION_CSS = `\
 .question.out-of-date .state { color: var(--warn-text); }
 .question.out-of-date .state::before { content: 'Out of date: answer again or keep it'; }
 .question .prompt { font-weight: 600; margin-bottom: 8px; }
-.question .about { font-weight: 400; font-size: 12px; margin-left: 6px; }
+.question > .show-in { margin: -4px 0 6px -8px; }
+.q-on { margin: -4px 0 6px; font-size: 12px; color: var(--muted); }
 .opt { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; padding: 4px 0; font-size: 13px; cursor: pointer; }
 .opt input { margin-top: 3px; accent-color: var(--accent); }
 .opt-label { display: block; } .opt-detail { display: block; color: var(--muted); font-size: 12px; }
@@ -140,10 +142,10 @@ export const QUESTION_CSS = `\
 .q-pri.blocking { background: var(--danger-text); color: var(--pane); }
 .q-pri.blocking::before { content: '■ ' / ''; }
 .q-pri.low { color: var(--muted); border: 1px dashed var(--line-strong); font-weight: 600; }
-.question.pri-high, .question.pri-blocking { border-left: 3px solid var(--danger); }
-.question.pri-blocking { border-left-width: 6px; }
 .question.pri-low .prompt { font-weight: 500; color: var(--muted); }
 .q-link .q-pri { margin: 0; }
+/* Answered, the word stays and no longer calls. */
+:is(.question, .q-link).answered .q-pri:is(.blocking, .high) { background: none; color: var(--muted); border: 1px solid var(--line-strong); }
 .q-group { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
 .q-flags { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
 .q-flags:empty { display: none; }
@@ -205,6 +207,8 @@ export const CHOICES_JS = `\
    * question. An out-of-date answer does not count.
    */
   function isAnswered(qid) { if (isClosed(qid)) return true; if (isOutOfDate(qid)) return false; const a = answers.choices[qid]; return !!a && !a.ask && (a.selected.length > 0 || (!!a.note && (QBY[qid] || {}).kind === 'text')); }
+  /** The counts the page shows: the questions that are the reader's to answer, how many they have, and how many the agent closed. */
+  function qCounts() { const mine = DATA.questions.filter((q) => !isClosed(q.id)); return { total: mine.length, done: mine.filter((q) => isAnswered(q.id)).length, closed: DATA.questions.length - mine.length }; }
   function hasContent(a) { return !!a && (a.selected.length > 0 || !!a.note || !!a.ask); }
   /** The answer went to the agent: it was sent, alone or with a verdict. */
   function reachedAgent(a) { return !!a && !!a.sent; }
@@ -239,7 +243,7 @@ export const QUESTIONS_JS = `\
     const changed = !closed && !!answers.seen && !!answers.seen[qid] && answers.seen[qid] !== q.hash;
     const outOfDate = isOutOfDate(qid);
     const flags = $('.q-flags', art);
-    if (flags) flags.innerHTML = (reopened ? '<span class="q-pill" title="You reopened this question; the agent was told">Reopened</span>' : '') + (changed ? '<span class="q-pill" title="The agent edited this question after you last looked at it">Changed since you last looked</span>' : '') + (outOfDate ? '<span class="q-pill out-of-date" title="Your answer was given to an earlier version of this question">Out of date</span>' : '') + (replies.some((m) => isUnread(m, replies)) ? '<span class="q-pill unread" title="The agent replied and you have not seen it yet">New reply</span>' : '');
+    if (flags) flags.innerHTML = (reopened ? '<span class="q-pill" title="You reopened this question">Reopened</span>' : '') + (changed ? '<span class="q-pill" title="The agent edited this question after you last looked at it">Changed since you last looked</span>' : '') + (outOfDate ? '<span class="q-pill out-of-date" title="Your answer was given to an earlier version of this question">Out of date</span>' : '') + (replies.some((m) => isUnread(m, replies)) ? '<span class="q-pill unread" title="The agent replied and you have not seen it yet">New reply</span>' : '');
     art.classList.toggle('changed', changed); art.classList.toggle('out-of-date', outOfDate);
     // A reopened closed question takes answers again: its form comes out from under the disclosure.
     art.classList.toggle('closed', closed); art.classList.toggle('reopened', reopened);
@@ -269,13 +273,15 @@ export const QUESTIONS_JS = `\
     const stateWord = (outOfDate ? 'answer out of date' : closed ? 'answered (closed by the agent)' : on ? 'answered' : asked ? 'asked back' : 'needs your answer') + (changed ? ', changed since you last looked' : '') + (q.priority === 'blocking' ? ', blocking' : q.priority === 'high' ? ', high priority' : q.priority === 'low' ? ', low priority' : '');
     const qn = DATA.questions.findIndex((x) => x.id === qid) + 1; const prompt = String(q.prompt || '').replace(/\\x60/g, '');
     $$('[data-nav-question="' + CSS.escape(qid) + '"]').forEach((nav) => { nav.setAttribute('aria-label', 'Question ' + qn + ': ' + stateWord + '. ' + prompt); if (nav.classList.contains('qseg')) nav.title = 'Question ' + qn + ': ' + stateWord + '\\n' + prompt; nav.classList.toggle('answered', on); nav.classList.toggle('asked', asked); nav.classList.toggle('changed', changed); nav.classList.toggle('out-of-date', outOfDate); });
+    const sb = $('.show-in', art); if (sb) { showsPlace(sb, 'q:' + qid, DATA.nodeTitles[q.about] || DATA.nodeTitles[DATA.qAt[qid]] || prompt); sb.hidden = !placeOf('q', qid); }
+    art.setAttribute('aria-label', 'Question ' + qn + ': ' + stateWord);
     updateSendAll();
     // The bar's tally is the one count of answered questions; the Questions tab says how many are open.
-    const done = DATA.questions.filter((q) => isAnswered(q.id)).length; const total = DATA.questions.length;
+    const { done, total, closed: shut } = qCounts();
     const openOf = (p) => DATA.questions.filter((x) => x.priority === p && !isAnswered(x.id)).length;
     const pri = [[openOf('blocking'), ' blocking'], [openOf('high'), ' high priority']].filter((x) => x[0]).map((x) => x.join('')).join(', ');
-    const bar = $('#qbar-tally'); if (bar) { bar.textContent = (done === total ? 'All ' + total + ' answered' : done + ' of ' + total + ' answered') + (pri ? ' · ' + pri + ' open' : ''); bar.classList.toggle('done', done === total); }
-    tabCount('questions', total === 0 ? '' : done === total ? '✓' : (total - done) + ' open');
+    const bar = $('#qbar-tally'); if (bar) { bar.textContent = [!total ? '' : done === total ? 'All ' + total + ' answered' : done + ' of ' + total + ' answered', shut ? shut + ' closed' : '', pri ? pri + ' open' : ''].filter(Boolean).join(' · '); bar.classList.toggle('done', done === total); }
+    tabCount('questions', !DATA.questions.length ? '' : done === total ? '✓' : (total - done) + ' open');
     fitQbar();
     renderTree(); renderReviewState();
     scheduleUnread();
@@ -319,8 +325,11 @@ export const QUESTIONS_JS = `\
     pane.scrollTo({ top, behavior: wasOpen && Math.abs(top - pane.scrollTop) < 1500 ? 'smooth' : 'auto' });
     q.classList.add('flash'); setTimeout(() => q.classList.remove('flash'), 900);
     setCurrentQ(qid);
-    const first = q.querySelector('input:not([disabled]), textarea:not([disabled])'); if (first) first.focus({ preventScroll: true });
+    // Opened to be read: the focus goes to the card, and Tab from there to its first field.
+    q.tabIndex = -1; q.focus({ preventScroll: true });
   }
+  /** Esc in a question: the focus goes to the Questions tab. True when it was in one. */
+  function leaveQuestion() { if (!document.activeElement.closest('#qpane .question')) return false; $('#tab-questions').focus({ preventScroll: true }); return true; }
   function stepQuestion(delta, openOnly) {
     const ids = DATA.questions.map((q) => q.id); if (!ids.length) return;
     const from = ids.indexOf(currentQ);
@@ -377,7 +386,7 @@ export const QUESTIONS_JS = `\
     answers.choices[qid] = { selected: [], at: now, hash: q.hash, revision: DATA.revision, history: prev.history, replies: prev.replies, reopened, tab: TAB };
     $$('input[data-question="' + CSS.escape(qid) + '"]').forEach((i) => { i.checked = false; delete i.dataset.auto; });
     const note = $('[data-question-note="' + CSS.escape(qid) + '"]'); if (note) note.value = '';
-    markSeen(qid); markAnswered(qid); save(); notice('Reopened; the agent is told');
+    markSeen(qid); markAnswered(qid); save(); notice('Reopened. ' + (agentWhen() || 'The agent is told'));
   }
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-reopen-question]'); if (b) reopenQuestion(b.dataset.reopenQuestion); });
   /** Keep an out-of-date answer: stamp it with the question's current wording. */

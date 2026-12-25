@@ -21,7 +21,7 @@ import { EXPORT_SHEET_HTML } from './page/export-sheet.ts'
 import { NAME_BUTTON_HTML, NAME_SHEET_HTML } from './page/identity.ts'
 import { SHARE_BUTTON_HTML, SHARE_SHEET_HTML } from './page/lan-share.ts'
 import { FINISH_SHEET_HTML, REVIEW_PROGRESS_HTML, REVIEW_STATE_HTML } from './page/finish.ts'
-import { COMMENT_ICON } from './page/icons.ts'
+import { COMMENT_ICON, showBtn } from './page/icons.ts'
 import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
@@ -159,6 +159,9 @@ function renderPageWith(page: Page, version: string, shell: string): string {
   const { meta } = page
   // Blocking, then high-priority questions come first in the meter and the Questions tab; the sort is stable.
   const questions = page.questions.map((p) => p.q).sort((a, b) => priorityRank(a) - priorityRank(b))
+  const placed = new Set(
+    page.questions.filter((p) => p.place !== 'end' || p.q.about).map((p) => p.q.id),
+  )
   const data = {
     doc: meta.id,
     // The script reads only each item's id and number: its detail is already in the reading, and
@@ -246,9 +249,9 @@ ${KEYS_SHEET_HTML}
     <div class="conv-head"><div class="tabs" role="tablist" aria-label="Conversation">
       <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true">Threads<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1">Agent chat<span class="tab-n" id="n-doc"></span></button>
     </div><button type="button" class="bar-btn conv-close" title="Close the conversation (])"><span aria-hidden="true">×</span><span class="sr-only">Close the conversation</span></button></div>
+    ${INTRO_HTML}
     <div class="panel" id="panel-threads" role="tabpanel" aria-labelledby="tab-threads">
-      ${INTRO_HTML}
-      <div class="here" id="here" hidden><span class="eyebrow">On this item</span><button type="button" id="goto-here" class="quiet" title="Scroll the reading to this item">Go to</button><button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${COMMENT_ICON}<span>Comment</span></button></div>
+      <div class="here" id="here" hidden><span class="eyebrow">On this item</span>${showBtn('', ' id="show-here"')}<button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${COMMENT_ICON}<span>Comment on item</span></button></div>
       <div class="composer-slot" id="composer-slot">${COMPOSER_HTML}</div>
       <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="chip" data-filter="" aria-pressed="true">All</button><button type="button" class="chip" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="chip" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="chip" data-filter="draft" aria-pressed="false">Drafts</button></div>
       ${THREAD_HEAD_HTML}
@@ -262,10 +265,10 @@ ${KEYS_SHEET_HTML}
       ${SEND_RULE_HTML}
       <div class="pane qpane" id="qpane" data-live="questions">${
         questions.length
-          ? questions.map((q) => renderQuestion(q, false, meta)).join('')
+          ? questions.map((q) => renderQuestion(q, placed.has(q.id), meta)).join('')
           : '<p class="empty muted">This document asks no questions.</p>'
       }</div>
-      <div class="q-finish"><span id="q-finish-text" class="muted"></span><button type="button" class="quiet" data-finish>Finish review</button></div>
+      <div class="q-finish"><span id="q-finish-text" class="muted"></span><button type="button" class="primary finish-btn" data-finish>Finish review</button></div>
     </div>
     <div class="panel" id="panel-doc" role="tabpanel" aria-labelledby="tab-doc" hidden>
       <div class="pane docpane" id="docpane" data-live="general">${sectionHtml(meta.id, { cls: 'general', lead: '<h2>About the whole document</h2><p class="muted">One conversation with the agent about the document as a whole (m). Anything for the verdict goes in Finish review.</p>' })}</div>

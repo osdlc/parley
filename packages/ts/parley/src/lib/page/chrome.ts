@@ -6,7 +6,7 @@
  * columns. The markup is the same in both: the stylesheet lays it out from the root's
  * `data-style`. Nothing here knows how the reading is laid out; `marks.ts` holds what does.
  */
-import { ICON_GEAR, ICON_MOON, ICON_SEARCH, ICON_SLIDERS, ICON_SUN, ICON_TALK } from './icons.ts'
+import { ICON_GEAR, ICON_SEARCH, ICON_SLIDERS, ICON_TALK } from './icons.ts'
 import { KEYS_HTML, PALETTE_BTN_HTML } from './palette.ts'
 import { PREFS, prefGroup } from './preferences.ts'
 
@@ -22,14 +22,14 @@ export function islandHtml(part: { meter: string; state: string; actions: string
 }
 
 /**
- * The corner island: the conversation button, the light and dark switch, and a fold-out with the
+ * The corner island: the conversation button and a fold-out with the
  * style, appearance, text size and density choices over the tools (search, name, share, Settings).
  * `tools` is the name and share buttons, which belong to other modules.
  */
 export function cornerHtml(tools: string): string {
   const row = (p: (typeof PREFS)[number]) =>
     `<div class="corner-row"><span>${p.label}</span>${prefGroup(p)}</div>`
-  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ICON_TALK}<span class="sr-only">Conversation</span><span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="theme-flip"><span class="flip-light">${ICON_SUN}</span><span class="flip-dark" hidden>${ICON_MOON}</span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ICON_SLIDERS}<span class="sr-only">Style, appearance and tools</span></button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML(ICON_SEARCH)}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ICON_GEAR}<span>Settings</span></button></div></div></section>`
+  return `<section class="corner-island" id="corner" aria-label="Conversation and settings"><div class="corner-bar"><button type="button" class="corner-btn" id="talk" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ICON_TALK}<span class="sr-only">Conversation</span><span class="corner-n" id="talk-n"></span><span class="sr-only" id="talk-new"></span></button><button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="Style, appearance and tools">${ICON_SLIDERS}<span class="sr-only">Style, appearance and tools</span></button></div><div class="corner-more" id="corner-more" hidden>${PREFS.map(row).join('')}<div class="corner-tools">${PALETTE_BTN_HTML(ICON_SEARCH)}${tools}<button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ICON_GEAR}<span>Settings</span></button></div></div></section>`
 }
 
 /** The keys sheet `?` opens: the page's one list of keys, the same one Settings shows. */
@@ -57,10 +57,13 @@ body:not(.nav-open) .top-title { width: 1px; height: 1px; overflow: hidden; clip
 .island { z-index: 10; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 120px); transition: left .22s var(--ease); }
 .island.open { z-index: 14; max-width: calc(100vw - 16px); }
 .island-bar { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; margin: 0 auto; padding: 0 16px; overflow: hidden; border: 0; border-radius: 20px; background: transparent; color: inherit; font-size: 12.5px; white-space: nowrap; cursor: pointer; }
+/* Its words are redrawn as a field loses the focus to it; a press on a word would then be no click. */
+.island-bar > * { pointer-events: none; }
 .island-n { color: var(--muted); font-variant-numeric: tabular-nums; }
 .island-n b { color: var(--fg); font-weight: 600; }
 .island-new { color: var(--accent); font-weight: 600; }
 .island-new:empty { display: none; }
+.island-n:not(:empty) + .island-new::before { content: '· ' / ''; color: var(--muted); }
 /* Answers not saved to the server: the bar says so while the island is closed. */
 .island-bar::after { flex: none; font-size: 11px; font-weight: 600; }
 body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::after { content: 'this browser only'; color: var(--warn-text); }
@@ -81,7 +84,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 .island-state { margin-top: 10px; padding-top: 10px; border-top: 1px solid var(--line); font-size: 11.5px; color: var(--muted); }
 .island-state .pill { flex: 0 1 auto; min-width: 0; font-size: 11.5px; white-space: normal; }
 .island-acts { margin-top: 8px; gap: 6px; }
-.island-acts button.quiet, .island-acts #finish { padding: 4px 10px; font-size: 12px; border-radius: 999px; white-space: nowrap; }
+.island-acts button.quiet { padding: 4px 10px; font-size: 12px; border-radius: 999px; white-space: nowrap; }
 .corner-island { z-index: 13; right: calc(var(--line-w) + 6px); display: flex; flex-direction: column; align-items: flex-end; max-width: calc(100vw - 16px); }
 .corner-bar { flex: none; display: flex; align-items: center; gap: 2px; height: 40px; padding: 0 5px; }
 .corner-btn { display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-width: 30px; height: 30px; padding: 0 7px; border: 0; border-radius: 15px; background: transparent; color: var(--fg); font: 600 12px var(--sans); cursor: pointer; }
@@ -115,7 +118,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 @media (max-width: 760px) {
   :root { --line-w: 20px; --clear: 46px; }
   .thumb { top: 10px; left: 10px; width: 36px; height: 36px; }
-  .top-title { top: 8px; left: 54px; width: calc(100vw - 80px); }
+  .top-title { top: 8px; left: 54px; width: calc(100vw - 190px); }
   /* Centred in the room between the thumb and the corner island, which is the wider of the two. */
   .island { top: 10px; left: calc(50% - 32px); max-width: calc(100vw - 180px); }
   .island.open { left: 8px; right: 8px; transform: none; max-width: none; }
@@ -125,8 +128,6 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
   .corner-island { top: 10px; border-radius: 18px; }
   .corner-island.open { right: 8px; }
   .corner-bar { height: 36px; padding: 0 3px; }
-  /* The light and dark switch is in the fold-out's Appearance row here. */
-  #theme-flip { display: none; }
   :root[data-style="bars"] .bar { height: 52px; gap: 6px; padding: 0 calc(var(--line-w) + 8px) 0 8px; }
   :root[data-style="bars"] :is(.bar-left, .bar-right) { flex: none; }
   :root[data-style="bars"] .top-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
@@ -134,6 +135,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
   :root[data-style="bars"] .island-more { position: fixed; top: 58px; left: 8px; right: 8px; translate: none; width: auto; }
   :root[data-style="bars"] .corner-more { position: fixed; top: 58px; right: 8px; }
 }
+@media (max-width: 599px) { .island-n .wide { display: none; } }
 @media (prefers-reduced-motion: reduce) { .island-more, .corner-more, .nav-pane, .conv { animation: none !important; } }
 
 `
@@ -155,12 +157,13 @@ export const CHROME_JS = `\
    * call this (drawTree, renderUnread), but only once the page has loaded: it needs what is above.
    */
   function drawIsland() {
-    const total = DATA.questions.length, open = DATA.questions.filter((q) => !isAnswered(q.id)), done = total - open.length;
+    const { total, done } = qCounts(), open = DATA.questions.filter((q) => !isAnswered(q.id)), verdict = verdictWord();
     const fresh = unreadReplies().length, replies = fresh + (fresh === 1 ? ' new reply' : ' new replies');
     const threads = answers.comments.filter((c) => (DATA.sectionOf[c.node] || c.node) !== DATA.doc).length;
-    $('#island-n').innerHTML = total ? '<b>' + done + '</b>/' + total : 'Review';
+    // A phone's bar has room for the count alone, or the verdict alone.
+    $('#island-n').innerHTML = (total ? '<span class="n' + (verdict ? ' wide' : '') + '"><b>' + done + '</b>/' + total + '</span>' : verdict ? '' : 'Review') + (verdict ? (total ? '<span class="wide"> · </span>' : '') + '<b>' + verdict + '</b>' : total ? '<span class="wide"> answered</span>' : '');
     $('#island-new').textContent = fresh ? fresh + ' new' : '';
-    islandBtn.setAttribute('aria-label', 'Review status: ' + (total ? done + ' of ' + total + ' questions answered' : 'no questions') + (fresh ? ', ' + replies : ''));
+    islandBtn.setAttribute('aria-label', 'Review status: ' + (verdict ? verdict + ', ' : '') + (total ? done + ' of ' + total + ' questions answered' : 'no questions') + (fresh ? ', ' + replies : ''));
     $('#island-talk').textContent = threads + (threads === 1 ? ' thread' : ' threads') + (fresh ? ', ' + replies : '');
     const links = open.slice(0, 4).map((q) => '<li><a class="island-q" href="#q-' + esc(q.id) + '" data-go-question="' + esc(q.id) + '">' + esc(String(q.prompt).replace(/\\x60/g, '')) + '</a></li>').join('') + (open.length > 4 ? '<li class="more">' + (open.length - 4) + ' more</li>' : '');
     // This runs on every redraw. The links change only with the open questions, and the one with the focus keeps it.
@@ -169,9 +172,10 @@ export const CHROME_JS = `\
       list.innerHTML = islandLinks = links;
       if (at) ($('[data-go-question="' + CSS.escape(at) + '"]', list) || $('a', list) || islandBtn).focus({ preventScroll: true });
     }
+    $('#thumb').title = 'Contents' + (total ? ' · ' + done + ' of ' + total + ' answered' : '') + ' ([)';
     $('#thumb').style.setProperty('--p', String(total ? Math.round((100 * done) / total) : 100));
   }
-  // ---- the corner island: the conversation button, the light and dark switch, and the fold-out
+  // ---- the corner island: the conversation button and the fold-out
   const corner = $('#corner'), cornerMore = $('#corner-more'), cornerBtn = $('#corner-btn');
   const cornerFold = foldOut([cornerBtn, cornerMore], cornerBtn, () => !cornerMore.hidden, (on) => {
     cornerMore.hidden = !on; corner.classList.toggle('open', on); cornerBtn.setAttribute('aria-expanded', String(on));
@@ -179,16 +183,6 @@ export const CHROME_JS = `\
   cornerBtn.addEventListener('click', () => cornerFold.toggle());
   // Each tool opens a sheet of its own.
   $('.corner-tools').addEventListener('click', (e) => { if (e.target.closest('button')) cornerFold.close(); });
-  const darkMq = matchMedia('(prefers-color-scheme: dark)');
-  const isDark = () => (root.dataset.theme ? root.dataset.theme === 'dark' : darkMq.matches);
-  /** The switch shows the theme the page is in and names the one a press gives. */
-  function drawFlip() {
-    const b = $('#theme-flip'), dark = isDark(), say = dark ? 'Switch to light' : 'Switch to dark';
-    $('.flip-dark', b).hidden = !dark; $('.flip-light', b).hidden = dark;
-    b.title = say; b.setAttribute('aria-label', say);
-  }
-  $('#theme-flip').addEventListener('click', () => prefs.theme(isDark() ? 'light' : 'dark'));
-  darkMq.addEventListener('change', drawFlip);
   // ---- ? shows the keys: a sheet, so the page's single keys wait while it is open
   const keysSheet = $('#keys');
   function setKeys(on) { if (on) { showSheet(keysSheet); $('#keys-close').focus(); } else hideSheet(keysSheet); }
@@ -202,7 +196,7 @@ export const CHROME_JS = `\
       else if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();
       return;
     }
-    if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('textarea, input, select') || overlayOpen()) return;
+    if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || overlayOpen()) return;
     e.preventDefault(); e.stopPropagation(); setKeys(true);
   }, true);
 

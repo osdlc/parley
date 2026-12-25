@@ -24,15 +24,15 @@ const TONE_NAMES = Object.keys(TONES)
 const tone = (b: ProseBlock): ProseTone | undefined =>
   b.tone && Object.hasOwn(TONES, b.tone) ? b.tone : undefined
 
-/** Compact on purpose: the bundle has no minifier. The selected look (`.on`) still wins. */
+/** Compact on purpose: the bundle has no minifier. */
 const TONE_CSS = `.prose-block[data-tone]{border-left-width:3px}
-.prose-block[data-tone]:not(.on){border-left-color:var(--tc);background:var(--ts)}
+.prose-block[data-tone]{border-left-color:var(--tc);background:var(--ts)}
 .callout-note{--tc:var(--accent);--ts:var(--accent-soft);--tt:var(--accent)}
 .callout-tip{--tc:var(--ok);--ts:var(--ok-soft);--tt:var(--ok-text)}
 .callout-warn{--tc:var(--warn);--ts:var(--warn-soft);--tt:var(--warn-text)}
 .callout-danger{--tc:var(--danger);--ts:var(--danger-soft);--tt:var(--danger-text)}
 .callout-quote{--tc:var(--line-strong);--ts:transparent}
-.prose-block[data-tone]:not(.on):hover{box-shadow:inset 0 0 0 1px var(--tc)}
+.prose-block[data-tone]:hover{box-shadow:inset 0 0 0 1px var(--tc)}
 .callout-label{margin:0 0 2px;font:600 11px var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--tt)}
 .callout-quote{margin-block:0;margin-right:0}
 .callout-quote .callout-text{margin:0;font-style:italic}

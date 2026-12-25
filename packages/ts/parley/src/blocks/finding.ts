@@ -273,7 +273,6 @@ export function markdown(b: FindingBlock): string {
 
 const FINDING_CSS = `\
 .finding{display:grid;gap:8px;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius);background:var(--pane)}
-.finding.on{border-color:var(--accent)}
 .find-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .find-ref{font-variant-numeric:tabular-nums}
 .find-sum{font-weight:600}

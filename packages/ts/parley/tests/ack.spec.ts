@@ -254,10 +254,14 @@ test.describe('Seen on a thread', () => {
     test.setTimeout(60000)
     const page = await open()
     // c1 and the question thread: the agent wrote last, no mark, no answer.
-    await page.waitForFunction(`document.querySelector('#unseen').textContent === '2 not seen'`)
+    await page.waitForFunction(
+      `document.querySelector('#unseen').textContent === '2 not marked seen'`,
+    )
     await openThread(page, 'c1')
     await page.click('[data-ack-comment="c1"]')
-    await page.waitForFunction(`document.querySelector('#unseen').textContent === '1 not seen'`)
+    await page.waitForFunction(
+      `document.querySelector('#unseen').textContent === '1 not marked seen'`,
+    )
     await showQuestions(page)
     await page.fill('[data-reply-ask="later"] textarea', 'Thanks, I mean a date.')
     await page.press('[data-reply-ask="later"] textarea', 'Enter')
@@ -265,7 +269,7 @@ test.describe('Seen on a thread', () => {
     // An agent reply to c1 voids the mark and the count returns.
     expect((await agent('--reply', 'c1', '--text', 'More.')).code).toBe(0)
     await page.waitForFunction(
-      `document.querySelector('#unseen').textContent === '1 not seen'`,
+      `document.querySelector('#unseen').textContent === '1 not marked seen'`,
       undefined,
       {
         timeout: 20000,

@@ -25,7 +25,7 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
     key: 'Escape',
     show: 'Esc',
     label:
-      'Close the form or the open thread, then the fold, clear the selection, close a floating conversation',
+      'Close the form or the open thread, leave the question, then close the fold, clear the selection, close a floating conversation',
   },
   { key: '?', label: 'Show or hide the keyboard shortcuts' },
 ]

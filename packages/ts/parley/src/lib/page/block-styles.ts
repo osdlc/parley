@@ -11,29 +11,26 @@ export const BLOCK_CSS = `\
 .prose-block:hover { background: var(--code-bg); }
 .code-block { max-width: 100ch; cursor: pointer; padding: 8px 12px; margin-left: -12px; border-radius: var(--radius-sm); border: 1px solid transparent; }
 .code-block:hover { border-color: var(--line); }
-.code-block.on { border-color: var(--accent); background: var(--accent-soft); }
 .code-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 4px; }
 .code-lang { font: 600 11px var(--mono); text-transform: uppercase; }
 .code-head .copy { padding: 1px 8px; font-size: 11px; border-radius: 999px; }
 .code-block pre.code { font: 12.5px/1.5 var(--mono); white-space: pre; tab-size: 4; background: var(--code-bg); border-radius: var(--radius-sm); padding: 10px 12px; margin: 0; }
 .code-caption { margin-top: 6px; font-size: 13px; }
-.prose-block.on { border-color: var(--accent); background: var(--accent-soft); }
 
 /* Annotated text */
 .sql { font: 12.5px/1.65 var(--mono); background: var(--pane); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; overflow-x: auto; white-space: pre; box-shadow: 0 1px 2px rgba(0,0,0,.04); }
 .sql .seg { border-radius: 3px; transition: background .12s; }
 .sql .seg.peek { background: var(--hi); }
-.sql .seg.on { background: var(--hi); box-shadow: 0 0 0 1.5px var(--accent); }
+.sql .seg.on { background: var(--hi); }
 .sql .seg.on.inner { background: var(--hi-strong); }
 .sql .kw { color: var(--kw); font-weight: 600; }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 5px; margin: 0 5px 0 0; border: 0; border-radius: 999px; background: var(--badge); color: var(--pane); font: 600 10.5px/1 var(--sans); cursor: pointer; vertical-align: text-bottom; }
-.badge.on { background: var(--accent-fill); color: #fff; outline: 2px solid var(--accent-soft); }
+.badge.on { background: var(--accent-fill); color: #fff; }
 
 /* Rows: operations */
 .rows { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 6px; }
 .row { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: start; padding: 9px 12px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--pane); cursor: pointer; }
 .row:hover { border-color: var(--line-strong); }
-.row.on { border-color: var(--accent); background: var(--sel-bg); }
 .row .title { font-weight: 600; }
 .row .sub { color: var(--muted); font-size: 12.5px; margin-top: 2px; }
 .chips { display: inline-flex; gap: 5px; flex-wrap: wrap; }
@@ -53,7 +50,7 @@ export const BLOCK_CSS = `\
 .matrix th { font-weight: 600; color: var(--muted); font-size: 11.5px; text-align: left; padding: 4px 8px; white-space: nowrap; border-radius: 6px; }
 .matrix th.ch, .matrix th.rh { cursor: pointer; }
 .matrix th.ch { text-align: center; }
-.matrix th[data-node]:hover, .matrix th[data-node].on { background: var(--accent-soft); color: var(--accent); }
+.matrix th[data-node]:hover { background: var(--accent-soft); color: var(--accent); }
 .matrix td.cell { width: 34px; height: 30px; border-radius: 7px; text-align: center; font-weight: 700; font-size: 12px; cursor: pointer; }
 .matrix td.cell { position: relative; }
 .matrix td.cell a.cell-link { position: absolute; top: 1px; right: 1px; width: 13px; height: 13px; line-height: 13px; font-size: 10px; font-weight: 400; border-radius: 4px; text-decoration: none; color: inherit; opacity: .7; }
@@ -66,8 +63,6 @@ export const BLOCK_CSS = `\
 .matrix td.error { background: var(--danger-soft); color: var(--danger-text); }
 .matrix td.skip { background: var(--code-bg); color: var(--muted); }
 .matrix tr[data-node]:hover th.rh { background: var(--code-bg); }
-.matrix tr[data-node].on th.rh { background: var(--accent-soft); color: var(--accent); }
-.matrix tr[data-node].on td.cell { box-shadow: 0 0 0 1.5px var(--accent); }
 .legend { display: flex; gap: 6px; margin-top: 8px; }
 .cells { list-style: none; padding: 0; margin: 6px 0 0; display: grid; gap: 6px; font-size: 13px; }
 .cells .hint-line { color: var(--muted); font-size: 12.5px; margin: 2px 0 0 4px; }
@@ -78,7 +73,6 @@ export const FIGURE_CSS = /* @__PURE__ */ (() => `\
 ${REGION_CSS}/* figure */
 .fig { margin: 0; padding: 8px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--pane); cursor: pointer; }
 .fig:hover { border-color: var(--line-strong); }
-.fig.on { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
 .fig img { display: block; max-width: 100%; height: auto; border-radius: var(--radius-sm); }
 .fig figcaption { font-size: 12px; color: var(--muted); padding: 8px 4px 2px; }
 .fig figcaption a { margin-left: 6px; }
@@ -92,7 +86,6 @@ ${REGION_CSS}/* figure */
 .diagram .lifeline { stroke: var(--line-strong); stroke-dasharray: 4 4; }
 .diagram .band { fill: transparent; cursor: pointer; }
 .diagram .seq-msg:hover .band { fill: var(--code-bg); }
-.diagram .seq-msg.on .band { fill: var(--accent-soft); }
 .diagram .arrow { stroke: var(--fg); stroke-width: 1.4; fill: none; }
 .diagram .arrow.return { stroke-dasharray: 5 4; stroke: var(--muted); }
 .diagram .arrow.emit { stroke: var(--ok); }
@@ -108,9 +101,7 @@ ${REGION_CSS}/* figure */
 .diagram .shape-line { stroke: var(--line-strong); }
 .diagram .fc-node { cursor: pointer; }
 .diagram .fc-node:hover .shape { stroke: var(--fg); }
-.diagram .fc-node.on .shape { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.6; }
 .diagram .fc-node.diamond .shape { fill: var(--warn-soft); stroke: var(--warn); }
-.diagram .fc-node.diamond.on .shape { fill: var(--accent-soft); stroke: var(--accent); }
 .diagram .fc-node.stadium .shape { fill: var(--ok-soft); stroke: var(--ok); }
 .diagram .node-label { fill: var(--fg); font-size: 12px; font-weight: 600; }
 .diagram .node-sub { fill: var(--muted); font-size: 10.5px; }
@@ -136,7 +127,6 @@ ${REGION_CSS}/* figure */
 /* workflow */
 .lanes { margin: 0 0 10px; flex-wrap: wrap; }
 .lanes .chip { cursor: pointer; padding: 3px 10px; font-size: 12px; }
-.lanes .chip.on { outline: 2px solid var(--accent); }
 .chip.lane-0 { background: var(--accent-soft); color: var(--accent); }
 .chip.lane-1 { background: rgba(175,82,222,.14); color: var(--lane-1); }
 .chip.lane-2 { background: var(--ok-soft); color: var(--ok-text); }
@@ -162,15 +152,12 @@ ${REGION_CSS}/* figure */
 .example .arrow { color: var(--muted); }
 .example .badge { margin: 0; }
 .example:hover { border-color: var(--line-strong); }
-.example.on { border-color: var(--accent); background: var(--accent-soft); }
 /* plan */
 .plan .phase > h2 { cursor: pointer; padding: 4px 8px; margin-left: -8px; border-radius: var(--radius-sm); display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .plan .phase > h2:hover { background: var(--code-bg); }
-.plan .phase > h2.on { background: var(--accent-soft); color: var(--accent); }
 .plan .ws { margin: 10px 0 10px 14px; }
 .plan .ws-title { font-weight: 600; font-size: 13px; cursor: pointer; padding: 3px 8px; margin-left: -8px; border-radius: var(--radius-sm); display: inline-block; }
 .plan .ws-title:hover { background: var(--code-bg); }
-.plan .ws-title.on { background: var(--accent-soft); color: var(--accent); }
 .plan .task.done .title { color: var(--muted); text-decoration: line-through; }
 
 .gate { font-size: 11px; color: var(--warn-text); }
@@ -181,13 +168,12 @@ ${REGION_CSS}/* figure */
 .cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 8px; }
 .card { padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--pane); cursor: pointer; }
 .card:hover { border-color: var(--line-strong); }
-.card.on { border-color: var(--accent); background: var(--sel-bg); }
 .card .name { font: 600 13.5px var(--mono); }
 .card .purpose { font-size: 12.5px; color: var(--muted); margin: 3px 0 6px; }
 .card .meta { font-size: 11.5px; color: var(--muted); }
 .rels { margin-top: 8px; font: 12.5px var(--mono); display: grid; gap: 2px; }
 .rels .rel { cursor: pointer; padding: 3px 8px; border-radius: var(--radius-sm); }
-.rels .rel:hover, .rels .rel.on { background: var(--accent-soft); }
+.rels .rel:hover { background: var(--accent-soft); }
 .arrow { color: var(--muted); }
 
 `)()
@@ -237,7 +223,6 @@ export const NUMBERS_CSS = `\
 .mt-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 8px; }
 .mt-tile { position: relative; display: flex; flex-direction: column; gap: 3px; min-width: 0; padding: 11px 13px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--pane); color: var(--fg); font: inherit; text-align: left; cursor: pointer; }
 .mt-tile:hover { border-color: var(--line-strong); }
-.mt-tile.on { border-color: var(--accent); background: var(--accent-soft); }
 .mt-label { font-size: 12.5px; color: var(--muted); font-weight: 600; overflow-wrap: anywhere; }
 .mt-value { font-size: 22px; font-weight: 600; letter-spacing: -.01em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .mt-from { font-size: 11.5px; color: var(--muted); overflow-wrap: anywhere; }
@@ -260,15 +245,13 @@ export const NUMBERS_CSS = `\
 .mt-table tbody th, .to-table tbody th { font-weight: 600; }
 .mt-table tr[data-node], .to-table tr[data-node] { cursor: pointer; }
 .mt-table tr[data-node]:hover, .to-table tr[data-node]:hover { background: var(--code-bg); }
-.mt-table tr[data-node].on, .to-table tr[data-node].on { background: var(--accent-soft); }
-.mt-table tr[data-node].on th, .to-table tr[data-node].on th { color: var(--accent); }
 /* tradeoffs */
 .to-scale { font-size: 11.5px; color: var(--muted); margin: 8px 0 0; }
 .to-table th.to-opt { text-align: center; cursor: pointer; border-radius: 6px 6px 0 0; }
 .to-table th.to-opt .chip { display: block; width: max-content; margin: 3px auto 0; }
 .to-table th.to-opt .chip.tone-ok { color: var(--ok-text); }
 .to-table th.to-opt.to-rec { color: var(--fg); }
-.to-table th.to-opt:hover, .to-table th.to-opt.on { background: var(--accent-soft); color: var(--accent); }
+.to-table th.to-opt:hover { background: var(--accent-soft); color: var(--accent); }
 .to-table td.to-cell, .to-table .to-total td { text-align: center; }
 .to-cell { font-weight: 600; min-width: 44px; }
 .to-cell.lv-0 { background: var(--danger-soft); color: var(--danger-text); }

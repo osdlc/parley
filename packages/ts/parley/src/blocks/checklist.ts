@@ -191,7 +191,6 @@ const CSS = `.ck-group+.ck-group{margin-top:16px}
 .ck-head,.ck-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px;padding:2px 4px;border-radius:var(--radius-sm)}
 .ck-head{cursor:pointer}
 .ck-head:hover{background:var(--code-bg)}
-.ck-head.on{background:var(--accent-soft)}
 .ck-head h3,.ck-line h3{margin:0;font-size:14px}
 .ck-pct{font:600 12.5px var(--sans);font-variant-numeric:tabular-nums}
 .ck-sub{color:var(--muted);font-size:12.5px}
@@ -216,7 +215,6 @@ const CSS = `.ck-group+.ck-group{margin-top:16px}
 .ck-cards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ck-card{display:grid;gap:4px;padding:8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);cursor:pointer}
 .ck-card:hover{border-color:var(--muted)}
-.ck-card.on{background:var(--accent-soft)}
 .ck-card .title{font-size:13.5px}
 .ck-card .chips{display:flex;flex-wrap:wrap;gap:4px}
 .ck-card code{font-size:12px;overflow-wrap:anywhere}

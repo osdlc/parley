@@ -229,7 +229,7 @@ describe('metrics render', () => {
     expect(pct.left).toContain('aria-label="Margin: 15%, +5 points (+50%) better"')
     expect(pct.left).toContain('<span class="mt-d">+5 pp</span>')
     expect(out.left).toMatch(/<svg class="spark"[^>]*aria-hidden="true"/)
-    expect(out.left).toContain('<title>Trend of p95 latency')
+    expect(out.left).toContain('data-tip="Trend of p95 latency')
     expect(out.sections[0]!.html).toContain('Trend, oldest first: 230, 212, 148')
   })
 

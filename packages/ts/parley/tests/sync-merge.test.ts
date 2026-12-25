@@ -62,6 +62,7 @@ function harness(respond: (n: number, body: Json) => Response = () => new Respon
     const BASE = '';
     const window = {};
     const rid = () => String(Math.random());
+    const withHeld = (a) => a; // no thread's deletion is waiting on its Undo
     ${HELPERS}
     ${SYNC_JS}
     return {

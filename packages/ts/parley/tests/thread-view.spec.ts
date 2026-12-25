@@ -15,7 +15,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { type Answers, type Comment, emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { BARS, openThread, SETTLED, showConversation, showTab } from './panes.ts'
+import { BARS, openThread, replyIn, SETTLED, showConversation, showTab } from './panes.ts'
 
 const DOC = 'orders-design-review'
 const AT = '2026-10-20T10:00:00.000Z'
@@ -185,11 +185,11 @@ test.describe('the list', () => {
         'New reply · 2 messages · Open the thread: Is this measured on production?',
       )
       expect(rows[0]).toMatch(/^New reply · 2 messages · Open/)
-      expect(await says('c2')).toContain('Waiting · 1 message · Open')
+      expect(await says('c2')).toContain('Waiting for a reply · 1 message · Open')
       expect(await says('draft')).toContain('Draft · Open')
       // No other row says it has a new reply, and no row shows a reply, a time or a reply box.
       expect(await page.locator('#right .row-new').filter({ visible: true }).count()).toBe(2)
-      for (const part of ['.msg:not(.root)', '.meta', '.avatar', '.reply-form', '.remove', '.foot'])
+      for (const part of ['.msg:not(.root)', '.meta', '.avatar', '.reply-form', '.delete', '.foot'])
         expect(await page.locator(`#right ${part}`).filter({ visible: true }).count(), part).toBe(0)
       // Two lines of the comment at most.
       const tall = await page.evaluate<number>(
@@ -244,9 +244,13 @@ test.describe('an open thread', () => {
       if (!(await shown(page, '#conv'))) await page.click('#talk')
       await page.waitForFunction(SETTLED)
       await page.evaluate(`document.querySelector('#right').scrollTop = 130`)
+      // The click brings its row into view, so the row is there before the place is read: how far
+      // down the list it is depends on the font.
+      const row = page.locator('#right [data-open-thread="more4"]')
+      await row.scrollIntoViewIfNeeded()
       const at = await top(page)
       expect(at).toBeGreaterThan(100)
-      await page.click('#right [data-open-thread="more4"]')
+      await row.click()
       expect(await opened(page)).toBe('more4')
       expect(await page.locator('#right .thread').filter({ visible: true }).count()).toBe(1)
       for (const gone of ['#filters', '#here', '#right .node-title'])
@@ -260,7 +264,8 @@ test.describe('an open thread', () => {
         box('more4'),
       ])
         expect(await shown(page, kept), kept).toBe(true)
-      expect(await focus(page)).toBe('reply more4')
+      // Opened to be read: Back has the focus, and the reply box is one press away.
+      expect(await focus(page)).toBe('thread-back')
       await page.click('#thread-back')
       expect(await opened(page)).toBe('')
       expect(await top(page)).toBe(at)
@@ -289,7 +294,7 @@ test.describe('an open thread', () => {
 
   test('a reply typed and not sent survives j, k, Back and another thread', async () => {
     const page = await open()
-    await openThread(page, 'c1')
+    await replyIn(page, 'c1')
     await page.keyboard.type('Half a thought')
     await page.focus('#left [data-node="orders"]')
     for (const key of ['j', 'k']) {
@@ -301,7 +306,7 @@ test.describe('an open thread', () => {
       expect(await page.inputValue(box('c1'))).toBe('Half a thought')
       await page.focus('#left [data-node="orders"]')
     }
-    await openThread(page, 'c2')
+    await replyIn(page, 'c2')
     await page.keyboard.type('Sent from here')
     await page.keyboard.press('Enter')
     await expect.poll(() => saved().comments[1]!.replies?.length, WAIT).toBe(1)
@@ -349,10 +354,10 @@ test.describe('an open thread', () => {
     await page.context().close()
   })
 
-  test('its name scrolls the reading to the place', async () => {
+  test('Show in page scrolls the reading to the place', async () => {
     const page = await open()
     await openThread(page, 'more6')
-    await page.click('#thread-about')
+    await page.click('#thread-show')
     await page.waitForFunction(
       `(() => { const r = document.querySelector('#left [data-node="w-load"]').getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight; })()`,
       undefined,
@@ -362,11 +367,10 @@ test.describe('an open thread', () => {
     await page.context().close()
   })
 
-  test('removed, it gives way to the list', async () => {
+  test('deleted, it gives way to the list', async () => {
     const page = await open()
     await openThread(page, 'c2')
-    await page.hover('.thread-on')
-    await page.click('.thread-on .remove')
+    await page.click('.thread-on .delete')
     expect(await opened(page)).toBe('')
     expect(await page.locator('#right .thread').filter({ visible: true }).count()).toBe(
       THREADS.length - 1,
@@ -456,7 +460,7 @@ test.describe('the ways into a thread', () => {
 test.describe('while a thread is open', () => {
   test('a reply that arrives shows in it, with the typed words and the focus kept', async () => {
     const page = await open()
-    await openThread(page, 'c2')
+    await replyIn(page, 'c2')
     await page.keyboard.type('Typing')
     const now = saved()
     now.comments[1]!.replies = [agent('new', 'Under a second.')]
@@ -489,7 +493,7 @@ test.describe('while a thread is open', () => {
       )
     }
     try {
-      await openThread(page, 'c2')
+      await replyIn(page, 'c2')
       await page.keyboard.type('Typing')
       await rewrite('Rewritten once')
       await expect(page.locator('.thread-on')).toBeVisible()
@@ -746,6 +750,10 @@ test.describe('what is typed in the form stays with what it is about', () => {
     expect(await shown(page, '#viewer-composer #composer')).toBe(true)
     expect(await page.locator('#composer-on').innerText()).toContain('notes.md')
     expect(await quote(page)).toBe('“starts on Monday”')
+    await expect(page.locator('#composer-show')).toHaveText('Show in file')
+    await page.click('#composer-show')
+    expect([await shown(page, '#composer'), await viewing()]).toEqual([true, true])
+    await page.focus('#composer textarea')
     await page.keyboard.type('Which Monday?')
     await page.keyboard.press('Escape')
     expect([await shown(page, '#composer'), await viewing()]).toEqual([false, true])
@@ -786,6 +794,9 @@ test.describe('what is typed in the form stays with what it is about', () => {
     await expect(page.locator('[data-node="jobs.state"]')).toHaveCount(0, WAIT)
     await expect(page.locator('#composer-on')).toHaveText('jobs')
     expect(await shown(page, '#composer-quote')).toBe(false)
+    await expect(page.locator('#composer-note')).toHaveText(
+      'What this was on is gone; it is now on the item around it',
+    )
     expect(await text(page)).toBe('Which states?')
     expect(await focus(page)).toBe('TEXTAREA')
     await page.click('#composer button[value="send"]')
@@ -840,6 +851,9 @@ test.describe('what is typed in the form stays with what it is about', () => {
     reworded('One of four values.')
     await expect(page.locator('#left')).toContainText('One of four values', WAIT)
     await expect(page.locator('#composer-quote')).toBeHidden()
+    await expect(page.locator('#composer-note')).toHaveText(
+      'The quoted words changed; this is now on the whole item',
+    )
     expect(await page.locator('#composer-on').innerText()).toBe(item)
     expect(await text(page)).toBe('Which states?')
     expect(await focus(page)).toBe('TEXTAREA')
@@ -902,7 +916,7 @@ test('the buttons over an open thread say what they do', async () => {
   const page = await open()
   await openThread(page, 'long')
   await expect(page.getByRole('button', { name: 'All threads' })).toBeVisible()
-  await expect(page.locator('#thread-about')).toHaveAccessibleName(/^Go to .*enum type/i)
+  await expect(page.locator('#thread-show')).toHaveAccessibleName(/^Show in page: .*enum type/i)
   await page.context().close()
 })
 

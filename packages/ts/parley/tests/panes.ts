@@ -24,6 +24,15 @@ export async function openThread(
   await page.click(`#right [data-open-thread="${id}"]`)
 }
 
+/** Open a thread from its row and put the focus in its reply box: an opened thread is there to be read, so the focus is on Back. */
+export async function replyIn(
+  page: Evaluates & { click(selector: string): Promise<unknown> },
+  id: string,
+): Promise<void> {
+  await openThread(page, id)
+  await page.click('.thread-on .reply-form textarea')
+}
+
 export const showQuestions = (page: Evaluates): Promise<void> => showTab(page, 'questions')
 
 /** Open or close a pane or a fold-out by its button, unless it is already so. */
@@ -59,6 +68,26 @@ export async function pressIn(
   )
   if (button) await page.click(button as string)
   await page.click(selector)
+}
+
+/** Selects words with the mouse: a drag along the first line of what `selector` finds. */
+export async function dragOver(
+  page: Evaluates & {
+    mouse: {
+      move(x: number, y: number, o?: { steps: number }): Promise<void>
+      down(): Promise<void>
+      up(): Promise<void>
+    }
+  },
+  selector: string,
+): Promise<void> {
+  const [x, y] = (await page.evaluate(
+    `(() => { const el = document.querySelector('${selector}'); el.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(el, 4); while (w.nextNode() && !w.currentNode.data.trim()); const r = document.createRange(); r.selectNodeContents(w.currentNode); const b = r.getClientRects()[0]; return [b.left, b.top + b.height / 2] })()`,
+  )) as [number, number]
+  await page.mouse.move(x + 2, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y, { steps: 6 })
+  await page.mouse.up()
 }
 
 /** True once no pane, fold-out or reading is still moving: an opening pane fades in and the reading slides aside. */

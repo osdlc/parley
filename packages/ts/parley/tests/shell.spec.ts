@@ -177,8 +177,11 @@ test.describe('the shell', () => {
       page.evaluate<string[]>(
         `[...document.querySelectorAll('#conv [role=tabpanel]')].filter((p) => !p.hidden).map((p) => p.id)`,
       )
-    expect(await panels()).toEqual(['panel-threads'])
+    // Questions to answer and no thread yet: it starts there.
+    expect(await panels()).toEqual(['panel-questions'])
     await showConversation(page)
+    await page.click('#tab-threads')
+    expect(await panels()).toEqual(['panel-threads'])
     await page.click('#tab-questions')
     expect(await panels()).toEqual(['panel-questions'])
     expect(
@@ -207,15 +210,21 @@ test.describe('the shell', () => {
     await page.click('#talk')
     // As wide as the screen, less its margins.
     expect(await page.evaluate<number>(`document.querySelector('#conv').offsetWidth`)).toBe(384)
-    expect(await page.evaluate<boolean>(shown('#panel-threads'))).toBe(true)
-    await page.click('#tab-questions')
     expect(await page.evaluate<boolean>(shown('#panel-questions'))).toBe(true)
+    await page.click('#tab-threads')
+    expect(await page.evaluate<boolean>(shown('#panel-threads'))).toBe(true)
     await page.click('#thumb')
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(true)
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
-    // An item picked in the contents closes it and shows the item's thread section.
+    // An item picked in the contents closes it and shows the item in the reading, with nothing over it.
     await page.click('#nav [data-node="op-backfill"]')
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(false)
+    expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
+    await page.waitForFunction(
+      `(() => { const r = document.querySelector('#left [data-node="op-backfill"]').getBoundingClientRect(); return r.top > 50 && r.top < innerHeight })()`,
+    )
+    await page.click('#talk')
+    await page.click('#tab-threads')
     expect(await page.evaluate<boolean>(shown('#node-op-backfill'))).toBe(true)
     await page.click('.conv-close')
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
