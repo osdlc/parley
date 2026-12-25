@@ -9,6 +9,13 @@ Versions 0.1.0 to 0.2.2 shipped only as plugin packs and have no git tag.
 
 ## [Unreleased]
 
+## [0.7.0] - 2026-12-25
+
+### Changed
+
+- 8ea3911: threads, questions and the agent chat share one dock on the review page. The Threads tab is a list of short rows; a row opens its thread in the same panel, with its reply box kept in view and Back to the same place in the list. A comment on selected words or on a region opens in the dock, in the form a comment on an item uses, and shows as the open thread once sent. The Chat tab is now called Agent chat. The movable comment box over the reading and the card that showed over quoted words are gone: a click on the words opens their thread. The answers file does not change.
+- a2fde50: the review page has a new shell. A round contents button at the top left opens the contents, and its ring fills as questions are answered. A status island at the top shows the answered count and new replies, and folds out into the question meter, the open questions, the save state, Send and Finish review. A corner island at the top right holds the conversation button, the light and dark switch, and a fold-out with Style, Appearance, Text size, Density, Search and Settings. A line down the right edge marks every question and thread: a click opens a mark, a drag scrubs the reading. Pins in the margin sit beside the places that have a question or a thread. `?` shows the keys. Settings has a new Style choice, kept per browser: Islands (the default) floats these pieces and both panes over the reading; Bars sets them in one top bar and, on a wide screen, keeps the contents and the conversation open as resizable columns. The old top bar, status bar, rails, pin buttons and the phone's bottom tabs are gone, with Settings' "Panes on a wide screen" rows. The answers file does not change.
+
 ## [0.6.0] - 2026-12-25
 
 ### Added
