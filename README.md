@@ -14,7 +14,7 @@ This repository holds all of it:
   in full screen, with speaker notes on `s`: <https://osdlc.github.io/parley/slides/launch/>.
 
 The skill's `parley.mjs` is one bundled file that runs under Node 22 or later, bun or deno, with
-nothing else to install. The plugin id is `parley@parley`.
+nothing else to install. The plugin id is `parley@osdlc`.
 
 ![The first document served as a review page](https://github.com/osdlc/parley/blob/main/packages/ts/parley/docs/guide/first-document.webp?raw=true)
 
@@ -36,18 +36,26 @@ In Claude Code a skill runs as `/parley:<skill>`, such as `/parley:pr-review 42`
 ### Claude Code
 
 ```sh
-claude plugin marketplace add osdlc/parley
-claude plugin install parley@parley
+claude plugin marketplace add osdlc/marketplace
+claude plugin install parley@osdlc
 ```
 
-In a session, the same is `/plugin marketplace add osdlc/parley`, then
-`/plugin install parley@parley`.
+In a session, the same is `/plugin marketplace add osdlc/marketplace`, then
+`/plugin install parley@osdlc`.
+
+If you installed `parley@parley`, from the time parley had a marketplace of its own, move over:
+
+```sh
+claude plugin uninstall parley@parley
+claude plugin marketplace remove parley
+claude plugin install parley@osdlc
+```
 
 ### Codex
 
 ```sh
-codex plugin marketplace add osdlc/parley
-codex plugin add parley@parley
+codex plugin marketplace add osdlc/marketplace
+codex plugin add parley@osdlc
 ```
 
 ### Cursor
@@ -55,7 +63,7 @@ codex plugin add parley@parley
 Add the marketplace to your Cursor account from its git URL:
 
 ```sh
-cursor-agent plugin marketplace add https://github.com/osdlc/parley
+cursor-agent plugin marketplace add https://github.com/osdlc/marketplace
 ```
 
 `cursor-agent` has no install command. Install `parley` in the Cursor app, which lists the plugins
@@ -125,9 +133,9 @@ library's reference.
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `packages/ts/parley/`    | The source of `@osdlc/parley`: the CLI, the local server, the page and the block types, with their tests, docs and examples |
 | `plugin/plugins/parley/` | The hand-written skill notes and the plugin note. The plugin packs are built from them and the package                   |
-| `.claude-plugin/`        | The Claude Code marketplace and its pack (generated)                                                                      |
-| `.agents/`               | The Codex marketplace and its pack (generated)                                                                            |
-| `.cursor-plugin/`        | The Cursor marketplace and its pack (generated)                                                                           |
+| `.claude-plugin/`        | The Claude Code pack and its manifest (generated)                                                                          |
+| `.agents/`               | The Codex pack and its manifest (generated)                                                                                |
+| `.cursor-plugin/`        | The Cursor pack and its manifest (generated)                                                                               |
 | `.pi/`                   | The Pi package (generated)                                                                                                |
 | `THIRD-PARTY-NOTICES`    | The licenses of the packages `parley.mjs` bundles; each pack has a copy                                                   |
 | `site/`                  | The site, published from `main`                                                                                           |
@@ -139,8 +147,10 @@ next one, so a hand edit there is lost. Change the skill notes or the package in
 Each release of the package is a git tag, `@osdlc/parley@<version>`, with a GitHub release that
 holds its changelog section. The plugin packs carry the same version. Releases are cut from `main`
 with [Changesets](https://changesets.dev), and the package goes to npm with provenance.
-The `marketplace` workflow then opens a pull request that brings the packs to
-[osdlc/marketplace](https://github.com/osdlc/marketplace), which holds all the osdlc plugins.
+The `marketplace` workflow then opens a pull request that lists the release in
+[osdlc/marketplace](https://github.com/osdlc/marketplace), which holds all the osdlc plugins and
+copies the packs from this repository. The marketplace manifests here stay as its input, and so
+that `parley@parley` installs made before then keep working.
 
 ## Contributing
 

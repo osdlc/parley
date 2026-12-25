@@ -1,6 +1,7 @@
 /**
  * Rebuilds the plugin packs at the repository root from the plugin notes and the built skill
- * folder. The plugin id is `parley@parley`.
+ * folder. osdlc/marketplace copies the packs from here and lists them
+ * as `parley@osdlc`.
  *
  *   node scripts/build-packs.ts
  *

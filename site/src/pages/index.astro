@@ -18,8 +18,8 @@ const base = import.meta.env.BASE_URL
         parley shows an agent's plan as a page. You answer its questions there, and it reads your
         answers from a file.
       </p>
-      <pre><code>claude plugin marketplace add osdlc/parley
-claude plugin install parley@parley</code></pre>
+      <pre><code>claude plugin marketplace add osdlc/marketplace
+claude plugin install parley@osdlc</code></pre>
       <p class="aside">
         That is Claude Code. <a href="#harnesses">Codex, Cursor and Pi</a> are below.
       </p>
@@ -57,25 +57,25 @@ claude plugin install parley@parley</code></pre>
     <section id="harnesses">
       <h2>Install</h2>
       <p>
-        One marketplace, osdlc/parley, serves all four harnesses. The plugin id is
-        <code>parley@parley</code>. Node 22 or later, Bun or Deno; nothing else to install.
+        One marketplace, osdlc/marketplace, serves all four harnesses. The plugin id is
+        <code>parley@osdlc</code>. Node 22 or later, Bun or Deno; nothing else to install.
       </p>
 
       <h3>Claude Code</h3>
-      <pre><code>claude plugin marketplace add osdlc/parley
-claude plugin install parley@parley</code></pre>
+      <pre><code>claude plugin marketplace add osdlc/marketplace
+claude plugin install parley@osdlc</code></pre>
       <p>
-        In a session, the same is <code>/plugin marketplace add osdlc/parley</code>, then
-        <code>/plugin install parley@parley</code>. A skill runs as
+        In a session, the same is <code>/plugin marketplace add osdlc/marketplace</code>, then
+        <code>/plugin install parley@osdlc</code>. A skill runs as
         <code>/parley:&lt;skill&gt;</code> in Claude Code.
       </p>
 
       <h3>Codex</h3>
-      <pre><code>codex plugin marketplace add osdlc/parley
-codex plugin add parley@parley</code></pre>
+      <pre><code>codex plugin marketplace add osdlc/marketplace
+codex plugin add parley@osdlc</code></pre>
 
       <h3>Cursor</h3>
-      <pre><code>cursor-agent plugin marketplace add https://github.com/osdlc/parley</code></pre>
+      <pre><code>cursor-agent plugin marketplace add https://github.com/osdlc/marketplace</code></pre>
       <p>
         This adds the marketplace to your Cursor account. <code>cursor-agent</code> has no install
         command: install <code>parley</code> in the Cursor app, which lists the plugins of your

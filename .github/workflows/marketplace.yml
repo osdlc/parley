@@ -2,16 +2,16 @@
 # parley@osdlc beside sdlc and craft. It opens a pull request there; merging that pull request
 # publishes, and stays with the owner.
 #
-# The pull request replaces parley's packs and its entry in each marketplace manifest
-# (scripts/publish-marketplace.ts) and nothing else. The marketplace's own checks
-# (.github/scripts/validate.mjs there) run on the result first.
+# The pull request points the parley entry of the marketplace's plugins.json at the release's
+# commit. The marketplace's own scripts/assemble.mjs copies the packs from there, and its
+# .github/scripts/validate.mjs checks them beside the other plugins first.
 #
 # The release is made with packages-publish's own token, which starts no `release:` workflow. So
 # this one, like claude-skill.yml, runs after each packages-publish run on main. Most of those runs
 # publish nothing, so `find` goes on only when the release `@osdlc/parley@<version>` exists and the
 # marketplace has another version.
 #
-# `workflow_dispatch` takes a release tag and is a dry run unless `dry_run` is unchecked: it copies
+# `workflow_dispatch` takes a release tag and is a dry run unless `dry_run` is unchecked: it assembles
 # and validates, prints what would change and opens no pull request.
 #
 # Auth is the osdlc-release GitHub App, installed on osdlc/marketplace with contents and pull
@@ -102,10 +102,6 @@ jobs:
       TAG: ${{ needs.find.outputs.tag }}
       DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && inputs.dry_run }}
     steps:
-      # The script from main, and the packs from the release's tag.
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: refs/tags/${{ needs.find.outputs.tag }}
@@ -132,11 +128,13 @@ jobs:
           token: ${{ steps.app-token.outputs.token || github.token }}
           path: marketplace
 
-      - name: Copy the packs into the marketplace
-        id: copy
+      - name: Assemble the marketplace with this release
+        id: assemble
         run: |
           set -euo pipefail
-          version=$(node scripts/publish-marketplace.ts release marketplace)
+          commit=$(git -C release rev-parse HEAD)
+          node marketplace/scripts/assemble.mjs --set parley "$GITHUB_REPOSITORY" "$commit"
+          version=$(jq -er .version marketplace/.claude-plugin/packs/parley/.claude-plugin/plugin.json)
           case "$TAG" in
             "@osdlc/parley@$version" | "v$version") ;;
             *) echo "::error::the packs at $TAG are at version $version"; exit 1 ;;
@@ -151,7 +149,7 @@ jobs:
         working-directory: marketplace
         env:
           GH_TOKEN: ${{ steps.app-token.outputs.token }}
-          VERSION: ${{ steps.copy.outputs.version }}
+          VERSION: ${{ steps.assemble.outputs.version }}
         run: |
           set -euo pipefail
           git add -A
