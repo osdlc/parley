@@ -9,17 +9,14 @@
   },
 
   // Patterns resolve against this file's directory, so each starts with a globstar. `**/build/` is
-  // the skill folder `moon run parley:bundle` writes, minified build output; the four pack folders
-  // at the root hold generated copies of it.
+  // the skill folder `moon run parley:bundle` writes, minified build output; `packs/`
+  // holds generated copies of it.
   "ignorePatterns": [
     "**/node_modules/",
     "**/dist/",
     "**/build/",
     "**/target/",
-    ".claude-plugin/",
-    ".agents/",
-    ".cursor-plugin/",
-    ".pi/",
+    "packs/",
     "site/"
   ]
 }

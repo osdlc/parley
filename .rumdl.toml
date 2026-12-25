@@ -16,10 +16,7 @@ exclude = [
   # Rendered by `parley render --out x.md` and by the build; the renderer's bytes are the contract.
   "packages/ts/parley/build",
   # Generated copies of the skill folder.
-  ".claude-plugin",
-  ".agents",
-  ".cursor-plugin",
-  ".pi",
+  "packs",
   "**/node_modules",
 ]
 

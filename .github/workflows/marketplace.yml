@@ -3,8 +3,8 @@
 # publishes, and stays with the owner.
 #
 # The pull request points the parley entry of the marketplace's plugins.json at the release's
-# commit. The marketplace's own scripts/assemble.mjs copies the packs from there, and its
-# .github/scripts/validate.mjs checks them beside the other plugins first.
+# commit and its packs/ folder. The marketplace's own scripts/assemble.mjs copies the packs from
+# there, and its .github/scripts/validate.mjs checks them beside the other plugins first.
 #
 # The release is made with packages-publish's own token, which starts no `release:` workflow. So
 # this one, like claude-skill.yml, runs after each packages-publish run on main. Most of those runs
@@ -128,7 +128,10 @@ jobs:
         run: |
           set -euo pipefail
           commit=$(git -C release rev-parse HEAD)
-          node marketplace/scripts/assemble.mjs --set parley "$GITHUB_REPOSITORY" "$commit"
+          # Older releases, such as 0.5.0, have the packs at the root.
+          path=
+          if [ -d release/packs ]; then path=packs; fi
+          node marketplace/scripts/assemble.mjs --set parley "$GITHUB_REPOSITORY" "$commit" ${path:+"$path"}
           version=$(jq -er .version marketplace/.claude-plugin/packs/parley/.claude-plugin/plugin.json)
           case "$TAG" in
             "@osdlc/parley@$version" | "v$version") ;;
