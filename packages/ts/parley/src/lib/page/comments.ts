@@ -1,5 +1,6 @@
 /** Comments: the Threads sections, the one comment box, and comment threads and replies. */
 import { escapeHtml } from '../doc.ts'
+import { ICON_CLOCK, ICON_PENCIL } from './icons.ts'
 
 /**
  * One Threads section: the item's title, its thread list and links to the questions about it.
@@ -79,7 +80,7 @@ export const THREAD_CSS = `\
 .msg .text ul { margin: 0; padding-left: 18px; white-space: normal; }
 .msg .text .tbl { white-space: normal; overflow-wrap: normal; }
 .msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
-.msg .quote.orphan { background: var(--danger-soft); text-decoration: line-through; }
+.msg .quote.orphan { background: var(--code-bg); color: var(--muted); text-decoration: line-through; }
 .thread .foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .thread .foot .delete { margin-right: auto; border-color: transparent; background: none; color: var(--muted); }
 .thread .foot .delete:hover { color: var(--danger-text); }
@@ -331,7 +332,7 @@ export const COMMENT_FORMS_JS = `\
 
 `
 /** Threads: replies and sending. */
-export const THREADS_JS = `\
+export const THREADS_JS: string = /* @__PURE__ */ (() => `\
   const AGENT_ICON = '<svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 1l1.6 4.4L14 7l-4.4 1.6L8 13l-1.6-4.4L2 7l4.4-1.6z"/></svg>';
   /**
    * Rebuild the reply forms inside el without losing what the reviewer is typing: each form's
@@ -415,7 +416,7 @@ export const THREADS_JS = `\
     const show = (file ? isRegion(c) || (c.selector && resolveQuote(c).length) : sec !== DATA.doc) ? '<button type="button" class="show-in" data-show="' + (file ? 'f:' : 't:') + esc(c.id) + '" title="' + esc(file ? words : words + ': ' + (DATA.nodeTitles[c.node] || c.node)) + '">' + words + '</button>' : '';
     const st = c.sent ? threadState(c) : null; const n = 1 + (c.replies || []).length;
     // The list's row opens the thread by this button; its name ends with what the thread says.
-    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? 'Draft' : (st.awaiting ? 'Waiting for a reply · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
+    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? '${ICON_PENCIL}Draft' : (st.awaiting ? '${ICON_CLOCK}Waiting for a reply · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
     return '<li class="thread' + (chat ? ' chat' : '') + (row && c.id === right.dataset.thread ? ' thread-on' : '') + (!c.sent ? ' draft' : st.awaiting ? ' waiting' : '') + '" data-comment="' + esc(c.id) + '">' + root + show + repliesHtml(c.id, c) + tail + row + '</li>';
   }
   // A reply is sent as it is added; Enter sends, Shift+Enter breaks a line.
@@ -436,4 +437,4 @@ export const THREADS_JS = `\
   });
   document.addEventListener('keydown', (e) => { const ta = e.target.closest('.reply-form textarea'); if (ta && e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); ta.form.requestSubmit(); } });
   document.addEventListener('input', (e) => { const ta = e.target.closest('.reply-form textarea'); if (ta) { ta.style.height = 'auto'; ta.style.height = ta.scrollHeight + 'px'; } });
-`
+`)()

@@ -66,10 +66,9 @@ export const DETAIL_CSS = `\
 .more-body th, .more-body td { text-align: left; padding: 5px 8px; border-bottom: 1px solid var(--line); vertical-align: top; }
 .more-body th { font-size: 10.5px; text-transform: uppercase; letter-spacing: .05em; color: var(--muted); font-weight: 600; }
 .more-body tr[data-node] { cursor: pointer; }
-.more-body tr[data-node]:hover, .more-body tr[data-node].on { background: var(--accent-soft); }
+.more-body tr[data-node]:hover { background: var(--accent-soft); }
 .more-body .mono { font: 12.5px var(--mono); }
 .more-body pre.code { font: 12px/1.5 var(--mono); background: var(--code-bg); border-radius: var(--radius-sm); padding: 10px 12px; overflow-x: auto; white-space: pre-wrap; word-break: break-word; }
-.more.on.titled { border-color: var(--accent); }
 .dtable .more-row > td { padding: 4px 8px 8px; background: var(--pane); }
 .dtable .more-row .more { position: sticky; left: 8px; width: calc(100cqw - 18px); font-family: var(--sans); white-space: normal; }
 .dscroll { container-type: inline-size; }

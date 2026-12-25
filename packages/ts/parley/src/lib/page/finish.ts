@@ -40,7 +40,7 @@ export const FINISH_CSS = `\
 .finish-open li.q::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--danger); margin-right: 8px; vertical-align: 1px; }
 .finish-open li.q.out-of-date::before { background: var(--warn); }
 .finish-open .why { color: var(--warn-text); font-size: 12px; margin-left: 6px; }
-.finish-warn { padding: 8px 12px; border: 1px solid var(--danger); border-left-width: 4px; border-radius: var(--radius-sm); background: var(--danger-soft); font-size: 13px; }
+.finish-warn { padding: 8px 12px; border: 1px solid var(--danger); border-radius: var(--radius-sm); background: var(--danger-soft); font-size: 13px; }
 .finish-warn ul { margin: 4px 0 0; padding-left: 18px; }
 .finish-label { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: -6px; }
 .finish-open li a, .finish-warn li a { color: var(--fg); } .finish-open li a:hover, .finish-warn li a:hover { color: var(--accent); }

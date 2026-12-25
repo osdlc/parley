@@ -481,7 +481,6 @@ export const css = `.ch{--s1:#2a78d6;--s2:#eb6834;--s3:#1baf7a;--s4:#eda100;--s5
 .ch-key svg{vertical-align:-2px;margin-right:4px}
 .ch summary{margin-top:6px;color:var(--muted);cursor:pointer}
 .ch-t td[data-node]{cursor:pointer}
-.ch-t td.on{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .ch-t .num{text-align:right;font-variant-numeric:tabular-nums}
 `
 

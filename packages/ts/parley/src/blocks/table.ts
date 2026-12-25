@@ -121,29 +121,20 @@ const CSS = `.dt tbody tr{cursor:pointer}
 .dt tbody th{font:inherit;text-transform:none;letter-spacing:0;color:var(--fg);border-bottom-color:var(--line)}
 .dt th.dt-group{padding-top:12px;font-weight:600}
 .dt .al-r{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dt .on{background:var(--accent-soft)}
-.dt td.on{box-shadow:inset 0 0 0 1.5px var(--accent)}
 .dt .chip{white-space:nowrap}
-/* A chip in a selected row keeps its unselected colours, so its words keep their contrast. */
-.dt .on .chip.tone-ok{background:linear-gradient(var(--ok-soft),var(--ok-soft)) var(--pane)}
-.dt .on .chip.tone-warn{background:linear-gradient(var(--warn-soft),var(--warn-soft)) var(--pane)}
-.dt .on .chip.tone-bad{background:linear-gradient(var(--danger-soft),var(--danger-soft)) var(--pane)}
 .dt-wrap .tbl{container-type:inline-size}
 .dt tbody tr.more-row{cursor:auto;background:none}
 .dt tr:has(+.more-row)>*{border-bottom-color:transparent}
-.dt tbody tr.on+.more-row,.dt tbody tr.on:hover{background:var(--accent-soft)}
+.dt tbody tr.on+.more-row{background:var(--sel-bg)}
 .dt tr.on+.more-row .more-l{color:var(--fg)}
-.dt .more.on{background:none}
 .dt .more-row>td{padding:0 10px 6px}
 .dt .more-row .more{position:sticky;left:10px;width:calc(100cqw - 20px);margin:0}
 .dt-tally{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 6px}
 .dt-fields dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 16px;margin:0 0 12px;padding:6px 8px;border-radius:var(--radius-sm);cursor:pointer}
 .dt-fields dt{color:var(--muted)}
 .dt-fields dd{margin:0}
-.dt-fields .on{background:var(--accent-soft)}
 .dt-fields dl:has(+.more){margin-bottom:0}
 .dt-fields>.more{margin:0 0 12px 8px}
-.dt-fields .more.on{background:none}
 .dt-fields .on dt{color:var(--fg)}
 `
 

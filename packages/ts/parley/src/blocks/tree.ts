@@ -145,7 +145,6 @@ const CSS = `.tr{overflow-x:auto}
 .tr-row{min-height:30px;padding:4px 6px 4px calc(var(--d,0)*18px + 6px);border-bottom:1px solid var(--line);cursor:pointer}
 .tr-row::before,.tr-head::before{content:'';flex:none;width:6px;margin:0 6px}
 .tr-row:hover{background:var(--code-bg)}
-.tr-row.on{background:var(--accent-soft);box-shadow:inset 0 0 0 1.5px var(--accent)}
 .tr-fold{position:absolute;top:0;left:calc(var(--d,0)*18px + 6px);width:18px;height:30px;cursor:pointer;list-style:none}
 .tr-fold::-webkit-details-marker{display:none}
 .tr-fold::before{content:'';position:absolute;left:6px;top:11px;width:6px;height:6px;border:solid var(--muted);border-width:0 1.5px 1.5px 0;transform:rotate(-45deg)}

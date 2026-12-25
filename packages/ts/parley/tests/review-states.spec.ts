@@ -255,3 +255,48 @@ test('a question’s pin and its mark show its state, and a new reply on either'
   expect(await colour('.pins .pin.q.asked')).not.toBe(await colour('.pins .pin.q.open >> nth=0'))
   await page.context().close()
 })
+
+/** The left border and the inner shadow of what `sel` finds: a stripe is either one. */
+const stripes = (page: Page, sel: string) =>
+  page.evaluate<string[]>(
+    `[...document.querySelectorAll('${sel}')].filter((e) => { const s = getComputedStyle(e); return s.borderLeftWidth !== s.borderTopWidth || s.borderLeftColor !== s.borderTopColor || s.boxShadow.includes('inset') }).map((e) => e.className)`,
+  )
+
+test('no state is a stripe: a new reply is a dot and bold words, a wait a clock, a draft a pencil', async () => {
+  const page = await open()
+  await showTab(page, 'threads')
+  const row = (id: string) => page.locator(`#right li[data-comment="${id}"]`)
+  await expect(row('c1').locator('.row-new')).toHaveCSS('font-weight', '600')
+  expect(
+    await page.evaluate<string[]>(
+      `['c1', 'c2'].map((id) => getComputedStyle(document.querySelector('#right li[data-comment="' + id + '"]'), '::before').borderRadius)`,
+    ),
+  ).toEqual(['50%', expect.not.stringContaining('50%')])
+  await expect(row('c1').locator('.thread-open svg')).toHaveCount(0)
+  await expect(row('c2').locator('.thread-open svg circle')).toHaveCount(1)
+  await expect(row('draft').locator('.thread-open svg')).toHaveCount(1)
+  await expect(row('draft')).toHaveCSS('outline-style', 'dashed')
+  expect(await stripes(page, '#right .thread, .q-link')).toEqual([])
+  // Neither the questions, whatever their priority, nor the Finish sheet's warning.
+  expect(await stripes(page, '.question, .finish-warn')).toEqual([])
+  await page.context().close()
+})
+
+test('one selected look: a 2 px ring on a card, a contents row and a migration step', async () => {
+  const page = await open({ width: 1440 })
+  const ring = (sel: string) =>
+    page.evaluate<string[]>(
+      `(() => { const s = getComputedStyle(document.querySelector('${sel}')); return [s.outlineStyle, s.outlineWidth, s.outlineColor, s.backgroundColor] })()`,
+    )
+  const looks: string[][] = []
+  for (const id of ['customers', 'op-backfill']) {
+    await page.locator(`#left [data-node="${id}"]`).click({ position: { x: 4, y: 4 } })
+    looks.push(
+      await ring(`#left [data-node="${id}"].on`),
+      await ring(`#nav [data-node="${id}"].on`),
+    )
+  }
+  expect(new Set(looks.map(String)).size, JSON.stringify(looks)).toBe(1)
+  expect(looks[0]!.slice(0, 2)).toEqual(['solid', '2px'])
+  await page.context().close()
+})

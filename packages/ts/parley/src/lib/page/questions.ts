@@ -100,13 +100,13 @@ export const QUESTION_CSS = `\
 .qpane .question:last-child { margin-bottom: 0; }
 .ask-block { display: grid; gap: 6px; max-width: 72ch; }
 .node-questions { display: grid; gap: 6px; margin-top: 10px; }
-.q-link { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line-strong); border-left: 3px solid var(--danger); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); font-size: 13px; }
+.q-link { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); font-size: 13px; }
 .q-link:hover { text-decoration: none; border-color: var(--accent); }
 .q-link .dot { flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
 .q-link-t { flex: 1; min-width: 0; }
 .q-link-go { flex: none; font-size: 12px; color: var(--accent); }
-.q-link.asked, .q-link.out-of-date { border-left-color: var(--warn); } .q-link.asked .dot, .q-link.out-of-date .dot { background: var(--warn); }
-.q-link.answered { border-left-color: var(--ok); } .q-link.answered .dot { background: var(--ok); } .q-link.answered .q-link-t { color: var(--muted); }
+.q-link.asked .dot, .q-link.out-of-date .dot { background: var(--warn); }
+.q-link.answered .dot { background: var(--ok); } .q-link.answered .q-link-t { color: var(--muted); }
 .q-finish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; }
 .q-finish span { flex: 1; }
 .question { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; background: var(--bg); }
@@ -142,8 +142,6 @@ export const QUESTION_CSS = `\
 .q-pri.blocking { background: var(--danger-text); color: var(--pane); }
 .q-pri.blocking::before { content: '■ ' / ''; }
 .q-pri.low { color: var(--muted); border: 1px dashed var(--line-strong); font-weight: 600; }
-.question.pri-high, .question.pri-blocking { border-left: 3px solid var(--danger); }
-.question.pri-blocking { border-left-width: 6px; }
 .question.pri-low .prompt { font-weight: 500; color: var(--muted); }
 .q-link .q-pri { margin: 0; }
 /* Answered, the word stays and no longer calls. */

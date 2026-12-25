@@ -21,7 +21,7 @@ export const THREAD_VIEW_CSS = `\
 #thread-about { flex: 1; min-width: 0; text-align: right; font-size: 12.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); }
 @media screen {
   #right:not([data-thread]) .comment-list { gap: 4px; }
-  #right:not([data-thread]) .thread { padding: 8px 10px 8px 12px; border: 0; background: none; box-shadow: none; }
+  #right:not([data-thread]) .thread { padding: 8px 10px 8px 14px; border: 0; background: none; box-shadow: none; }
   #right:not([data-thread]) .thread:hover { background: var(--code-bg); }
   #right:not([data-thread]) .thread > :not(.root, .thread-open, .show-in), #right:not([data-thread]) .root > .avatar, #right:not([data-thread]) .root .meta { display: none; }
   #right:not([data-thread]) .root { display: block; }
@@ -38,9 +38,11 @@ export const THREAD_VIEW_CSS = `\
   #right:not([data-thread]) .thread > .show-in { position: absolute; z-index: 1; right: 6px; bottom: 5px; padding: 2px 8px; border: 0; background: none; font-size: 12px; }
   #right:not([data-thread]) .thread > .show-in:hover { background: var(--accent-soft); }
   .thread-open .row-new { display: none; }
-  #right:not([data-thread]) .thread:has(.msg.unread) { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent); }
-  #right .thread:has(.msg.unread) > .thread-open { color: var(--accent); }
-  .thread:has(.msg.unread) > .thread-open .row-new { display: inline; }
+  /* One mark for each state, by shape as well as colour: a dot and bold words for a new reply, a clock for one waited on, a pencil and a dashed edge for a draft. */
+  #right:not([data-thread]) .thread:has(.msg.unread)::before { content: ''; position: absolute; left: 0; top: 15px; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+  .thread:has(.msg.unread) > .thread-open .row-new { display: inline; color: var(--accent); font-weight: 600; }
+  #right:not([data-thread]) .thread.draft { outline: 1px dashed var(--line-strong); outline-offset: -1px; border-radius: 10px; }
+  .thread-open svg { margin-right: 4px; vertical-align: -1.5px; }
   #panel-threads:has(> #right[data-thread]) > :not(.thread-head, #right), #right[data-thread] > p, #right[data-thread] .node:not(:has(.thread-on)), #right[data-thread] .node > :not(.comments), #right[data-thread] .thread:not(.thread-on), #right[data-thread] .thread-open, .thread-on > .show-in { display: none; }
   #right[data-thread] { padding-bottom: 0; }
   #right[data-thread] .node:has(.thread-on) { display: block; }

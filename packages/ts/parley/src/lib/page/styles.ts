@@ -142,21 +142,16 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .nav-head.lvl-1 { font-size: 13.5px; }
 .nav-item { display: flex; gap: 8px; align-items: baseline; padding: 4px 8px; border-radius: var(--radius-sm); color: var(--fg); text-decoration: none; }
 .nav-item:hover { background: var(--code-bg); text-decoration: none; }
-.nav-item.on { background: var(--accent-soft); color: var(--accent); }
 .nav-n { font: 600 10.5px/1 var(--sans); min-width: 16px; height: 16px; padding: 0 4px; border-radius: 999px; background: var(--badge); color: var(--pane); display: inline-flex; align-items: center; justify-content: center; flex: none; }
-.nav-item.on .nav-n { background: var(--accent-fill); color: #fff; }
 .nav-title { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
 /* Row counts: a mark, then the number; the mark says what is counted, the name says it in words. */
 .nav-c { flex: none; font: 600 11px/1 var(--sans); min-width: 18px; height: 18px; padding: 0 6px 0 5px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 .nav-c::before { content: ''; width: 7px; height: 7px; border-radius: 2px 2px 2px 0; background: currentColor; }
-.nav-item.on .nav-c { background: var(--accent-fill); color: #fff; }
 .nav-q { flex: none; font: 600 11px/1 var(--sans); min-width: 18px; height: 18px; padding: 0 6px 0 4px; border-radius: 999px; background: var(--danger-soft); color: var(--danger-text); display: inline-flex; align-items: center; justify-content: center; gap: 3px; }
 /* The open-question mark: a ? in a ring, red like an open segment of the question meter. */
 .nav-q::before { content: '?'; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 12px; height: 12px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 8px/1 var(--sans); }
 /* A blocking or high-priority question under the row adds a ! after the count; the row's name says it in words. */
 .nav-q.pri-high::after { content: '!' / ''; font-weight: 800; }
-/* On the selected row the counts are solid, as .nav-c is: --pane on --danger is over 4.5:1 in both themes. */
-.nav-item.on .nav-q { background: var(--danger); color: var(--pane); }
 .nav-block > .nav-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .nav-block > .nav-q, .nav-block > .nav-c { font-weight: 600; }
 /* A section heading in the reading */
@@ -238,6 +233,25 @@ a.ln { color: inherit; } a.ex-ln { color: var(--muted); } a.ln:hover, a.ln:focus
 
 `
 
+/**
+ * The selected item looks the same everywhere: one 2 px accent ring over the lightest fill. The
+ * ring is an outline inside the edge, so a box that scrolls does not cut it and a coloured cell
+ * does not cover it; the focus ring takes its place while the item has the focus. What a fill says
+ * by its colour keeps it: a level's cell, a lane, a badge, a region, a tinted span. In a drawing
+ * the shape takes the ring. An item's fold takes it only when nothing else in its block shows the item. A chart's mark is ringed in the
+ * text colour, since its own may be the accent.
+ */
+export const SELECTED_CSS = `\
+:is(#left, #nav) [data-node].on:not(svg *, :focus-visible), #lightbox [data-select].on:not(svg *, :focus-visible), #left .more.on.titled, #left .sql .seg.on { outline: 2px solid var(--accent); outline-offset: -2px; }
+:is(#left, #nav) [data-node].on:not(.cell, .chip, .badge, .rg) { background-color: var(--sel-bg); }
+#left .sql .seg.on, #left .badge.on { outline-offset: 1px; }
+#left .block:has([data-node].on) > .mores > .more.on { outline: 0; }
+#left .sec-head.on { outline-offset: 4px; border-radius: 1px; }
+.diagram .fc-node.on .shape, .diagram .seq-msg.on .band { fill: var(--sel-bg); stroke: var(--accent); stroke-width: 2; }
+.diagram [data-node]:focus-visible { outline: none; }
+.diagram [data-node]:focus-visible :is(.shape, .band) { stroke: var(--accent); stroke-width: 3; }
+`
+
 /** Reduced motion. */
 export const MOTION_CSS = `\
 @media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; transition: none !important; } .msg.arrived { animation: none; } .pending-dots i { animation: none; opacity: .7; } }
@@ -302,6 +316,7 @@ const PARTS = [
   ASK_CSS,
   UNREAD_CSS,
   KEEP_CSS,
+  SELECTED_CSS,
   MOTION_CSS,
   PRINT_CSS,
 ]
