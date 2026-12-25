@@ -744,6 +744,12 @@ test('print shows the reading with no chrome, line or pins', async () => {
   }
 })
 
+/** Serious and critical axe issues in the page as it is; `AXE` is in it. */
+const audit = (page: Page) =>
+  page.evaluate<string[]>(
+    `axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }).then((r) => r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).join(', ')))`,
+  )
+
 for (const scheme of ['light', 'dark'] as const) {
   for (const init of ['', BARS]) {
     test(`no serious or critical axe issue, ${init ? 'Bars' : 'Islands'}, ${scheme}`, async () => {
@@ -751,26 +757,40 @@ for (const scheme of ['light', 'dark'] as const) {
       const page = await open(init)
       await page.emulateMedia({ colorScheme: scheme })
       await page.evaluate(AXE)
-      const audit = () =>
-        page.evaluate<string[]>(
-          `axe.run(document, { runOnly: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'best-practice'], resultTypes: ['violations'] }).then((r) => r.violations.filter((v) => v.impact === 'serious' || v.impact === 'critical').map((v) => v.id + ': ' + v.nodes.map((n) => n.target.join(' ')).join(', ')))`,
-        )
-      expect(await audit()).toEqual([])
+      expect(await audit(page)).toEqual([])
       // Each fold-out open, then the panes.
       await page.click('#island-bar')
       await sleep(300)
-      expect(await audit()).toEqual([])
+      expect(await audit(page)).toEqual([])
       await page.click('#corner-btn')
       await sleep(300)
-      expect(await audit()).toEqual([])
+      expect(await audit(page)).toEqual([])
       await page.click('#corner-btn')
-      if (!(await has(page, 'nav-open'))) await page.click('#thumb')
+      // The conversation first: a press on its button would close floating contents.
       if (!(await has(page, 'right-open'))) await page.click('#talk')
+      if (!(await has(page, 'nav-open'))) await page.click('#thumb')
+      expect([await has(page, 'nav-open'), await has(page, 'right-open')]).toEqual([true, true])
       await sleep(300)
-      expect(await audit()).toEqual([])
+      expect(await audit(page)).toEqual([])
       await page.keyboard.press('?')
-      expect(await audit()).toEqual([])
+      expect(await audit(page)).toEqual([])
       await page.close()
     })
   }
+}
+
+for (const init of ['', BARS]) {
+  test(`no serious or critical axe issue at a phone’s width with each piece open, ${init ? 'Bars' : 'Islands'}`, async () => {
+    test.setTimeout(90_000)
+    const page = await open(init, 390, true)
+    await page.evaluate(AXE)
+    for (const button of ['', '#thumb', '#talk', '#island-bar', '#corner-btn']) {
+      if (button) await page.tap(button)
+      await sleep(300)
+      if (button) expect(await attr(page, button, 'aria-expanded'), button).toBe('true')
+      expect(await audit(page), button).toEqual([])
+      if (button) await page.tap(button === '#talk' ? '.conv-close' : button)
+    }
+    await page.close()
+  })
 }

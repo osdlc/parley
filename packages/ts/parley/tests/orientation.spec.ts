@@ -119,9 +119,14 @@ test.describe('first-visit orientation, header and progress', () => {
     const rightOpen = (p: Page) =>
       p.evaluate<boolean>(`document.body.classList.contains('right-open')`)
     // Under 1000 px there is no room beside the reading: the conversation stays closed.
-    const narrow = await open(DESIGN, 900)
-    expect(await rightOpen(narrow.page)).toBe(false)
-    await narrow.page.close()
+    for (const [width, isOpen] of [
+      [999, false],
+      [1000, true],
+    ] as const) {
+      const at = await open(DESIGN, width)
+      expect(await rightOpen(at.page), `${width}`).toBe(isOpen)
+      await at.page.close()
+    }
     const { page, errors } = await open(DESIGN, 1440)
     // The line heads the Threads tab, and the conversation is open on it.
     expect(await rightOpen(page)).toBe(true)
@@ -143,6 +148,38 @@ test.describe('first-visit orientation, header and progress', () => {
     expect(await page.evaluate<boolean>(shown('#intro'))).toBe(false)
     expect(errors).toEqual([])
     await page.close()
+  })
+
+  test('AC-1, in Bars: the line shows on a first visit whatever the columns were left as, and nothing is stored for it', async () => {
+    test.setTimeout(60_000)
+    const id = 'orders-first-visit'
+    writeFileSync(
+      join(dir, `${id}.json`),
+      JSON.stringify({ ...readExample(`sql/${DESIGN}.json`), id }),
+    )
+    for (const [width, isOpen] of [
+      [999, false],
+      [1000, true],
+      [1100, true],
+      [1101, true],
+      [1280, true],
+    ] as const) {
+      // Closed, and on another tab, on the last document this browser had open.
+      const { page, errors } = await open(
+        id,
+        width,
+        `${BARS}; localStorage.setItem('parley:pane:right', '0'); localStorage.setItem('parley:pane:tab', 'questions')`,
+      )
+      expect(await page.evaluate<boolean>(shown('#conv')), `${width}`).toBe(isOpen)
+      expect(await page.evaluate<boolean>(shown('#intro')), `${width}`).toBe(isOpen)
+      expect(
+        await page.evaluate(
+          `['right', 'tab'].map((k) => localStorage.getItem('parley:pane:' + k))`,
+        ),
+      ).toEqual(['0', 'questions'])
+      expect(errors).toEqual([])
+      await page.close()
+    }
   })
 
   test('AC-3: question progress is said in words in one place, answered segments ticked', async () => {

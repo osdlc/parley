@@ -258,6 +258,28 @@ test.describe('text size and density', () => {
           expect.arrayContaining(['palette-btn', 'settings-btn', 'Bars', 'Dark', 'Large', 'Cozy']),
         )
         inside(corner)
+        await showTools(page, false)
+        // The same from the keyboard: Enter opens each fold-out, Tab reaches what it holds, and
+        // every control is inside the screen as it takes the focus.
+        const seen = new Map<string, [string, number, number]>()
+        await page.evaluate(
+          `document.activeElement.blur(); document.querySelector('#thumb').focus()`,
+        )
+        for (let i = 0; i < 40; i++) {
+          const at = await page.evaluate<[string, number, number] | null>(
+            `(() => { const e = document.activeElement; if (!e.closest('.bar')) return null; const b = e.getBoundingClientRect(); return [e.id || e.textContent.trim(), b.left, b.right] })()`,
+          )
+          if (!at) break
+          seen.set(at[0], at)
+          if (at[0] === 'island-bar' || at[0] === 'corner-btn') await page.keyboard.press('Enter')
+          await page.keyboard.press('Tab')
+        }
+        inside([...seen.values()])
+        expect([...seen.keys()]).toEqual(
+          expect.arrayContaining(
+            'thumb island-bar export finish talk corner-btn palette-btn settings-btn'.split(' '),
+          ),
+        )
         await page.close()
       })
     }

@@ -83,6 +83,7 @@ const doc = (id: string, rev = 1, why: string = WHY.prompt): ParleyDoc => ({
 const IDS = [
   'typing',
   'scroll',
+  'scroll-islands',
   'debounce',
   'broken',
   'errorpage',
@@ -275,22 +276,27 @@ test.describe('an agent rewrite updates the page in place', () => {
     await page.close()
   })
 
-  test('both panes stay on the section in view, and the selection stays, when the layout above shifts', async () => {
-    test.setTimeout(60000)
-    const page = await inBars(cspSafe(await browser!.newPage()))
-    await page.setViewportSize({ width: 1400, height: 800 })
-    await page.goto(`http://127.0.0.1:${port}/d/scroll`)
-    await page.waitForFunction(PERSIST)
-    await page.evaluate(`window.marker = 'kept'`)
-    await page.evaluate(`document.querySelector('#left [data-node="s20"]').click()`)
-    await page.waitForFunction(`document.body.classList.contains('right-open')`)
-    await page.evaluate(
-      `document.querySelector('#left [data-node="s20"]').scrollIntoView({ block: 'start' })`,
-    )
-    await sleep(1000) // let the smooth scrolls settle
-    const where = () =>
-      page.evaluate<string>(`JSON.stringify((() => {
-        const at = (pane, el) => Math.round(el.getBoundingClientRect().top - document.querySelector(pane).getBoundingClientRect().top);
+  for (const [style, id] of [
+    ['Bars', 'scroll'],
+    ['Islands', 'scroll-islands'],
+  ] as const)
+    test(`both panes stay on the section in view, and the selection stays, when the layout above shifts: ${style}`, async () => {
+      test.setTimeout(60000)
+      const page = cspSafe(await browser!.newPage())
+      if (style === 'Bars') await inBars(page)
+      await page.setViewportSize({ width: 1400, height: 800 })
+      await page.goto(`http://127.0.0.1:${port}/d/${id}`)
+      await page.waitForFunction(PERSIST)
+      await page.evaluate(`window.marker = 'kept'`)
+      await page.evaluate(`document.querySelector('#left [data-node="s20"]').click()`)
+      await page.waitForFunction(`document.body.classList.contains('right-open')`)
+      await page.evaluate(
+        `document.querySelector('#left [data-node="s20"]').scrollIntoView({ block: 'start' })`,
+      )
+      await sleep(1000) // let the smooth scrolls settle
+      const where = () =>
+        page.evaluate<string>(`JSON.stringify((() => {
+        const at = (pane, el) => el.getBoundingClientRect().top - document.querySelector(pane).getBoundingClientRect().top;
         return {
           left: at('#left', document.querySelector('#left [data-node="s20"]')),
           right: at('#right', document.querySelector('#node-s20')),
@@ -298,19 +304,25 @@ test.describe('an agent rewrite updates the page in place', () => {
           open: document.body.classList.contains('right-open'), marker: window.marker,
         };
       })())`)
-    const before = await where()
-    // Section 1, far above, triples in length.
-    write(doc('scroll', 2))
-    await page.waitForFunction(`document.querySelector('#q-how')`, undefined, { timeout: 30000 })
-    // The update's banner takes a fraction of a pixel with it: a pane may sit one pixel off.
-    const was = JSON.parse(before) as { left: number; right: number }
-    const now = JSON.parse(await where()) as { left: number; right: number }
-    expect(Math.abs(now.left - was.left)).toBeLessThanOrEqual(1)
-    expect(Math.abs(now.right - was.right)).toBeLessThanOrEqual(1)
-    expect({ ...now, left: 0, right: 0 }).toEqual({ ...was, left: 0, right: 0 })
-    expect(JSON.parse(before)).toMatchObject({ hash: '#s20', on: true, open: true, marker: 'kept' })
-    await page.close()
-  })
+      const before = await where()
+      // Section 1, far above, triples in length.
+      write(doc(id, 2))
+      await page.waitForFunction(`document.querySelector('#q-how')`, undefined, { timeout: 30000 })
+      // The page scrolls by whole pixels and the text's height is a fraction of one, so a pane may
+      // land under half a pixel off. A whole pixel is an error.
+      const was = JSON.parse(before) as { left: number; right: number }
+      const now = JSON.parse(await where()) as { left: number; right: number }
+      expect(Math.abs(now.left - was.left)).toBeLessThanOrEqual(0.5)
+      expect(Math.abs(now.right - was.right)).toBeLessThanOrEqual(0.5)
+      expect({ ...now, left: 0, right: 0 }).toEqual({ ...was, left: 0, right: 0 })
+      expect(JSON.parse(before)).toMatchObject({
+        hash: '#s20',
+        on: true,
+        open: true,
+        marker: 'kept',
+      })
+      await page.close()
+    })
 
   test('a save still in its debounce lands before the update, and the answer shows as stale', async () => {
     test.setTimeout(60000)

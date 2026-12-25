@@ -38,16 +38,29 @@ export const showTools = (page: Evaluates, on = true): Promise<void> =>
 
 /**
  * Press a control that lives in a fold-out (Settings and Search in the corner island; Finish
- * review, Send, Export and the reply counts in the status island), opening the fold-out first.
+ * review, Send, Export and the reply counts in the status island), opening the fold-out first. Both
+ * are real clicks: a control that is covered, disabled or off the screen fails the spec.
  */
-export async function pressIn(page: Evaluates, selector: string): Promise<void> {
-  await page.evaluate(
-    `(() => { const el = document.querySelector('${selector}'); const more = el.closest('#island-more, #corner-more'); if (more && more.hidden) document.querySelector(more.id === 'island-more' ? '#island-bar' : '#corner-btn').click(); el.click() })()`,
+export async function pressIn(
+  page: Evaluates & { click(selector: string): Promise<unknown> },
+  selector: string,
+): Promise<void> {
+  const button = await page.evaluate(
+    `(() => { const more = document.querySelector('${selector}').closest('#island-more, #corner-more'); return more && more.hidden ? (more.id === 'island-more' ? '#island-bar' : '#corner-btn') : '' })()`,
   )
+  if (button) await page.click(button as string)
+  await page.click(selector)
 }
 
 /** True once no pane, fold-out or reading is still moving: an opening pane fades in and the reading slides aside. */
 export const SETTLED = `!document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest('#conv, #nav-pane, #island, #corner, #left'))`
+
+/**
+ * True while the closed status island's bar says `says` after its count ('' for nothing): the save
+ * state itself is in the fold-out, out of sight.
+ */
+export const BAR_SAYS = (says: string): string =>
+  `document.querySelector('#island-more').hidden && getComputedStyle(document.querySelector('#island-bar'), '::after').content === '${says ? `"${says}"` : 'none'}'`
 
 /** Sets the Bars style before the page's script runs. */
 export const BARS = `localStorage.setItem('parley:style', 'bars')`

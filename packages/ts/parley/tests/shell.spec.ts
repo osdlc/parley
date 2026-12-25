@@ -6,12 +6,13 @@
  * tab only; one comment box serves every item; Settings opens from the corner island. The chrome
  * itself (the islands, the line, the pins) is in `chrome.spec.ts`.
  */
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
 import { chromium, expect, test } from '@playwright/test'
 
+import { emptyAnswers } from '../src/lib/doc.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
 import { BARS, pressIn, showConversation } from './panes.ts'
@@ -61,6 +62,11 @@ test.beforeAll(async () => {
   const dir = join(base, 'docs')
   mkdirSync(dir)
   copyFileSync(join(EXAMPLES, 'sql', `${DOC}.json`), join(dir, `${DOC}.json`))
+  // The first-visit card is closed: `orientation.spec.ts` has the loads with it due.
+  writeFileSync(
+    join(dir, `${DOC}.answers.json`),
+    JSON.stringify({ ...emptyAnswers(DOC), settings: { intro: '2026-10-10T00:00:00.000Z' } }),
+  )
   server = startServer({ dir, port: 0, root: base })
   port = await server.ready
 })
@@ -231,6 +237,33 @@ test.describe('the shell', () => {
       if (r === 'conv') break
     }
     expect(seen).toEqual(['bar', 'nav-pane', 'gutter-nav', 'center', 'gutter-right', 'conv'])
+    expect(errors).toEqual([])
+    await context.close()
+  })
+
+  test('in Islands, Tab moves through the pieces, the reading and the floating conversation in order', async () => {
+    test.setTimeout(60_000)
+    const { page, errors, context } = await open(1440)
+    const region = `(() => { const a = document.activeElement; const r = a.closest('#thumb, #island, #corner, #nav-pane, .center, #conv'); return r ? r.id || r.className.split(' ')[0] : a.tagName; })()`
+    const walk = async (key: string, last: string) => {
+      const seen: string[] = []
+      for (let i = 0; i < 400; i++) {
+        const r = await page.evaluate<string>(region)
+        if (seen[seen.length - 1] !== r) seen.push(r)
+        if (r === last) break
+        await page.keyboard.press(key)
+      }
+      return seen
+    }
+    await page.click('#talk')
+    await page.focus('#thumb')
+    expect(await walk('Tab', 'conv')).toEqual(['thumb', 'island', 'corner', 'center', 'conv'])
+    // The contents come before the reading. Opened from the keyboard, the focus is in them; Tab
+    // past their last row goes on to the reading and they close.
+    await page.focus('#thumb')
+    await page.keyboard.press('Enter')
+    expect(await walk('Tab', 'center')).toEqual(['nav-pane', 'center'])
+    expect(await hasClass(page, 'nav-open')).toBe(false)
     expect(errors).toEqual([])
     await context.close()
   })

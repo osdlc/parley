@@ -22,7 +22,7 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { questionHash } from '../src/lib/lifecycle.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { pressIn, showQuestions } from './panes.ts'
+import { BAR_SAYS, pressIn, showQuestions } from './panes.ts'
 
 interface Page {
   goto(url: string, opts?: { timeout: number }): Promise<unknown>
@@ -524,9 +524,11 @@ test.describe('the page keeps every edit', () => {
     expect(await page.evaluate<string>(`document.querySelector('#persist').className`)).toBe(
       'pill lost',
     )
+    await page.waitForFunction(BAR_SAYS('not saved'))
     await start()
     await until(() => onDisk('quota').choices.why?.note === 'nowhere to keep it', 30000)
     await page.waitForFunction(PERSIST('saved to server'))
+    await page.waitForFunction(BAR_SAYS(''))
     await ctx.close()
   })
 

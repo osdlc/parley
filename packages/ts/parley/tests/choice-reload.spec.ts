@@ -14,7 +14,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium, expect, test } from '@playwright/test'
 
 import type { ParleyDoc } from '../src/lib/compose.ts'
-import type { Answers } from '../src/lib/doc.ts'
+import { type Answers, emptyAnswers } from '../src/lib/doc.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
 import { inBars, showQuestions } from './panes.ts'
@@ -120,7 +120,11 @@ test.describe('choice questions, before and after a reload', () => {
   const resetState = async () => {
     for (const p of pages) await p.close().catch(() => {})
     pages = []
-    rmSync(join(dir, 'demo.answers.json'), { force: true })
+    // The first-visit card is closed, or each load would open the conversation on Threads for it.
+    writeFileSync(
+      join(dir, 'demo.answers.json'),
+      JSON.stringify({ ...emptyAnswers('demo'), settings: { intro: '2026-10-10T00:00:00.000Z' } }),
+    )
   }
 
   test.beforeAll(async () => {
