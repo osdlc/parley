@@ -244,9 +244,13 @@ test.describe('an open thread', () => {
       if (!(await shown(page, '#conv'))) await page.click('#talk')
       await page.waitForFunction(SETTLED)
       await page.evaluate(`document.querySelector('#right').scrollTop = 130`)
+      // The click brings its row into view, so the row is there before the place is read: how far
+      // down the list it is depends on the font.
+      const row = page.locator('#right [data-open-thread="more4"]')
+      await row.scrollIntoViewIfNeeded()
       const at = await top(page)
       expect(at).toBeGreaterThan(100)
-      await page.click('#right [data-open-thread="more4"]')
+      await row.click()
       expect(await opened(page)).toBe('more4')
       expect(await page.locator('#right .thread').filter({ visible: true }).count()).toBe(1)
       for (const gone of ['#filters', '#here', '#right .node-title'])

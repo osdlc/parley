@@ -232,7 +232,12 @@ for (const [style, init] of [
     await flashed(page, 'op-backfill')
     await inSight(page, 'op-backfill')
     expect(await page.inputValue('.thread-on .reply-form textarea')).toBe('Half a thought')
-    await page.tap('.conv-head', { position: { x: 318, y: 20 } })
+    // On the head itself, between two tabs, whose width depends on the font. A mouse press, since the
+    // browser moves a tap that lands near a tab onto the tab.
+    const [x, y] = await page.evaluate<[number, number]>(
+      `(() => { const r = (id) => document.querySelector(id).getBoundingClientRect(), a = r('#tab-threads'), b = r('#tab-questions'); return [(a.right + b.left) / 2, a.top + a.height / 2] })()`,
+    )
+    await page.mouse.click(x, y)
     await expect.poll(top, WAIT).toBe(full)
     // Closed while lowered, it opens at its full height.
     await page.tap('#thread-show')
