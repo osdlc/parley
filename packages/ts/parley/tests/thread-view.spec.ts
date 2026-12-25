@@ -609,6 +609,51 @@ test('the agent chat stays one whole conversation, with its box under it', async
   await page.context().close()
 })
 
+for (const width of [1280, 390])
+  test(`nothing in the dock is wider than the dock, however long a quote or a word: ${width} px`, async () => {
+    const quote = (exact: string) => ({ selector: { type: 'TextQuoteSelector' as const, exact } })
+    const word = 'solutions/ontological/library/'.repeat(8)
+    const found = 'disagree in about 0.4% of rows, enough to put cancelled orders in the VIP report'
+    const page = await open({
+      width,
+      comments: [
+        thread('found', 'intro', 'Short.', quote(found)),
+        // Words the document no longer has: the quote is struck through.
+        thread('gone', 'intro', LINE.repeat(3), quote(LINE.repeat(3))),
+        thread('word', 'intro', word, {
+          ...quote(word),
+          replies: [agent('rw', `${word}\n\n\`\`\`\n${word}\n\`\`\``)],
+        }),
+        thread('plain', 'orders', 'No quote.'),
+        thread('whole', DOC, word, { replies: [agent('rd', word)] }),
+      ],
+    })
+    /** What reaches past the pane's right edge, and a pane that scrolls sideways. A box that scrolls or cuts its own content may hold more. */
+    const wide = () =>
+      page.evaluate<string[]>(`(() => {
+        const panel = document.querySelector('.panel:not([hidden])'), edge = panel.getBoundingClientRect().right + 0.5, out = [];
+        const held = (e) => { for (let p = e.parentElement; p && p !== panel; p = p.parentElement) if (p.id !== 'right' && getComputedStyle(p).overflowX !== 'visible') return true; return false; };
+        for (const e of panel.querySelectorAll('*')) {
+          if (e.closest('.sr-only') || !e.getClientRects().length) continue;
+          if (e.getBoundingClientRect().right > edge && !held(e)) out.push(e.tagName + '.' + e.className);
+        }
+        for (const e of [panel, ...panel.querySelectorAll('#right, .thread')]) if (e.getClientRects().length && e.scrollWidth > e.clientWidth + 1) out.push('scrolls: ' + (e.id || e.dataset.comment));
+        return out;
+      })()`)
+    await showConversation(page)
+    await showTab(page, 'threads')
+    expect(await page.locator('#right .thread:visible').count()).toBe(4)
+    expect(await wide(), 'the list').toEqual([])
+    for (const id of ['gone', 'word']) {
+      await openThread(page, id)
+      expect(await wide(), id).toEqual([])
+      await page.click('#thread-back')
+    }
+    await showTab(page, 'doc')
+    expect(await wide(), 'Agent chat').toEqual([])
+    await page.context().close()
+  })
+
 test('the outlines by the pins fit their items as soon as the reading has moved aside', async () => {
   const page = await open()
   await page.waitForFunction(`document.querySelector('.pins .pin-box')`, undefined, WAIT)

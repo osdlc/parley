@@ -55,9 +55,9 @@ export const DETAILS_CSS = `\
 export const THREAD_CSS = `\
 .node.on .comments { margin-top: 10px; }
 .node .comments:not(.has) .comment-list { display: none; }
-.comment-list { list-style: none; padding: 0; margin: 0; display: grid; gap: 10px; }
+.comment-list { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .thread { position: relative; padding: 10px 12px; border-radius: 10px; background: var(--pane); border: 1px solid var(--line-strong); box-shadow: 0 1px 2px rgba(0,0,0,.04); font-size: 13px; }
-.msg { position: relative; display: grid; grid-template-columns: 22px 1fr; column-gap: 10px; align-items: start; }
+.msg { position: relative; display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; align-items: start; }
 /* The body may shrink below its widest word, code or table, so they wrap or scroll inside it. */
 .msg-body { min-width: 0; }
 .msg + .msg, .thread .reply-form { margin-top: 10px; }
@@ -73,12 +73,12 @@ export const THREAD_CSS = `\
 .msg .action { background: var(--ok-soft); color: var(--ok-text); }
 .msg .action.changed { background: var(--accent-soft); color: var(--accent); }
 .msg .action.declined { background: var(--danger-soft); color: var(--danger-text); }
-.msg .text { white-space: pre-wrap; line-height: 1.5; color: var(--fg); }
+.msg .text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; color: var(--fg); }
 .msg .text p { margin: 0; }
 .msg .text > * + * { margin-top: 6px; }
 .msg .text ul { margin: 0; padding-left: 18px; white-space: normal; }
 .msg .text .tbl { white-space: normal; }
-.msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; cursor: pointer; white-space: pre-wrap; }
+.msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg .quote.orphan { background: var(--danger-soft); text-decoration: line-through; }
 .thread .remove { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; }
 .thread:hover .remove, .thread:focus-within .remove { opacity: 1; }
@@ -111,7 +111,7 @@ body[data-agent="off"] .msg.pending.awaiting .pending-off { display: block; marg
 .comment-form { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--pane); margin-bottom: 10px; }
 .composer-on { margin: 0; font-size: 12px; color: var(--muted); }
 .composer-on b { color: var(--fg); font-weight: 600; }
-.composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 11.5px var(--mono); white-space: pre-wrap; }
+.composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 11.5px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .comment-form textarea { border: 0; padding: 2px 4px; background: transparent; }
 .comment-form textarea:focus-visible { outline: none; }
 .form-row { display: flex; justify-content: flex-end; gap: 6px; }
