@@ -18,6 +18,7 @@
         "storybook": "The http(s) address stories load from, for example `http://localhost:6006`.",
         "storybookStart": "The command that starts Storybook. The page shows it when Storybook is down.",
         "keep": "Set true to show a Keep / Drop toggle on each figure, story, steps and finding block and on each finding evidence. `parley kept` then lists the media files of the kept items.",
+        "layout": "How the page lays the blocks out. `linear`, the default, is one reading column. `canvas` places the blocks on a surface the reader pans and zooms, in reading order. Pick `canvas` for spatial content, such as diagrams, maps and side-by-side comparisons, or when the person asks for it.",
         "blocks": "The blocks, in reading order. At least one. One `prose` block is a whole document."
       }
     },
