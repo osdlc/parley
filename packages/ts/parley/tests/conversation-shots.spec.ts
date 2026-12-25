@@ -1,5 +1,5 @@
 /**
- * Shots of the Chat tab, the conversation about the whole document, at 1440 and 400 px,
+ * Shots of the Agent chat tab, the conversation about the whole document, at 1440 and 400 px,
  * light and dark, on the orders design review. Runs only with PARLEY_SHOTS=<folder>;
  * PARLEY_SHOTS_TAG names the shots (default `after`; `before` on the old code).
  */
@@ -92,9 +92,7 @@ test('whole document conversation shots', async () => {
       )
       await page.evaluate(`document.documentElement.dataset.theme = ${JSON.stringify(theme)}`)
       await page.evaluate(`document.querySelector('#intro-close')?.click()`)
-      if (width < 760)
-        await page.evaluate(`document.querySelector('[data-view="threads"]').click()`)
-      else if (!(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)))
+      if (!(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)))
         await page.evaluate(`document.querySelector('[data-toggle="right"]').click()`)
       await page.evaluate(`document.querySelector('#tab-doc').click()`)
       await sleep(400)

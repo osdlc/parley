@@ -250,9 +250,9 @@ test.describe('the viewer saves a crop of a region comment', () => {
     await page.mouse.down()
     await page.mouse.move(stage.x + stage.width * 0.7, stage.y + stage.height * 0.7, { steps: 4 })
     await page.mouse.up()
-    await page.locator('#anno-text').fill('What is in this corner?')
+    await page.locator('#composer textarea').fill('What is in this corner?')
     await shoot(page, 'viewer-form')
-    await page.locator('#anno-form button[value="send"]').click()
+    await page.locator('#composer button[value="send"]').click()
     await until(() => answers('viewer').comments.some((c) => c.text === 'What is in this corner?'))
     const c = answers('viewer').comments.find((x) => x.text === 'What is in this corner?')!
     expect(c.node).toBe('f:assets/wide.png')
@@ -281,8 +281,8 @@ test.describe('the viewer saves a crop of a region comment', () => {
     await page.mouse.down()
     await page.mouse.move(stage.x + stage.width * 0.9, stage.y + stage.height * 0.9, { steps: 3 })
     await page.mouse.up()
-    await page.locator('#anno-text').fill('A small one')
-    await page.locator('#anno-form button[value="send"]').click()
+    await page.locator('#composer textarea').fill('A small one')
+    await page.locator('#composer button[value="send"]').click()
     await until(() => answers('viewer').comments.some((c) => c.text === 'A small one'))
     const c = answers('viewer').comments.find((x) => x.text === 'A small one')!
     const bytes = readFileSync(join(docs, c.crop!))
@@ -316,8 +316,8 @@ test.describe('the viewer saves a crop of a region comment', () => {
     await page.mouse.down()
     await page.mouse.move(stage.x + stage.width * 0.95, stage.y + stage.height * 0.45, { steps: 3 })
     await page.mouse.up()
-    await page.locator('#anno-text').fill('From a canvas')
-    await page.locator('#anno-form button[value="send"]').click()
+    await page.locator('#composer textarea').fill('From a canvas')
+    await page.locator('#composer button[value="send"]').click()
     await until(() => answers('viewer').comments.some((c) => c.text === 'From a canvas'))
     const c = answers('viewer').comments.find((x) => x.text === 'From a canvas')!
     const bytes = readFileSync(join(docs, c.crop!))

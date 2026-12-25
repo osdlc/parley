@@ -14,6 +14,7 @@ import { startServer } from '../src/commands/serve.ts'
 import type { ParleyDoc } from '../src/lib/compose.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
+import { pressIn } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -114,7 +115,7 @@ test('seen mark shots', async () => {
     writeFileSync(file, JSON.stringify(disk))
     await sleep(3000)
     await shot(page, 'agent-seen', theme)
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     await page.click('#finish-changes')
     await sleep(400)
     // An edit after the verdict.

@@ -10,6 +10,7 @@ export const VIEWER_HTML = `<div id="viewer" class="viewer" hidden><div class="v
     <aside class="viewer-side" aria-label="Comments on this file">
       <div class="pane-head"><span class="eyebrow">Comments on this file <span id="viewer-count" class="viewer-count"></span></span></div>
       <p class="hint" id="viewer-note"></p>
+      <div id="viewer-composer"></div>
       <div class="comments" id="viewer-comments"><ul class="comment-list"></ul></div>
       <p class="muted" id="viewer-empty">No comments on this file yet.</p>
       <form id="viewer-form" class="viewer-form"><textarea rows="3" placeholder="A comment on the whole file…" aria-label="Comment on the whole file"></textarea><div class="form-row"><span class="spacer"></span><button type="submit" class="quiet" value="draft">Save draft</button><button type="submit" class="primary" value="send"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></button></div></form>
@@ -134,7 +135,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
     $('#viewer-path').textContent = path;
     $('#viewer-tab').href = BASE + '/f/' + encPath(path) + (vview ? '?view=' + vview : '') + (hash || '');
     const toggle = $('#viewer-toggle'); toggle.hidden = !md; toggle.textContent = vview === 'source' ? 'Rendered' : 'Source';
-    viewer.hidden = false; body.classList.add('viewing'); hideAnno(); hideQpop(); $('#viewer-close').focus({ preventScroll: true });
+    viewer.hidden = false; body.classList.add('viewing'); hideAnno(); $('#viewer-close').focus({ preventScroll: true });
     vdoc.className = 'viewer-doc'; vdoc.innerHTML = '<p class="muted">Loading…</p>'; $('#viewer-note').textContent = '';
     renderComments();
     if (MEDIA.test(path)) {
@@ -164,7 +165,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
     if (viewer.hidden) return;
     const entry = !!viewerState(); // our entry is current: pop it (once, the viewer is hidden now)
     const before = beforeViewer; beforeViewer = null;
-    viewer.hidden = true; body.classList.remove('viewing'); vdoc.innerHTML = ''; vpath = null; hideAnno(); hideQpop(); renderComments();
+    viewer.hidden = true; body.classList.remove('viewing'); vdoc.innerHTML = ''; vpath = null; hideAnno(); if (composer.closest('#viewer')) closeComposer(true); renderComments();
     if (before) {
       if (selected !== before.selected) {
         select(before.selected, { from: 'none' });
@@ -282,9 +283,8 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
     if (!drag) return; const d = drag; drag = null; const g = dragRect(e, d);
     if (g.w < 1 || g.h < 1) { d.box.remove(); return; }
     const page = Number(d.stage.dataset.page); const f = (v) => Math.round(v * 100) / 100;
-    pendingSel = { node: fileNode(vpath), selector: { type: 'FragmentSelector', conformsTo: 'http://www.w3.org/TR/media-frags/', value: (page ? 'page=' + page + '&' : '') + 'xywh=percent:' + [g.x, g.y, g.w, g.h].map(f).join(',') }, el: d.box, rect: d.box.getBoundingClientRect() };
-    pendingSel.crop = cropOf(d.stage, g);
-    showAnnoForm(page ? 'Region on page ' + page : 'Region');
+    const on = { node: fileNode(vpath), selector: { type: 'FragmentSelector', conformsTo: 'http://www.w3.org/TR/media-frags/', value: (page ? 'page=' + page + '&' : '') + 'xywh=percent:' + [g.x, g.y, g.w, g.h].map(f).join(',') }, el: d.box, crop: cropOf(d.stage, g) };
+    openForm('', on, page ? 'Region on page ' + page : 'Region');
   });
   // The snapshot saved with a region comment: the marked part of the image or page canvas, scaled to at most CROP_MAX px on its longest side, as PNG. null when the browser cannot draw it.
   const CROP_MAX = ${CROP_MAX_SIDE};
@@ -338,7 +338,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
   $('#viewer-toggle').addEventListener('click', () => { if (vpath) openViewer(vpath, '', vview === 'source' ? '' : 'source'); });
   viewer.addEventListener('click', (e) => { if (e.target === viewer) closeViewer(); });
   // Capture, so an open comment form closes first and the viewer on the next Escape. The event stops here so the page's own Escape (deselect) does not also run.
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !viewer.hidden && anno.hidden && lightbox.hidden && !e.target.closest('textarea')) { e.stopPropagation(); closeViewer(); } }, true);
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !viewer.hidden && anno.hidden && lightbox.hidden && !e.target.closest('textarea')) { e.stopPropagation(); if (!(composer.closest('#viewer') && leaveForm())) closeViewer(); } }, true);
   // A reload with the viewer open: the entry kept its state, so show the viewer again.
   { const st = viewerState(); if (st) openViewer(st.path, st.hash, st.view); }
 

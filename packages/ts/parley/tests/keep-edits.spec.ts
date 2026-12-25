@@ -22,7 +22,7 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { questionHash } from '../src/lib/lifecycle.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { BAR_SAYS, pressIn, showQuestions } from './panes.ts'
 
 interface Page {
   goto(url: string, opts?: { timeout: number }): Promise<unknown>
@@ -453,7 +453,7 @@ test.describe('the page keeps every edit', () => {
     test.setTimeout(60_000)
     const ctx = await browser!.newContext()
     const page = await ready(ctx, 'reopened')
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     await page.click('#finish-changes')
     await page.close({ runBeforeUnload: true })
     await until(() => onDisk('reopened').verdict === 'changes-requested')
@@ -476,6 +476,7 @@ test.describe('the page keeps every edit', () => {
       await page.fill(NOTE, `edit ${i}`)
       await page.reload()
       await page.waitForFunction(PERSIST('saved to server'))
+      await showQuestions(page)
       await until(() => onDisk('reloads').choices.why?.note === `edit ${i}`)
       await sleep(700)
       expect(await page.evaluate<boolean>(NOTICE(KEPT))).toBe(false)
@@ -523,9 +524,11 @@ test.describe('the page keeps every edit', () => {
     expect(await page.evaluate<string>(`document.querySelector('#persist').className`)).toBe(
       'pill lost',
     )
+    await page.waitForFunction(BAR_SAYS('not saved'))
     await start()
     await until(() => onDisk('quota').choices.why?.note === 'nowhere to keep it', 30000)
     await page.waitForFunction(PERSIST('saved to server'))
+    await page.waitForFunction(BAR_SAYS(''))
     await ctx.close()
   })
 

@@ -13,9 +13,10 @@ import { chromium, expect, test } from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { inBars, showQuestions } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   click(selector: string): Promise<void>
   fill(selector: string, value: string): Promise<void>
@@ -73,7 +74,7 @@ test.afterAll(async () => {
 /** A page in a fresh browser context, or in `context` to share its storage. */
 async function open(doc: Doc, width = 1440, context?: Context) {
   const ctx = context ?? (await browser!.newContext({ viewport: { width, height: 900 } }))
-  const page = cspSafe(await ctx.newPage())
+  const page = await inBars(cspSafe(await ctx.newPage()))
   const errors: string[] = []
   page.on('pageerror', (e) => errors.push(e.message))
   await page.goto(`http://127.0.0.1:${port}/d/${doc}`)
@@ -132,7 +133,7 @@ test.describe('detail in the reading', () => {
     await context.close()
   })
 
-  test('Go to scrolls the reading back to the selected item and flashes it; the tab is called Chat', async () => {
+  test('Go to scrolls the reading back to the selected item and flashes it; the tab is called Agent chat', async () => {
     const { page, context } = await open('orders-design-review')
     await page.click('#left [data-node="op-backfill"]')
     await page.evaluate(`document.querySelector('#left').scrollTop = 0`)
@@ -147,7 +148,7 @@ test.describe('detail in the reading', () => {
     ).toBe(true)
     expect(
       await page.evaluate<string>(`document.querySelector('#tab-doc').firstChild.textContent`),
-    ).toBe('Chat')
+    ).toBe('Agent chat')
     await context.close()
   })
 

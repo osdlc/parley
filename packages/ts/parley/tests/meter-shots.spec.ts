@@ -1,5 +1,5 @@
 /**
- * Shots of the question meter in the top bar, at 400 and 1440 px, light and dark: the design
+ * Shots of the question meter in the status island, at 400 and 1440 px, light and dark: the design
  * review (five questions, one answered, one asked back, the third current) and a document with 40
  * questions; the legend its ? button opens; and the counts on the contents rows (open questions, threads). Runs only with PARLEY_SHOTS=<folder>; PARLEY_SHOTS_TAG names the shots (default
  * `after`; run it on the old code with `before`). It imports nothing the old code lacks.
@@ -68,16 +68,20 @@ test('question meter shots', async () => {
         )
         await page.evaluate(`document.querySelector('#intro-close')?.click()`)
         // The current question: what clicking its segment marks. The pane it opens is closed again
-        // so the shot is of the top bar as it reads.
+        // and the status island opened, so the shot is of the meter as it reads.
         await page.evaluate(
           `document.querySelector('.qseg[data-nav-question="${current}"]').click()`,
         )
         await page.evaluate(
           `document.querySelector('[data-toggle="right"][aria-expanded="true"]')?.click()`,
         )
-        await page.evaluate(`document.activeElement?.blur()`)
+        await page.evaluate(
+          `document.querySelector('#island-more').hidden && document.querySelector('#island-bar').click()`,
+        )
         await sleep(400)
-        const h = await page.evaluate<number>(`document.querySelector('.top').offsetHeight`)
+        const h = await page.evaluate<number>(
+          `document.querySelector('#island').getBoundingClientRect().bottom`,
+        )
         await page.screenshot({
           path: join(SHOTS!, `${name}--${width}--${theme}--${TAG}.png`),
           clip: { x: 0, y: 0, width, height: h + 8 },
@@ -88,7 +92,7 @@ test('question meter shots', async () => {
           await sleep(200)
           await page.screenshot({
             path: join(SHOTS!, `legend--${width}--${theme}--${TAG}.png`),
-            clip: { x: 0, y: 0, width, height: 200 },
+            clip: { x: 0, y: 0, width, height: 320 },
           })
           await page.evaluate(`document.querySelector('#qbar-help').click()`)
         }

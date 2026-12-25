@@ -63,11 +63,10 @@ test('question priority shots', async () => {
         { timeout: 45_000 },
       )
       await page.evaluate(`document.querySelector('#intro-close')?.click()`)
-      // At phone width the bottom tab bar picks the view; wider, the conversation's tab does.
-      const phone = `document.querySelector('.tabbar').getClientRects().length > 0`
+      // The conversation opens from its button; its tab picks the view.
       const view = (name: string) =>
         page.evaluate(
-          `(${phone} ? document.querySelector('[data-view="${name}"]') : document.querySelector('[data-tab="${name}"]'))?.click()`,
+          `(() => { if (!document.body.classList.contains('right-open')) document.querySelector('#talk').click(); document.querySelector('[data-tab="${name}"]').click() })()`,
         )
       await view('questions')
       await sleep(400)
@@ -76,7 +75,9 @@ test('question priority shots', async () => {
       await page.evaluate(`document.querySelector('#q-q-colour')?.scrollIntoView({ block: 'end' })`)
       await sleep(300)
       await page.screenshot({ path: join(SHOTS!, `questions-low--${width}--${TAG}--${theme}.png`) })
-      if (width < 800) await view('nav')
+      await page.evaluate(
+        `document.body.classList.contains('nav-open') || document.querySelector('#thumb').click()`,
+      )
       await sleep(400)
       const box = await page.evaluate<{ x: number; y: number; width: number; height: number }>(
         `(() => { const r = document.querySelector('#nav').getBoundingClientRect(); return { x: r.x, y: r.y, width: r.width, height: Math.min(r.height, 300) }; })()`,

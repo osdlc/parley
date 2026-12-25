@@ -16,9 +16,10 @@ import type { ParleyDoc } from '../src/lib/compose.ts'
 import type { Answers } from '../src/lib/doc.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { inBars, showQuestions } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   setViewportSize(size: { width: number; height: number }): Promise<void>
   evaluate<T>(fn: string): Promise<T>
@@ -143,7 +144,7 @@ test.describe('content arriving above the reader', () => {
    */
   async function reading(start: Partial<Answers>, native = true, tab: Tab = 'threads') {
     write(start)
-    const page = cspSafe(await browser!.newPage())
+    const page = await inBars(cspSafe(await browser!.newPage()))
     await page.setViewportSize({ width: 1400, height: 800 })
     await page.goto(`http://127.0.0.1:${port}/d/place`)
     await page.waitForFunction(
@@ -180,6 +181,7 @@ test.describe('content arriving above the reader', () => {
     native = true,
     shot?: string,
     tab: Tab = 'threads',
+    grows = true,
   ) {
     const page = await reading(start, native, tab)
     const before = JSON.parse(await page.evaluate<string>(where(tab)))
@@ -190,8 +192,10 @@ test.describe('content arriving above the reader', () => {
     await settled(page)
     if (shot) await page.screenshot({ path: `${shot}--arrived.png` })
     const after = JSON.parse(await page.evaluate<string>(where(tab)))
-    // The arrival did add content.
-    expect(await page.evaluate<number>(SIZE)).toBeGreaterThan(height + 50)
+    // The arrival did add content, except a reply, which its thread's row only counts.
+    const added = (await page.evaluate<number>(SIZE)) - height
+    if (grows) expect(added).toBeGreaterThan(50)
+    else expect(Math.abs(added)).toBeLessThanOrEqual(2)
     await page.close()
     return { before, after }
   }
@@ -216,6 +220,10 @@ test.describe('content arriving above the reader', () => {
       { comments: [...THREADS, comment('c1', 's2', 1)] },
       { comments: [...THREADS, comment('c1', 's2', 4)] },
       `document.querySelectorAll('#node-s2 .msg').length > 2`,
+      true,
+      undefined,
+      'threads',
+      false,
     )
     near(before, after)
   })
@@ -258,6 +266,9 @@ test.describe('content arriving above the reader', () => {
       { comments: [...THREADS, comment('c1', 's2', 1)] },
       { comments: [...THREADS, comment('c1', 's2', 4)] },
       `document.querySelectorAll('#node-s2 .msg').length > 2`,
+      false,
+      undefined,
+      'threads',
       false,
     )
     near(before, after)

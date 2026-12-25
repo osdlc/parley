@@ -1,9 +1,9 @@
 /** Finishing a review: the threads still waiting, the verdict sheet and the chip after. */
 
-/** Status bar: how many threads wait for a reply. Question progress is the question bar's. */
+/** The status island: how many threads wait for a reply. Question progress is the question bar's. */
 export const REVIEW_PROGRESS_HTML = `<span id="review-progress" class="progress" hidden></span>`
 
-/** Top bar controls: Finish review, and the verdict chip after. */
+/** The status island's actions: Finish review, and the verdict chip after. */
 export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary">Finish review</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="link">Change verdict</button></span></div>`
 
 /** The verdict sheet. */
@@ -23,7 +23,7 @@ export const FINISH_CSS = `\
 .review-state { display: inline-flex; align-items: center; gap: 10px; }
 .verdict-note { font-size: 11.5px; color: var(--muted); white-space: nowrap; }
 @media (max-width: 860px) { .verdict-note { display: none; } }
-.status .progress { font-size: 12.5px; color: var(--muted); white-space: nowrap; }
+.progress { font-size: 12px; color: var(--muted); white-space: nowrap; }
 #finish { border-radius: 999px; font-weight: 600; white-space: nowrap; }
 .verdict-chip { display: inline-flex; align-items: center; gap: 8px; padding: 3px 5px 3px 11px; border-radius: 999px; font-size: 12.5px; font-weight: 600; white-space: nowrap; }
 .verdict-chip.v-ok { background: var(--ok-soft); color: var(--ok-text); }
@@ -69,7 +69,7 @@ export const FINISH_JS = `\
     // (the reviewer's next action) carries the fallback.
     if (answers.verdict === 'approved' && o.questions.length) { answers.verdict = 'reviewing'; delete answers.finished; delete answers.blocking; notice(o.questions.length + ' question' + (o.questions.length === 1 ? '' : 's') + ' reopened; back to reviewing'); }
     const finished = answers.verdict !== 'reviewing' && answers.finished;
-    const prog = $('#review-progress'); prog.textContent = o.awaiting ? o.awaiting + ' waiting for a reply' : ''; prog.dataset.short = o.awaiting + ' waiting'; prog.hidden = !o.awaiting || !!finished;
+    const prog = $('#review-progress'); prog.textContent = o.awaiting ? o.awaiting + ' waiting for a reply' : ''; prog.hidden = !o.awaiting || !!finished;
     btn.hidden = !!finished; $('#verdict-note').hidden = !finished;
     // The foot of the Questions tab: what is left before finishing.
     const left = [o.questions.length ? o.questions.length + ' open' : '', o.outOfDate.length ? o.outOfDate.length + ' out of date' : '', o.unsent ? o.unsent + ' not sent' : '', o.awaiting ? o.awaiting + ' waiting on the agent' : ''].filter(Boolean);
@@ -106,9 +106,9 @@ export const FINISH_JS = `\
     // A static page has no server: the answers reach the agent as a file. While the server is away they wait in this browser.
     $('#finish-how').textContent = !hosted ? 'Download your answers and give the file to the agent.' : away ? 'The server is away: the verdict is kept in this browser and goes to the agent when it is back.' : 'The verdict goes to the agent with everything you have answered and sent.';
     $('#finish-summary').value = answers.summary || '';
-    sheet.hidden = false; $('#finish-summary').focus();
+    showSheet(sheet); $('#finish-summary').focus();
   }
-  function closeSheet() { sheet.hidden = true; }
+  function closeSheet() { hideSheet(sheet); }
   function finish(verdict) {
     const u = unsent(); u.comments.forEach((c) => sendComment(c.id)); u.choices.forEach(sendChoice);
     const summary = $('#finish-summary').value.trim(); const now = new Date().toISOString();
@@ -130,7 +130,7 @@ export const FINISH_JS = `\
     $('#finish-approve').addEventListener('click', () => { if (!$('#finish-approve').disabled) finish('approved'); });
     $('#change-verdict').addEventListener('click', changeVerdict);
     sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
     document.addEventListener('click', (e) => { const g = e.target.closest('[data-go-question]'); if (!g) return; e.preventDefault(); closeSheet(); showQuestion(g.dataset.goQuestion); });
   }
 `

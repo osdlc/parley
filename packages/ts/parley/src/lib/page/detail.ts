@@ -123,13 +123,15 @@ export const DETAIL_JS = `\
     const t = $(':scope > .node-title', sec);
     if (t) t.after(copy); else sec.prepend(copy);
   }
-  $('#goto-here').addEventListener('click', () => {
-    const t = selected && ($$('#left [data-node="' + CSS.escape(selected) + '"]')[0] || moreOf(selected)); if (!t) return;
+  /** Scroll the reading to an item and mark it for a moment. */
+  function goTo(id) {
+    const t = id && ($$('#left [data-node="' + CSS.escape(id) + '"]')[0] || moreOf(id)); if (!t) return;
     if (narrowMq.matches) openRight(false);
     t.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
     t.classList.remove('goto-flash'); void t.getBoundingClientRect(); t.classList.add('goto-flash');
     setTimeout(() => t.classList.remove('goto-flash'), 1700);
-  });
+  }
+  $('#goto-here').addEventListener('click', () => goTo(selected));
   // Print opens every fold and data disclosure in the reading, then puts them back; a source excerpt and a diagram's source stay shut.
   let printed = [];
   window.addEventListener('beforeprint', () => { printed = $$('#left details:not([open], .excerpt, .mermaid-src)'); printed.forEach((d) => { d.open = true; }); });

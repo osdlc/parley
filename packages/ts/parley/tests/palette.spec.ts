@@ -18,6 +18,7 @@ import { renderPage } from '../src/lib/shell.ts'
 import { createRequire } from 'node:module'
 
 import { cspSafe } from './csp-wait.ts'
+import { pressIn, showTab } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -99,7 +100,7 @@ test.describe('the command palette', () => {
     test.setTimeout(60_000)
     const context = await fresh()
     const { page, errors } = await open(context)
-    await page.focus('#settings-btn')
+    await page.focus('#thumb')
     await page.keyboard.press('ControlOrMeta+k')
     expect(await isOpen(page)).toBe(true)
     expect(await focusedId(page)).toBe('palette-input')
@@ -116,7 +117,8 @@ test.describe('the command palette', () => {
       'Open or close the contents',
       'Comment on the selected words or item',
       'Appearance: Dark',
-      'Contents pane open',
+      'Style: Bars',
+      'Show or hide the keyboard shortcuts',
       'Show the how-to card',
       'Finish review',
       'Export answers',
@@ -133,7 +135,7 @@ test.describe('the command palette', () => {
     // Esc closes it and the focus goes back where it was.
     await page.keyboard.press('Escape')
     expect(await isOpen(page)).toBe(false)
-    expect(await focusedId(page)).toBe('settings-btn')
+    expect(await focusedId(page)).toBe('thumb')
     // Esc in the palette does not reach the page: nothing else closed or cleared.
     expect(errors).toEqual([])
     await context.close()
@@ -143,7 +145,7 @@ test.describe('the command palette', () => {
     test.setTimeout(60_000)
     const context = await fresh()
     const { page, errors } = await open(context)
-    await page.click('#palette-btn')
+    await pressIn(page, '#palette-btn')
     expect(await isOpen(page)).toBe(true)
     await page.keyboard.type('tab')
     const list = await options(page)
@@ -216,12 +218,13 @@ test.describe('the command palette', () => {
     await page.keyboard.type('settings')
     await page.click('#palette-list [role=option]')
     expect(await page.evaluate<boolean>(`!document.querySelector('#settings').hidden`)).toBe(true)
-    // Ctrl+K over Settings closes Settings and opens the palette; Esc gives focus to Settings' button.
+    // Ctrl+K over Settings closes Settings and opens the palette; Esc gives the focus to the button
+    // of the fold-out that holds Settings' own.
     await page.keyboard.press('ControlOrMeta+k')
     expect(await isOpen(page)).toBe(true)
     expect(await page.evaluate<boolean>(`document.querySelector('#settings').hidden`)).toBe(true)
     await page.keyboard.press('Escape')
-    expect(await focusedId(page)).toBe('settings-btn')
+    expect(await focusedId(page)).toBe('corner-btn')
     expect(errors).toEqual([])
     await context.close()
   })
@@ -230,7 +233,7 @@ test.describe('the command palette', () => {
     test.setTimeout(60_000)
     const context = await fresh(400)
     const { page, errors } = await open(context)
-    await page.click('#palette-btn')
+    await pressIn(page, '#palette-btn')
     const box = await page.evaluate<{ left: number; right: number }>(
       `(() => { const r = document.querySelector('#palette .sheet-body').getBoundingClientRect(); return { left: r.left, right: r.right }; })()`,
     )
@@ -249,31 +252,23 @@ test.describe('Settings', () => {
     test.setTimeout(90_000)
     const context = await fresh()
     const { page, errors } = await open(context)
-    await page.click('#intro-close').catch(() => {})
-    await page.click('#settings-btn')
+    await page.evaluate(`document.querySelector('#intro-close')?.click()`)
+    await pressIn(page, '#settings-btn')
     expect(await page.evaluate<string>(text('#settings'))).toContain('Kept in this browser')
     expect(await page.evaluate<string>(text('#settings'))).toContain('Kept in its answers file')
-    await page.click('[data-theme-choice="dark"]')
-    await page.click('[data-pane="nav"]')
-    const navOpen = await page.evaluate<boolean>(`document.body.classList.contains('nav-open')`)
-    expect(
-      await page.evaluate<boolean>(`document.querySelector('[data-pane="nav"]').checked`),
-    ).toBe(navOpen)
+    await page.click('#theme [data-theme-choice="dark"]')
+    await page.click('#style [data-style-choice="bars"]')
+    expect(await page.evaluate<string>(`document.documentElement.dataset.style`)).toBe('bars')
     await page.reload()
     await page.waitForFunction(READY, undefined, WAIT)
     expect(await page.evaluate<string>(`document.documentElement.dataset.theme`)).toBe('dark')
-    expect(await page.evaluate<boolean>(`document.body.classList.contains('nav-open')`)).toBe(
-      navOpen,
-    )
-    await page.click('#settings-btn')
+    expect(await page.evaluate<string>(`document.documentElement.dataset.style`)).toBe('bars')
+    await pressIn(page, '#settings-btn')
     expect(
-      await page.evaluate<string>(
-        `document.querySelector('[data-theme-choice="dark"]').getAttribute('aria-checked')`,
+      await page.evaluate<string[]>(
+        `['#theme [data-theme-choice="dark"]', '#style [data-style-choice="bars"]'].map((s) => document.querySelector(s).getAttribute('aria-checked'))`,
       ),
-    ).toBe('true')
-    expect(
-      await page.evaluate<boolean>(`document.querySelector('[data-pane="nav"]').checked`),
-    ).toBe(navOpen)
+    ).toEqual(['true', 'true'])
     expect(await page.evaluate<boolean>(`document.querySelector('#intro-on').checked`)).toBe(false)
     expect(errors).toEqual([])
     await context.close()
@@ -284,10 +279,11 @@ test.describe('Settings', () => {
     const one = await fresh()
     const { page, errors } = await open(one)
     // Turned back on from Settings, then closed on the card.
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     if (!(await page.evaluate<boolean>(`document.querySelector('#intro-on').checked`)))
       await page.click('#intro-on')
     await page.keyboard.press('Escape')
+    await showTab(page, 'threads')
     expect(await page.evaluate<boolean>(shown('#intro'))).toBe(true)
     await page.click('#intro-close')
     await page.waitForFunction(
@@ -306,9 +302,10 @@ test.describe('Settings', () => {
     const other = await open(two)
     expect(await other.page.evaluate<boolean>(shown('#intro'))).toBe(false)
     // Turned on from Settings there, it shows again and the file forgets it.
-    await other.page.click('#settings-btn')
+    await pressIn(other.page, '#settings-btn')
     await other.page.click('#intro-on')
     await other.page.keyboard.press('Escape')
+    await showTab(other.page, 'threads')
     expect(await other.page.evaluate<boolean>(shown('#intro'))).toBe(true)
     await expect
       .poll(() => JSON.parse(readFileSync(join(dir, `${DOC}.answers.json`), 'utf8')).settings)
@@ -380,7 +377,7 @@ test.describe('About', () => {
     const page = cspSafe(await context.newPage())
     await page.goto(`file://${file}`)
     await page.waitForFunction(READY, undefined, WAIT)
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     const about = await page.evaluate<string>(text('#about'))
     expect(about).toContain(`Version${PKG.version}`)
     expect(about).toContain('Buildsource')
@@ -498,7 +495,7 @@ test.describe('review fixes', () => {
     )
     const context = await fresh()
     const { page, errors } = await open(context, `http://127.0.0.1:${port}/d/no-links`)
-    await page.click('#settings-btn')
+    await pressIn(page, '#settings-btn')
     expect(await page.evaluate<boolean>(shown('#editor'))).toBe(false)
     expect(await page.evaluate<boolean>(shown('#root-now'))).toBe(false)
     expect(errors).toEqual([])

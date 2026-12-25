@@ -1,12 +1,12 @@
 /**
  * Your name on the page. The server stamps who wrote each comment, message and answer (lib/who.ts):
- * on this machine it is the person running parley (GET /me), and the top bar's name button renames
+ * on this machine it is the person running parley (GET /me), and the corner island's name button renames
  * them (PUT /me). On the network link the page is a guest's: the browser keeps a random id and the
  * name the guest picks, asks for the name on the first visit, and sends both with each save in a
  * `parley-who` header. A static page has no server, so no name button.
  */
 
-/** The top bar's name button; hidden until the server answers GET /me. */
+/** The corner island's name button; hidden until the server answers GET /me. */
 export const NAME_BUTTON_HTML = `<button id="me" type="button" class="quiet" hidden title="The name your comments and answers carry. Click to change it">You</button>`
 
 /** The sheet that asks for the name. */
@@ -21,7 +21,6 @@ export const NAME_CSS = `\
 /* Your name */
 .me-body { width: 420px; }
 #me { max-width: 14em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-@media (max-width: 560px) { #me { display: none; } }
 #me-name { width: 100%; box-sizing: border-box; font: inherit; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); margin-bottom: 10px; }
 
 `
@@ -42,12 +41,12 @@ export const NAME_JS = `\
   function renderMe() { const me = window.parleyMe; meBtn.hidden = !me; if (me) meBtn.textContent = me.name || 'Your name'; }
   function openMe(lead) {
     $('#me-lead').textContent = lead || (window.parleyGuest ? 'The name your comments and answers show to the others on this page. Your browser keeps it.' : 'The name your comments and answers show when you share this page. Your agent shows as this name\\'s agent.');
-    $('#me-name').value = (window.parleyMe || {}).name || ''; meSheet.hidden = false; $('#me-name').focus();
+    $('#me-name').value = (window.parleyMe || {}).name || ''; showSheet(meSheet); $('#me-name').focus();
   }
   meBtn.addEventListener('click', () => openMe());
-  $('#me-close').addEventListener('click', () => (meSheet.hidden = true));
-  meSheet.addEventListener('click', (e) => { if (e.target === meSheet) meSheet.hidden = true; });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !meSheet.hidden) meSheet.hidden = true; });
+  $('#me-close').addEventListener('click', () => hideSheet(meSheet));
+  meSheet.addEventListener('click', (e) => { if (e.target === meSheet) hideSheet(meSheet); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSheet(meSheet); });
   $('#me-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('#me-name').value.replace(/\\s+/g, ' ').trim().slice(0, 60); if (!name) return;
@@ -57,7 +56,7 @@ export const NAME_JS = `\
       if (!r || !r.ok) { notice('Could not save the name'); return; }
       window.parleyMe = (await r.json()).me;
     }
-    meSheet.hidden = true; renderMe(); renderComments();
+    hideSheet(meSheet); renderMe(); renderComments();
   });
   if (!DATA.static) fetch(BASE + '/me').then((r) => (r.ok ? r.json() : null)).then((r) => {
     if (!r) return;

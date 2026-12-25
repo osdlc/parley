@@ -1,4 +1,4 @@
-/** Questions: the meter in the top bar, the links to the Questions tab, their styles, and answering them. */
+/** Questions: the meter in the status island, the links to the Questions tab, their styles, and answering them. */
 import type { DocMeta, Question } from '../doc.ts'
 import { escapeHtml, PRIORITY_LABEL } from '../doc.ts'
 
@@ -12,7 +12,7 @@ export const STATIC_RULE =
 export const SEND_RULE_HTML = `<p class="send-rule"><span class="if-served">${SEND_RULE}</span><span class="if-static">${STATIC_RULE}</span></p>`
 
 /**
- * The progress meter in the top bar, the page's only count of answered questions: a tally, then
+ * The progress meter in the status island, the page's only count of answered questions: a tally, then
  * one segment per question, coloured and filled by state, each a link to the question. The page
  * script names each segment and sets its tooltip: the number, the state, then the prompt. A "?"
  * button beside them opens the legend, which also describes the group.
@@ -54,7 +54,7 @@ export function questionLink(q: Question): string {
   return `<a class="q-link" href="#q-${id}" data-nav-question="${id}"><span class="dot"></span>${pri}<span class="q-link-t">${escapeHtml(q.prompt.replace(/`/g, ''))}</span><span class="q-link-go">Answer ›</span></a>`
 }
 
-/** The question progress meter in the top bar. */
+/** The question progress meter in the status island. */
 export const QBAR_CSS = `\
 /* Question meter: one segment per question. Red outline open, amber half asked back or out of date,
    green full answered, so the fill says it without the colour. A segment is a 26 px tall link with
@@ -66,7 +66,6 @@ export const QBAR_CSS = `\
 .qbar-track { --fl: 0px; --fr: 0px; position: relative; flex: 0 1 auto; min-width: 28px; max-width: min(50vw, 960px); display: flex; padding: 0 2px; overflow-x: auto; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 var(--fl), #000 calc(100% - var(--fr)), transparent); }
 .qbar-track.more-l { --fl: 18px; } .qbar-track.more-r { --fr: 18px; }
 .qbar-track::-webkit-scrollbar { display: none; }
-@media (max-width: 760px) { .qbar-track { max-width: 30vw; } }
 .qseg { flex: 0 1 auto; width: 24px; min-width: 14px; height: 26px; display: flex; align-items: center; justify-content: center; text-decoration: none; border-radius: 6px; outline-offset: -2px; }
 .qseg::before { content: ''; box-sizing: border-box; width: calc(100% - 4px); height: 10px; border-radius: 3px; border: 2px solid var(--danger); background: var(--danger-soft); }
 .qseg.asked::before, .qseg.out-of-date::before { border-color: var(--warn); background: linear-gradient(90deg, var(--warn) 50%, transparent 50%); }
@@ -77,11 +76,11 @@ export const QBAR_CSS = `\
 .qseg.current::before { box-shadow: 0 0 0 2px var(--code-bg), 0 0 0 4px var(--fg); }
 .qseg-n, .qseg-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .qseg.answered .qseg-n::before { content: '✓ '; }
-/* The legend: a ringed ? that opens it under the top bar, with a swatch per state. */
+/* The legend: a ringed ? that opens it under the meter, with a swatch per state. */
 .qbar-help { flex: none; width: 24px; height: 24px; margin-left: -4px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
 .qbar-help::before { content: '?'; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 10px/1 var(--sans); }
 .qbar-help:hover, .qbar-help[aria-expanded="true"] { color: var(--fg); }
-.qbar-legend { position: absolute; top: calc(100% + 4px); left: 12px; z-index: 7; max-width: min(360px, calc(100vw - 24px)); padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--pane); box-shadow: var(--shadow); font-size: 13px; color: var(--fg); }
+.qbar-legend { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; color: var(--fg); }
 .qbar-legend ul { margin: 0 0 6px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .qbar-legend li { display: flex; align-items: center; gap: 8px; }
 .qbar-legend p { margin: 0; color: var(--muted); font-size: 12px; }
@@ -285,7 +284,10 @@ export const QUESTIONS_JS = `\
   let currentQ = null;
   function setCurrentQ(qid) {
     currentQ = qid; $$('.qseg').forEach((x) => x.classList.toggle('current', x.dataset.navQuestion === qid));
-    // A track that scrolls brings the current segment into view.
+    seeCurrentSeg();
+  }
+  /** A track that scrolls brings the current segment into view. A hidden track cannot scroll, so the status island calls this as it opens. */
+  function seeCurrentSeg() {
     const seg = $('.qseg.current'); const t = seg && seg.parentElement;
     if (t && t.scrollWidth > t.clientWidth) {
       if (seg.offsetLeft < t.scrollLeft + 18) t.scrollLeft = seg.offsetLeft - 18;
@@ -297,8 +299,6 @@ export const QUESTIONS_JS = `\
   function showLegend(on) {
     const b = $('#qbar-help'), l = $('#qbar-legend'); if (!b || !l) return;
     l.hidden = !on; b.setAttribute('aria-expanded', String(on));
-    // Under the meter, kept on the screen.
-    if (on) l.style.left = Math.max(12, Math.min($('#qbar').getBoundingClientRect().left, innerWidth - l.offsetWidth - 12)) + 'px';
   }
   document.addEventListener('click', (e) => { if (e.target.closest('#qbar-help')) showLegend($('#qbar-legend').hidden); else if (!e.target.closest('#qbar-legend')) showLegend(false); });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && $('#qbar-legend') && !$('#qbar-legend').hidden) { showLegend(false); $('#qbar-help').focus(); } });

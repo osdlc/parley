@@ -1,0 +1,239 @@
+/**
+ * Marks: every question and thread with a place in the reading, shown twice. The line down the
+ * right edge is the whole reading end to end, with a mark for each one and the span now in view.
+ * The pins sit in the margin beside the place itself, tied to a faint outline on it.
+ *
+ * Both are drawn from one list (`readMarks`) and one measure of where a mark is on screen
+ * (`markRects`), and both open a mark through `openMark`. A reading laid out another way replaces
+ * `markRects`, `fracAt` and `scrub`; nothing else here knows the reading scrolls down one column.
+ */
+
+/** The line and the label a mark shows under the pointer or the finger. */
+export const LINE_HTML = `<div class="line" id="line" role="group" aria-label="Questions and threads along the page"><span class="line-rule"></span><span class="line-view"></span><div class="line-marks"></div></div>
+<div class="line-tip" id="line-tip" role="tooltip" hidden></div>`
+
+/** The line, its marks, and the pins in the margin. */
+export const MARKS_CSS = `\
+/* The line: the reading end to end down the right edge. It stands in for the scroll bar. */
+.line { position: fixed; z-index: 8; top: 14px; bottom: 14px; right: 0; width: var(--line-w); cursor: pointer; touch-action: none; }
+:root[data-style="bars"] .line { top: 56px; }
+.line-rule { position: absolute; top: 0; bottom: 0; right: 13px; width: 1px; background: var(--line-strong); }
+.line-view { position: absolute; right: 12px; width: 3px; border-radius: 2px; background: var(--fg); opacity: .55; }
+/* A question is a ring, filled once answered; a thread is a dash, thicker with a new reply. */
+.line-mark { position: absolute; right: 4px; display: grid; place-items: center; width: 20px; height: 7px; margin-top: -3.5px; padding: 0; border: 0; background: none; cursor: pointer; }
+.line-mark i { display: block; transition: transform .12s; }
+.line-mark:hover i { transform: scale(1.5); }
+.line-mark.q i { width: 7px; height: 7px; border: 1.5px solid var(--danger); border-radius: 50%; background: var(--pane); }
+.line-mark.q.asked i { border-color: var(--warn); background: var(--warn); }
+.line-mark.q.answered i { width: 5px; height: 5px; border-color: var(--ok); background: var(--ok); }
+.line-mark.q.blocking:not(.answered) i { width: 9px; height: 9px; background: var(--danger); }
+.line-mark.t i { width: 11px; height: 2px; border-radius: 1px; background: var(--muted); }
+.line-mark.t.new i { height: 3px; background: var(--accent); }
+.line-tip { position: fixed; z-index: 15; max-width: min(280px, calc(100vw - 60px)); padding: 6px 10px; border-radius: 10px; background: var(--pane); box-shadow: var(--shadow), 0 0 0 1px var(--line); font-size: 12px; line-height: 1.4; pointer-events: none; }
+/* Pins: one beside each place a question or a thread is about, with a hairline to a faint outline
+   on the place. They scroll with the reading. Their words are attributes, so no search of the
+   reading's text finds them. */
+.left-inner { position: relative; }
+.pins { position: absolute; z-index: 3; inset: 0 0 auto; height: 0; pointer-events: none; user-select: none; -webkit-user-select: none; }
+.pins svg { position: absolute; left: 0; top: 0; width: 1px; height: 1px; overflow: visible; }
+.pins path { fill: none; stroke: var(--accent); stroke-width: 1; opacity: .22; transition: opacity .12s; }
+.pins path.q { stroke: var(--danger-text); }
+.pins path.hot { opacity: .8; }
+.pin-box { position: absolute; border-radius: 6px; box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 16%, transparent); transition: box-shadow .12s, background .12s; }
+.pin-box.q { box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 16%, transparent); }
+.pin-box.hot { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--accent) 20%, transparent); }
+.pin-box.q.hot { background: color-mix(in srgb, var(--danger-text) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--danger-text) 18%, transparent); }
+.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--accent-soft); color: var(--accent); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
+.pin::before { content: attr(data-n); flex: none; width: 18px; text-align: center; }
+.pin::after { content: attr(data-t); padding-right: 9px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fg); }
+.pin.q { background: var(--danger-soft); color: var(--danger-text); }
+.pin.q.answered { background: var(--code-bg); color: var(--muted); }
+.pin.t.new { background: var(--accent-fill); color: #fff; }
+.pin.hot, .pin:focus-visible { z-index: 2; max-width: var(--pin-max, 240px); background: var(--pane); color: var(--accent); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow); }
+.pin.q.hot { color: var(--danger-text); }
+@media (max-width: 760px) {
+  .line { top: 56px; }
+  :root[data-style="bars"] .line { top: 60px; }
+  .line-rule { right: 7px; }
+  .line-view { right: 6px; }
+  /* Too small to hit with a finger: a tap on the line opens the nearest. */
+  .line-mark { right: 0; width: 15px; pointer-events: none; }
+}
+
+`
+
+/** readMarks, markRects, the line, the pins and openMark. */
+export const MARKS_JS = `\
+  // ---- marks: every question and thread with a place in the reading, on the line and as pins
+  const lineEl = $('#line'), lineBox = $('.line-marks', lineEl), lineView = $('.line-view', lineEl), tipEl = $('#line-tip');
+  let marks = [], marksT = 0, lineH = 0;
+  // Threads and questions redraw many times in one update, and a draw measures the reading: it runs once, after them.
+  function marksSoon() { clearTimeout(marksT); marksT = setTimeout(drawMarks, 150); }
+  /** The element in the reading that shows id: the item, else its block. */
+  function placeEl(id) { if (!id) return null; const q = CSS.escape(id); return $('#left [data-node="' + q + '"]') || $('#left [data-block="' + q + '"]'); }
+  /** Every question and thread: its kind, state and words, and the element or the words it is about. */
+  function readMarks() {
+    const out = [];
+    for (const q of DATA.questions) out.push({ kind: 'q', id: q.id, n: '?', state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', pri: q.priority === 'blocking' ? ' blocking' : '', text: String(q.prompt).replace(/\\x60/g, ''), el: $('#left .q-link[data-nav-question="' + CSS.escape(q.id) + '"]') || placeEl(DATA.qAt[q.id]) });
+    for (const c of answers.comments) {
+      // The whole document's conversation is the Agent chat tab: it has no place in the reading.
+      const sec = DATA.sectionOf[c.node] || c.node; if (sec === DATA.doc) continue;
+      const replies = c.replies || [];
+      out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: replies.some((m) => isUnread(m, replies)) ? 'new' : 'read', pri: '', text: String(c.text), range: c.selector && c.selector.type === 'TextQuoteSelector' ? resolveQuote(c)[0] : null, el: $('#left [data-region="' + CSS.escape(c.id) + '"]') || placeEl(c.node) || placeEl(sec) });
+    }
+    return out;
+  }
+  const markName = (m) => (m.kind === 'q' ? 'Question, ' + (m.state === 'open' ? 'needs your answer' : m.state === 'asked' ? 'asked back' : 'answered') : m.state === 'new' ? 'Thread with a new reply' : 'Thread') + ': ' + m.text.replace(/\\s+/g, ' ').slice(0, 80);
+  /**
+   * Where a mark is on screen: a box for each line of its words, else one around its element. Words
+   * inside a closed fold have no place of their own, so the nearest element that shows stands in.
+   */
+  function markRects(m) {
+    const r = m.range;
+    if (r && !r.startContainer.parentElement.closest('details:not([open])')) {
+      const lines = [];
+      for (const b of r.getClientRects()) {
+        if (b.width < 1) continue;
+        const l = lines.find((x) => Math.abs(x.top - b.top) < 4);
+        if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.bottom = Math.max(l.bottom, b.bottom); }
+        else lines.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom });
+      }
+      if (lines.length) return lines.map((l) => ({ left: l.left - 3, right: l.right + 3, top: l.top - 1, bottom: l.bottom + 1 }));
+    }
+    let el = r ? r.startContainer.parentElement : m.el;
+    while (el && el !== left && !el.getClientRects().length) el = el.parentElement;
+    if (!el || !left.contains(el) || el === left) return [];
+    const b = el.getBoundingClientRect();
+    return [{ left: b.left - 8, right: b.right + 8, top: b.top - 6, bottom: b.bottom + 6 }];
+  }
+  /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
+  function fracAt(y) { return Math.max(0, Math.min(1, (y - left.getBoundingClientRect().top + left.scrollTop) / (left.scrollHeight || 1))); }
+  /** Move the reading so the point at frac along it is mid-screen. */
+  function scrub(frac, smooth) { left.scrollTo({ top: frac * left.scrollHeight - left.clientHeight / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); }
+  function drawMarks() {
+    clearTimeout(marksT);
+    marks = readMarks();
+    // A mark with no place (a question about nothing, a thread whose item is gone) sits at the end.
+    for (const m of marks) { m.rects = markRects(m); m.frac = m.rects.length ? fracAt(m.rects[0].top) : 1; }
+    marks.sort((a, b) => a.frac - b.frac);
+    drawLine(); drawPins();
+  }
+  function drawLine() {
+    lineH = lineEl.clientHeight; lineBox.textContent = '';
+    // Marks keep 7 px apart, less when the line is too short for them all. A crowded end pushes the
+    // ones before it up, so none falls off the line.
+    const gap = Math.min(7, lineH / (marks.length || 1)); let y = -gap;
+    const ys = marks.map((m) => (y = Math.max(m.frac * lineH, y + gap)));
+    y = lineH + gap; for (let i = ys.length; i--;) y = ys[i] = Math.min(ys[i], y - gap);
+    marks.forEach((m, i) => {
+      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'line-mark ' + m.kind + ' ' + m.state + m.pri;
+      b.dataset.i = String(i); b.style.top = ys[i] + 'px'; b.setAttribute('aria-label', markName(m)); b.appendChild(document.createElement('i'));
+      lineBox.appendChild(b);
+    });
+    drawView();
+  }
+  /** The span of the reading now in view. */
+  function drawView() {
+    const sh = left.scrollHeight || 1;
+    lineView.style.top = (left.scrollTop / sh) * lineH + 'px'; lineView.style.height = Math.max(14, (left.clientHeight / sh) * lineH) + 'px';
+  }
+  left.addEventListener('scroll', drawView, { passive: true });
+  function drawPins() {
+    const inner = $('.left-inner'); let layer = $(':scope > .pins', inner);
+    if (!layer) { layer = document.createElement('div'); layer.className = 'pins'; inner.appendChild(layer); }
+    const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('aria-hidden', 'true');
+    const ib = inner.getBoundingClientRect(), phone = phoneMq.matches, conv = $('#conv');
+    // A pin sits in the margin and opens to the right, as far as the reading goes and no further
+    // than a floating conversation. It never passes the reading's edge, which would let it scroll sideways.
+    const edge = Math.min(left.getBoundingClientRect().right, floats() && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
+    const x = Math.min(ib.width + (phone ? 2 : 16), edge - ib.left - 18);
+    layer.style.setProperty('--pin-max', Math.max(18, Math.min(240, edge - ib.left - x)) + 'px');
+    const parts = [svg]; let last = -99;
+    const px = (el, l, t, w, h) => { el.style.left = l + 'px'; el.style.top = t + 'px'; if (w != null) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
+    marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
+      const y = Math.max(rs[0].top - ib.top, last + 24); last = y;
+      const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.pri;
+      pin.dataset.i = String(i); pin.dataset.n = String(m.n); pin.dataset.t = m.text.replace(/\\s+/g, ' ').slice(0, 90); pin.setAttribute('aria-label', markName(m)); px(pin, x, y);
+      parts.push(pin);
+      for (const r of rs) { const box = document.createElement('i'); box.className = 'pin-box ' + m.kind; box.dataset.i = String(i); px(box, r.left - ib.left, r.top - ib.top, r.right - r.left, r.bottom - r.top); parts.push(box); }
+      if (phone) return;
+      // The hairline leaves quoted words under their last line and an item along its outline's top,
+      // so it strikes through neither the words nor what sits beside the item.
+      const end = m.range ? rs[rs.length - 1] : rs[0], sx = end.right - ib.left, sy = (m.range ? end.bottom : end.top) - ib.top, ty = y + 9, col = Math.max(sx, ib.width);
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M' + sx + ' ' + sy + ' L' + col + ' ' + sy + ' C' + (col + 8) + ' ' + sy + ' ' + (x - 8) + ' ' + ty + ' ' + x + ' ' + ty);
+      p.setAttribute('class', m.kind); p.dataset.i = String(i); svg.appendChild(p);
+    });
+    layer.replaceChildren(...parts);
+  }
+  /** A pin, its outline and its hairline light up together. */
+  const hotPin = (e, on) => { const b = e.target.closest && e.target.closest('.pin'); if (b) $$('.pins [data-i="' + b.dataset.i + '"]').forEach((x) => x.classList.toggle('hot', on)); };
+  left.addEventListener('pointerover', (e) => hotPin(e, true));
+  left.addEventListener('pointerout', (e) => hotPin(e, false));
+  // The pins are redrawn when the reading changes size: a fold opens, a pane takes room, the text wraps.
+  // A rewrite replaces the column the observer watches, so swapDoc watches the new one.
+  const marksRo = new ResizeObserver(marksSoon);
+  // The reading has moved aside for the conversation, or back.
+  left.addEventListener('transitionend', (e) => { if (e.target === left) drawMarks(); });
+  function watchMarks() { marksRo.disconnect(); marksRo.observe(left); marksRo.observe($('.left-inner')); }
+  watchMarks();
+  /** Bring what a mark is about into view in the reading, and flash it. */
+  function showPlace(m) {
+    const at = m.range ? m.range.startContainer.parentElement : m.el; if (!at) return;
+    for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+    revealNode(at);
+    at.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (m.range) { paintQuotes(m.id); setTimeout(() => paintQuotes(), 1200); return; }
+    at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash');
+    setTimeout(() => at.classList.remove('goto-flash'), 1700);
+  }
+  /** Open a mark: its question or its thread in the conversation, and its place in the reading. */
+  function openMark(m) {
+    if (!m) return;
+    hideTip(); folds.forEach((f) => f.close());
+    if (m.kind === 'q') showQuestion(m.id); else goToThread(m.id);
+    showPlace(m);
+  }
+  left.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
+  // ---- the line under a pointer: a press on a mark opens it, a press elsewhere goes there, a drag
+  // scrubs the reading and names what it passes. A finger opens the nearest mark, since they are small.
+  function showTip(b) {
+    const m = marks[b.dataset.i]; if (!m) return;
+    tipEl.textContent = markName(m); tipEl.hidden = false;
+    const r = b.getBoundingClientRect();
+    tipEl.style.right = innerWidth - lineEl.getBoundingClientRect().left + 10 + 'px';
+    tipEl.style.top = Math.max(10, Math.min(r.top + r.height / 2 - tipEl.offsetHeight / 2, innerHeight - tipEl.offsetHeight - 10)) + 'px';
+  }
+  function hideTip() { tipEl.hidden = true; }
+  function markAt(y, within) {
+    let best = null, d = within;
+    for (const b of $$('.line-mark', lineEl)) { const r = b.getBoundingClientRect(); const off = Math.abs(r.top + r.height / 2 - y); if (off < d) { d = off; best = b; } }
+    return best;
+  }
+  const lineFrac = (y) => { const r = lineEl.getBoundingClientRect(); return (y - r.top) / r.height; };
+  let press = null, upAt = -1e9;
+  lineEl.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    press = { y: e.clientY, moved: false, touch: e.pointerType !== 'mouse' };
+    try { lineEl.setPointerCapture(e.pointerId); } catch {}
+    e.preventDefault();
+  });
+  lineEl.addEventListener('pointermove', (e) => {
+    if (!press) { if (e.pointerType === 'mouse') { const b = markAt(e.clientY, 6); if (b) showTip(b); else hideTip(); } return; }
+    if (Math.abs(e.clientY - press.y) > 8) press.moved = true;
+    if (!press.moved) return;
+    scrub(lineFrac(e.clientY));
+    const b = markAt(e.clientY, 16); if (b) showTip(b); else hideTip();
+  });
+  lineEl.addEventListener('pointerup', (e) => {
+    if (!press) return; const p = press; press = null; upAt = e.timeStamp;
+    hideTip(); if (p.moved) return;
+    const b = markAt(e.clientY, p.touch ? 34 : 6);
+    if (b) openMark(marks[b.dataset.i]); else if (!p.touch) scrub(lineFrac(e.clientY), true);
+  });
+  lineEl.addEventListener('pointercancel', () => { press = null; hideTip(); });
+  lineEl.addEventListener('pointerleave', () => { if (!press) hideTip(); });
+  // A mark pressed from the keyboard or by a screen reader has no pointer: its click opens it. The
+  // click that follows a pointer's press, a few ms later for a finger, does not open it again.
+  lineEl.addEventListener('click', (e) => { const b = e.target.closest('.line-mark'); if (b && e.timeStamp - upAt > 500) openMark(marks[b.dataset.i]); });
+
+`

@@ -1,8 +1,10 @@
 /**
- * The page shell every kind renders into, in three panes: the contents tree on the left, the
- * reading in the centre, and the conversation on the right (Threads, Questions, Chat),
- * under a thin top bar and over a quiet status bar. On a wide screen a side pane can collapse to a
- * rail that opens it over the reading. Below 760 px the panes become bottom tabs.
+ * The page shell every kind renders into: the reading, with the contents on its left and the
+ * conversation on its right (Threads, Questions, Agent chat). Around it sit the contents button, the
+ * status island and the corner island (`page/chrome.ts`), and a line down the right edge that
+ * marks every question and thread (`page/marks.ts`). The Style setting floats those pieces over
+ * the reading (Islands) or sets them in one top bar, with the two panes as columns on a wide
+ * screen (Bars).
  * The markup is here; the styles, the inline script and each feature's markup live under `page/`.
  */
 import { createHash } from 'node:crypto'
@@ -11,26 +13,20 @@ import type { DocMeta, Question, Section } from './doc.ts'
 import { embedJson, escapeHtml, priorityRank } from './doc.ts'
 import { questionHash } from './lifecycle.ts'
 import { ANNO_HTML } from './page/annotations.ts'
+import { THREAD_HEAD_HTML } from './page/thread-view.ts'
+import { cornerHtml, islandHtml, KEYS_SHEET_HTML, THUMB_HTML } from './page/chrome.ts'
 import { CLIENT } from './page/client.ts'
 import { CHAT_HTML, COMPOSER_HTML, sectionHtml } from './page/comments.ts'
 import { EXPORT_SHEET_HTML } from './page/export-sheet.ts'
 import { NAME_BUTTON_HTML, NAME_SHEET_HTML } from './page/identity.ts'
 import { SHARE_BUTTON_HTML, SHARE_SHEET_HTML } from './page/lan-share.ts'
 import { FINISH_SHEET_HTML, REVIEW_PROGRESS_HTML, REVIEW_STATE_HTML } from './page/finish.ts'
-import {
-  COMMENT_ICON,
-  ICON_DOC,
-  ICON_GEAR,
-  ICON_PIN,
-  ICON_QUESTION,
-  ICON_SEARCH,
-  ICON_SIDEBAR_L,
-  ICON_SIDEBAR_R,
-} from './page/icons.ts'
+import { COMMENT_ICON } from './page/icons.ts'
 import { LIGHTBOX_HTML } from './page/lightbox.ts'
+import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
 import { INTRO_HTML, type ServerInfo, SETTINGS_HTML, STALE_SERVER } from './page/orientation.ts'
-import { PALETTE_BTN_HTML, PALETTE_HTML } from './page/palette.ts'
+import { PALETTE_HTML } from './page/palette.ts'
 import { questionLink, renderQuestionBar, SEND_RULE_HTML } from './page/questions.ts'
 import { pageStyles } from './page/scale.ts'
 import { SEND_ALL_HTML } from './page/send.ts'
@@ -133,10 +129,6 @@ function docHead(page: Page): string {
   return `<header class="doc-head">${by ? `<p class="byline">${by}</p>` : ''}<p class="doc-title">${escapeHtml(page.meta.title)}</p>${page.meta.summary ? `<p class="summary">${escapeHtml(page.meta.summary)}</p>` : ''}</header>`
 }
 
-/** A pane's pin button: pressed, it is pinned beside the reading; else it is a rail. */
-const pinBtn = (k: string, name: string) =>
-  `<button type="button" class="bar-btn pin-btn" data-pin="${k}" aria-pressed="true">${ICON_PIN}<span class="sr-only">Pin the ${name}</span></button>`
-
 const digest = (s: string) => createHash('sha256').update(s).digest('hex').slice(0, 16)
 
 /**
@@ -201,8 +193,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
       .filter((p) => p.place === 'section' && p.section === id)
       .map((p) => questionLink(p.q))
       .join('')
-  // The phone's bottom tabs are a view switcher (toggle buttons in a nav), not a tablist: Contents
-  // and Read pick a pane, not a conversation tab, and the conversation keeps its own tablist.
+  const exportBtns = `<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">Export</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" aria-label="Download answers JSON">↓</button></span>`
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -213,14 +204,14 @@ function renderPageWith(page: Page, version: string, shell: string): string {
 </head>
 <body data-layout="${meta.layout ?? 'linear'}"${page.details ? ' data-details' : ''}>
 <script>${PANES_BOOT_JS}</script>
-<header class="top">
-  <button type="button" class="bar-btn" data-toggle="nav" aria-controls="nav-pane" aria-expanded="false" title="Contents ([)">${ICON_SIDEBAR_L}<span class="sr-only">Contents</span></button>
-  <div class="top-title" data-live="title"><h1 title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h1></div>
-  <div class="slot" data-live="qbar">${renderQuestionBar(questions)}</div>
-  <span class="grow"></span>
-  ${PALETTE_BTN_HTML(ICON_SEARCH)}
-  <div class="top-tools">${NAME_BUTTON_HTML}${SHARE_BUTTON_HTML}<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">Export</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" aria-label="Download answers JSON">↓</button></span>${REVIEW_STATE_HTML}</div>
-  <button type="button" class="bar-btn" data-toggle="right" aria-controls="conv" aria-expanded="false" title="Conversation (])">${ICON_SIDEBAR_R}<span class="sr-only">Conversation</span></button>
+<header class="bar">
+  <div class="bar-left">${THUMB_HTML}<div class="top-title" data-live="title"><h1 title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h1></div></div>
+  ${islandHtml({
+    meter: renderQuestionBar(questions),
+    state: `${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
+    actions: `${UNREAD_HTML}${SEND_ALL_HTML}<span class="grow"></span>${exportBtns}${REVIEW_STATE_HTML}`,
+  })}
+  <div class="bar-right">${cornerHtml(NAME_BUTTON_HTML + SHARE_BUTTON_HTML)}</div>
 </header>
 ${FINISH_SHEET_HTML}
 ${SETTINGS_HTML(meta, page.server)}
@@ -230,10 +221,10 @@ ${VIEWER_HTML}
 ${EXPORT_SHEET_HTML}
 ${SHARE_SHEET_HTML}
 ${NAME_SHEET_HTML}
+${KEYS_SHEET_HTML}
 <main class="split" id="split">
-  <button type="button" class="rail" data-rail="nav" aria-controls="nav-pane" aria-expanded="false">${ICON_SIDEBAR_L}<span class="rail-label">Contents</span></button>
   <div class="pane nav-pane" id="nav-pane">
-    <div class="pane-head nav-top"><span class="eyebrow">Contents</span>${pinBtn('nav', 'contents')}</div>
+    <div class="pane-head nav-top"><span class="eyebrow">Contents</span></div>
     <nav class="nav" id="nav" aria-label="Contents" data-live="nav">
       ${renderNav(page.nav)}
     </nav>
@@ -251,16 +242,16 @@ ${NAME_SHEET_HTML}
     <section class="pane left" id="left" data-live="left"><div class="left-inner">${docHead(page)}${page.left}</div></section>
   </div>
   <div class="gutter" data-gutter="right" role="separator" aria-orientation="vertical" aria-controls="conv" aria-label="Conversation width" tabindex="0"></div>
-  <button type="button" class="rail" data-rail="right" aria-controls="conv" aria-expanded="false">${COMMENT_ICON}<span class="rail-label">Conversation</span><span class="rail-n" id="r-threads" hidden></span><span class="rail-n rail-q" id="r-questions" hidden></span></button>
   <aside class="conv" id="conv" aria-label="Conversation">
     <div class="conv-head"><div class="tabs" role="tablist" aria-label="Conversation">
-      <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true">Threads<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1">Chat<span class="tab-n" id="n-doc"></span></button>
-    </div>${pinBtn('right', 'conversation')}</div>
+      <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true">Threads<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1">Agent chat<span class="tab-n" id="n-doc"></span></button>
+    </div><button type="button" class="bar-btn conv-close" title="Close the conversation (])"><span aria-hidden="true">×</span><span class="sr-only">Close the conversation</span></button></div>
     <div class="panel" id="panel-threads" role="tabpanel" aria-labelledby="tab-threads">
       ${INTRO_HTML}
       <div class="here" id="here" hidden><span class="eyebrow">On this item</span><button type="button" id="goto-here" class="quiet" title="Scroll the reading to this item">Go to</button><button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${COMMENT_ICON}<span>Comment</span></button></div>
-      <div class="composer-slot">${COMPOSER_HTML}</div>
+      <div class="composer-slot" id="composer-slot">${COMPOSER_HTML}</div>
       <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="chip" data-filter="" aria-pressed="true">All</button><button type="button" class="chip" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="chip" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="chip" data-filter="draft" aria-pressed="false">Drafts</button></div>
+      ${THREAD_HEAD_HTML}
       <div class="pane right" id="right" data-live="right">
         ${page.nav.map((e) => sectionHtml(e.id, { heading: `${e.n != null ? `${e.n}. ` : ''}${escapeHtml(e.title)}`, questions: qLinks(e.id) })).join('\n')}
         <p class="elsewhere eyebrow" hidden>Elsewhere</p>
@@ -282,8 +273,7 @@ ${NAME_SHEET_HTML}
     </div>
   </aside>
 </main>
-<footer class="status">${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>${SEND_ALL_HTML}${UNREAD_HTML}<span class="grow"></span><span class="keys" aria-hidden="true"><kbd>j</kbd><kbd>k</kbd> items <kbd>n</kbd> question <kbd>u</kbd> reply <kbd>c</kbd> comment <kbd>m</kbd> message</span><button type="button" id="settings-btn" class="bar-btn" aria-haspopup="dialog" title="Settings, keys and export">${ICON_GEAR}<span>Settings</span></button></footer>
-<nav class="tabbar" aria-label="Views"><button type="button" data-view="nav">${ICON_SIDEBAR_L}Contents</button><button type="button" data-view="read">${ICON_DOC}Read</button><button type="button" data-view="threads">${COMMENT_ICON}Threads<span class="tab-n" id="v-threads"></span></button><button type="button" data-view="questions">${ICON_QUESTION}Questions<span class="tab-n" id="v-questions"></span></button></nav>
+${LINE_HTML}
 ${NOTICE_HTML}
 ${ANNO_HTML}
 <script id="parley-data" type="application/json">${embedJson(data)}</script>

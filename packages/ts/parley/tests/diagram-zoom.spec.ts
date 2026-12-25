@@ -17,6 +17,7 @@ import { chromium, expect, test, type Browser, type Page } from '@playwright/tes
 
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { SETTLED, showConversation } from './panes.ts'
 
 let browser: Browser
 
@@ -132,6 +133,9 @@ test.describe('diagram room and zoom', () => {
   test('inline, 1800 x 900: the sequence diagram is wider than the column, at scale 1, and the page does not scroll sideways', async () => {
     test.setTimeout(30_000)
     const page = await open(SEQ, 1800, 900)
+    // The whole width is the reading's: an open conversation takes its share of the room.
+    await showConversation(page, false)
+    await page.waitForFunction(SETTLED)
     const m = await page.evaluate<{
       svg: number
       vb: number
@@ -350,6 +354,8 @@ test.describe('diagram room and zoom', () => {
   test('drag pans 1:1, is clamped, and does not select; a plain click still selects', async () => {
     test.setTimeout(30_000)
     const page = await open(SEQ, 1440, 900)
+    // Closed, so a drag that selected an item would show: selecting opens the conversation.
+    await showConversation(page, false)
     await expand(page)
     for (let i = 0; i < 4; i++) await page.keyboard.press('+')
     const [cx, cy] = await stageCentre(page)
@@ -555,10 +561,10 @@ test.describe('diagram room and zoom', () => {
     }
   })
 
-  test('fixed popovers sit next to their anchor beside the diagram', async () => {
+  test('the button on selected words sits above them beside the diagram', async () => {
     test.setTimeout(30_000)
     const page = await open(SEQ, 1440, 900)
-    // Select words in the entry line just above the diagram: the comment popover sits above them.
+    // Select words in the entry line just above the diagram: the Comment button sits above them.
     const sel = await page.evaluate<{ l: number; t: number; w: number }>(`(() => {
       const el = document.querySelector('#left .trace-input'); const text = [...el.childNodes].find((n) => n.nodeType === 3 && n.textContent.trim())
       const r = document.createRange(); r.setStart(text, 1); r.setEnd(text, 20)
@@ -571,24 +577,6 @@ test.describe('diagram room and zoom', () => {
     )
     expect(Math.abs(anno.b - (sel.t - 8))).toBeLessThanOrEqual(2)
     expect(Math.abs(anno.c - (sel.l + sel.w / 2))).toBeLessThanOrEqual(2)
-    // Save it as a draft: hovering the painted words shows the hover card just below them.
-    await page.click('#anno-start')
-    await page.fill('#anno-text', 'about these words')
-    await page.click('#anno-form button[value="draft"]')
-    await page.waitForFunction(`document.querySelector('#anno').hidden`)
-    await page.evaluate(`getSelection().removeAllRanges()`)
-    // Saving opens the details pane, so the words have moved: find them again.
-    const words = await page.evaluate<{ l: number; t: number; b: number; w: number }>(
-      `(() => { const r = [...CSS.highlights.get('parley-anno')][0].getClientRects()[0]; return { l: r.left, t: r.top, b: r.bottom, w: r.width } })()`,
-    )
-    await page.mouse.move(words.l + 4, words.t + 4)
-    await page.waitForFunction(`!document.querySelector('.qpop').hidden`)
-    const q = await page.evaluate<{ l: number; t: number; w: number }>(
-      `(() => { const r = document.querySelector('.qpop').getBoundingClientRect(); return { l: r.left, t: r.top, w: r.width } })()`,
-    )
-    expect(Math.abs(q.t - (words.b + 8))).toBeLessThanOrEqual(2)
-    // The card is centred under the words, as the comment box is.
-    expect(Math.abs(q.l + q.w / 2 - (words.l + words.w / 2))).toBeLessThanOrEqual(2)
     await page.close()
   })
 

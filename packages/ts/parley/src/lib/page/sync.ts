@@ -543,8 +543,8 @@ export const SYNC_JS = `\
     } catch {}
   }
   // Where the reviewer is: the scroll positions, whether the conversation is open, and on which tab.
-  function scrollState() { return { right: right.scrollTop, top: left.scrollTop, open: body.classList.contains('right-open'), tab }; }
-  function applyScroll(s) { setTab(s.tab || 'threads'); openRight(!!s.open); right.scrollTop = s.right; left.scrollTop = s.top; }
+  function scrollState() { return { right: right.scrollTop, top: left.scrollTop, open: body.classList.contains('right-open'), tab, thread: right.dataset.thread, list: listAt }; }
+  function applyScroll(s) { setTab(s.tab || 'threads'); closeThread(); if (s.thread && openThread(s.thread, false)) { listAt = s.list; setTab(s.tab); } openRight(!!s.open); right.scrollTop = s.right; left.scrollTop = s.top; }
   function restoreScroll() {
     try {
       const s = JSON.parse(sessionStorage.getItem('parley:scroll:' + DATA.doc) || 'null');
@@ -605,6 +605,7 @@ export const SWAP_JS = `\
     const ui = captureUi();
     // A focused item is replaced by the swap; its new copy takes the focus.
     const focusedItem = document.activeElement && document.activeElement.closest('#left [data-node]');
+    const focusedRow = document.activeElement && document.activeElement.closest('.thread-open');
     if (!readerSwap) showChanges(DATA, nd);
     readerSwap = false;
     DATA = readData(nd); ORDER = DATA.nav.map((e) => e.id); QBY = dict(Object.fromEntries(DATA.questions.map((q) => [q.id, q])));
@@ -612,13 +613,14 @@ export const SWAP_JS = `\
     document.title = next.title;
     swapping = true;
     try { for (const e of olds) e.innerHTML = news.get(e.dataset.live).innerHTML; } finally { swapping = false; }
-    if ($('#anno-form').hidden) hideAnno(); hideQpop();
+    hideAnno();
     resolveWikilinks(document); if (editorSel) applyEditor(); addExpand(); initSteps(); initFindings(); localTimes(); itemKeys(); checkChips(); keepToggles();
     if (fitter) fitter.disconnect();
     $$('.stage-fit').forEach((s) => { fit(s); if (fitter) fitter.observe(s); });
     seenTimers.forEach(clearTimeout); seenTimers.clear();
     if (seenIo) { seenIo.disconnect(); $$('article.question').forEach((q) => seenIo.observe(q)); }
     restoreUi(ui);
+    if (focusedRow) { const li = threadRow(focusedRow.dataset.openThread); focusBack(li && $('.thread-open', li), $('#tab-threads')); }
     if (focusedItem && !focusedItem.isConnected) { const c = itemControl(focusedItem.dataset.node); if (c) c.focus({ preventScroll: true }); }
     renderIntro();
     if (!sheet.hidden) renderSheet();
@@ -727,6 +729,12 @@ export const SWAP_JS = `\
       if (f.value.trim()) { lost.push(['c:' + on, f.value]); ui.labels.set('c:' + on, { id: on, text: '“' + ($('#composer-on').textContent || on) + '”' }); }
       closeComposer();
     }
+    // The item it was on is gone, and the section is not. Or the item stays, and the words of an open form are gone from it.
+    const gone = (d) => d.sec && !(DATA.sectionOf[d.sec] && DATA.sectionOf[d.node]);
+    const move = (d, text) => { lost.push(['c:' + d.key, text]); ui.labels.set('c:' + d.key, { id: d.node, text: '“' + d.name + '”' }); };
+    if (formFor && !composer.hidden) { if (gone(formFor) || (formFor.sec && formFor.found && !resolveQuote(composeOn).length)) widenForm(); }
+    else if (formFor && gone(formFor)) { if (f.value.trim()) move(formFor, f.value); f.value = ''; }
+    kept.forEach((d, k) => { if (gone(d)) { move(d, d.text); kept.delete(k); } });
     if (!lost.length) return null;
     // Two places with the same name are told apart by id.
     const ids = new Map(); lost.forEach(([k]) => { const l = ui.labels.get(k); ids.set(l.text, (ids.get(l.text) || new Set()).add(l.id)); });
@@ -745,7 +753,7 @@ export const SWAP_JS = `\
     $$('[data-live] details').forEach((d) => { const k = detailsKey(d); if (ui.open.has(k)) d.open = ui.open.get(k); });
     ui.auto.forEach((id) => { const d = document.getElementById(id); if (d) d.dataset.auto = ''; });
     $$('#nav [aria-expanded]').forEach((b) => { if (ui.folded.has(foldKey(b))) b.setAttribute('aria-expanded', 'false'); });
-    hydrateChoices(); renderComments();
+    hydrateChoices(); renderComments(); watchMarks();
     const fields = fieldsByKey();
     ui.values.forEach((v, k) => { const f = fields.get(k); if (!f) return; f.value = v; if (f.closest('.reply-form')) { f.style.height = 'auto'; f.style.height = f.scrollHeight + 'px'; } });
     const moved = rehome(ui, fields);

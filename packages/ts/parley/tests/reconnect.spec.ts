@@ -18,9 +18,10 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { questionHash } from '../src/lib/lifecycle.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { BAR_SAYS, showQuestions } from './panes.ts'
 
 interface Page {
+  setViewportSize(size: { width: number; height: number }): Promise<void>
   goto(url: string): Promise<unknown>
   fill(selector: string, text: string): Promise<void>
   inputValue(selector: string): Promise<string>
@@ -110,12 +111,23 @@ test.describe('a page reconnecting to a restarted server', () => {
     await page.waitForFunction(
       `document.querySelector('#persist').textContent === 'saved to server'`,
     )
+    await page.waitForFunction(BAR_SAYS(''))
 
     await server.close()
     await page.fill(NOTE, 'typed while offline')
     await page.waitForFunction(
       `document.querySelector('#persist').textContent === 'saved in this browser'`,
     )
+    // The closed island says so in sight, and its button is described by the state in full.
+    await page.waitForFunction(BAR_SAYS('this browser only'))
+    expect(
+      await page.evaluate(
+        `document.querySelector('#island-bar').getAttribute('aria-describedby').split(' ').map((id) => document.getElementById(id).textContent).join('|')`,
+      ),
+    ).toContain('saved in this browser')
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.waitForFunction(BAR_SAYS('local'))
+    await page.setViewportSize({ width: 1280, height: 720 })
 
     // The agent replies while the page cannot hear it.
     const a = onDisk()
@@ -133,6 +145,7 @@ test.describe('a page reconnecting to a restarted server', () => {
     await page.waitForFunction(
       `document.querySelector('#persist').textContent === 'saved to server'`,
     )
+    await page.waitForFunction(BAR_SAYS(''))
     await page.waitForFunction(
       `[...document.querySelectorAll('.msg.agent .text')].some((e) => e.textContent === 'Yes, it is.')`,
       undefined,

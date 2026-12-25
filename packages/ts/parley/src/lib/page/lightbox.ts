@@ -3,17 +3,18 @@
  * full size. An expanded diagram fills the overlay at the size that fits it, and zooms and pans by
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
+import { ROOM_MQ } from './navigation.ts'
 
 /** The overlay. */
 export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden><button type="button" class="lb-close" title="Close (Esc)">×</button><div class="lb-body"></div></div>`
 
 /**
  * The expand button and the overlay. On a wide screen the overlay leaves room for the conversation
- * pane (`--right-w`), so a step picked in the expanded figure shows its comments beside it. On a narrow
- * screen the pane is full width and opens on top of the overlay. `lb-open` is on the body while the
+ * pane (`--right-is`, its measured width), so a step picked in the expanded figure shows its comments beside it. Where the
+ * pane floats, it opens on top of the overlay. `lb-open` is on the body while the
  * overlay is open.
  */
-export const LIGHTBOX_CSS = `\
+export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 /* expand: an always-visible button that opens a figure or a diagram in a lightbox; on a diagram it sits above the drawing, not on it */
 .fig, .diagram-wrap { position: relative; }
 .expand, .rect-btn, .lb-bar button { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -37,11 +38,12 @@ export const LIGHTBOX_CSS = `\
 .lb-stage.zoomed { cursor: grab; }
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
-/* layout while a figure is expanded: wide, the overlay stops at the conversation pane; narrow, the pane covers it from below the top bar, so the close button above the pane stays reachable */
-body.lb-open.right-open:not(.narrow) .lightbox { right: var(--right-w, 400px); }
+/* layout while a figure is expanded: the overlay stops at a conversation column; a floating conversation covers it from below the corner island, so the close button above the pane stays reachable */
+body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
+@media ${ROOM_MQ} { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); } }
 body.lb-open.right-open .conv { z-index: 51; }
-body.lb-open .qpop, body.lb-open .anno { z-index: 52; }
-`
+body.lb-open .anno { z-index: 52; }
+`)()
 
 /** Expand buttons, the overlay, and copy buttons. */
 export const LIGHTBOX_JS = `\
@@ -53,7 +55,7 @@ export const LIGHTBOX_JS = `\
   const lightbox = $('#lightbox'); const lbBody = $('.lb-body', lightbox);
   let lbOpener = null, zv = null;
   // The page behind the overlay (all but the conversation pane) is inert, so Tab stays in the figure and the panel.
-  const lbBehind = () => $$('header.top, #nav-pane, .gutter, .center, footer.status, .tabbar');
+  const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center, #line');
   function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; sideDetail(); renderRects(); $('.lb-close', lightbox).focus(); }
   const lbReset = () => { lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {

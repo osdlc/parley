@@ -29,10 +29,9 @@ parley; this file is for people changing it.
   and numbers them in document order.
 - A comment on selected words stores a `TextQuoteSelector` beside the item id, the same
   selector shape the anchors use, and is painted with the CSS Highlight API so the DOM is
-  never mutated. Its comment box opens below the words, else above or beside them, so it does
-  not cover them. Its handle moves it by drag or by the arrow keys; the hover card over the
-  words has the same handle. A move is local: the page keeps the place in memory for the
-  session, so the card over the words opens there, but it is never saved or sent.
+  never mutated. A button beside the selection starts it. It is written in the conversation pane,
+  in the form every new thread uses, and the words stay marked while the form is open, so nothing
+  lies over the reading.
 - Print shows the reading on light tokens: the dark tokens are scoped to `screen`. The bars,
   the contents, the overlays and the conversation's controls drop out. Printing opens every fold
   and data disclosure in the reading (a source excerpt and a diagram's source stay shut). The
@@ -41,10 +40,10 @@ parley; this file is for people changing it.
   "Open in tab" prints the file.
 - A block returns `{ left, sections }`; the shell does the rest. Adding a block type touches
   nothing else.
-- The shell is three panes: a
-  contents tree, the reading, and a conversation pane with Threads, Questions and Chat
+- The shell is the reading with two panes: a
+  contents tree and a conversation pane with Threads, Questions and Agent chat
   tabs. Each kind of thing has one home: questions in the Questions tab, threads in Threads,
-  settings in Settings, status in the status bar. The command palette (`src/lib/page/palette.ts`) is
+  settings in Settings, status in the status island. The command palette (`src/lib/page/palette.ts`) is
   the one list of what the page can do: `KEYS` holds the single-key actions, Settings lists them and
   the palette runs one by pressing its key, and every Settings control names its palette command in
   `data-cmd`.
@@ -61,19 +60,36 @@ parley; this file is for people changing it.
   card); an item with no slot gets a fold after its block that shows its title and one-line summary.
   A block whose item is fully shown in the reading returns an empty section html and gets no fold.
   The Threads tab holds threads and links to questions only.
-- Both side panes close, so a plain narrative reads as one clean column, and resize by their
-  gutters; each browser keeps both. The conversation opens when an item is clicked
-  on a wide screen; on a narrow one the item's details open in the reading instead. On a screen
-  wider than 1100px the contents open on load, and the conversation does when the page has
-  questions or a diff's findings.
-- Wider than 1100px, each side pane is pinned (a column, as above) or a rail: a 40px strip with the
-  pane's name and, for the conversation, its thread and open-question counts. The reading takes the
-  space. Hovering the rail opens the pane over the reading after 250ms, and leaving closes it after
-  300ms; focusing the rail opens it at once. A click on the rail or inside the pane, or an explicit
-  open (m, c, ], the top-bar toggle), holds it open until Esc, a click on the rail or a click
-  elsewhere. Selecting an item opens the conversation overlay, as it does when pinned. Each browser
-  keeps the choice per pane: the pane's pin button, Settings or the palette set it. Narrower screens
-  and print ignore rails.
+- The Threads tab shows a list or one open thread (`src/lib/page/thread-view.ts`), named by
+  `data-thread` on the pane. Every thread is whole in the page in both, and the stylesheet hides
+  what a row leaves out, on a screen only. So the new-reply marks, the filters, a typed reply and
+  print read the same elements, and a reply hidden in its row is not in view and does not count as
+  seen. Whatever goes to a thread (a row, a pin, the line, quoted words, a region, `u`) opens it
+  through one function.
+- The chrome is three pieces (`src/lib/page/chrome.ts`): the contents button, the status island and
+  the corner island. One markup serves two styles, laid out by the stylesheet from the root's
+  `data-style`, so a style change moves no element. Islands floats the pieces and both panes over
+  the reading, so a plain narrative reads as one clean column; the panes start closed. Bars sets
+  the pieces in one top bar. Wider than 1100px in Bars the panes are columns that resize by their
+  gutters: the contents open on load, the conversation does when the page has questions or a
+  diff's findings, and each browser keeps which are open and how wide.
+- The floating contents and each fold-out open after 70ms under a mouse pointer and close 260ms
+  after it leaves. A press on the button holds one open until Esc, a second press, a press elsewhere
+  or the focus moving elsewhere, so an open one never covers what has the focus. One is open at a
+  time, and a closed one is `hidden`, so nothing in it takes the focus. The floating conversation
+  does not open on hover: its button, `]`, a selection or the first-visit card opens it.
+- What closes gives the focus back. A pane gives it to where the keyboard opened it from, else to
+  its button; a sheet to what opened it, or to the button of the fold-out that now hides that.
+- Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then the new-thread form, the open thread, the
+  item's fold, the selection, then a floating conversation.
+- A click on an item opens the conversation on a screen wider than 1100px, in both styles; in
+  Islands the reading moves aside for it. On a narrower screen the conversation would cover the
+  reading, so the item's details open in the reading instead.
+- Every question and thread with a place in the reading is a mark (`src/lib/page/marks.ts`). One
+  list of marks and one measure of where a mark is on screen draw both the line down the right
+  edge and the pins in the margin, and both open a mark the same way. The line and the pins are for
+  a pointer: the keys (`n`, `p`, `u`, `j`, `k`), the contents and the conversation reach the same
+  questions and threads from the keyboard.
 - The reading and each pane scroll on their own; the window never scrolls.
 - The verdict is given once, at the end of a round: **Finish review** opens a sheet that lists what
   is still open and the out-of-date answers, takes the reviewer's text about the whole document, and
@@ -93,12 +109,13 @@ parley; this file is for people changing it.
   while the review is still going. Each sent comment or ask is a thread: the agent's messages and
   the reviewer's replies sit under it in order, a reply is sent as it is added and wakes the agent
   under the same id, and the page draws the thread as a conversation with a reply field at its foot.
-  Quoted words in the reading or the Threads tab show their thread on hover and go to it on click.
+  A click on quoted words in the reading opens their thread. Nothing previews it over the words.
 - Every question offers "None of these, or I have a question", which keeps it open until the
   agent replies and the reviewer chooses. Words typed with no option ticked tick it, so they
   reach the agent as a question rather than sitting as a note with no answer.
-- One layout at every width: up to 1100px a pane floats over the reading, one at a time; up to
-  760px it fills the screen and bottom tabs switch between Contents, Read, Threads and Questions.
+- One layout at every width: up to 1100px a pane floats over the reading in both styles; up to
+  760px it fills the screen, one pane at a time, opened from the contents button and the
+  conversation button.
 - A flow is drawn in a shape people already read: `code-flow` is a sequence diagram
   (participants, lifelines, numbered messages), `workflow` a top-down flowchart (diamonds for
   decisions, stadiums for start and end, loops on the left). Both are inline SVG from
@@ -109,9 +126,10 @@ parley; this file is for people changing it.
   can be pasted into a PR body or a README and GitHub draws the diagrams. The file opens with
   a short YAML header (`type`, `id`, `title`, `created`) for docs tools that index files by it;
   strip it before pasting. Every block writes its own markdown beside its HTML.
-- The header carries a question progress meter when a document asks questions: one segment per
-  question, red, amber or green with a tick, each a jump to the question; the tally beside it ("1 of
-  5 answered") is the page's only answered count. Amber is an ask, or an answer given to an earlier
+- The status island carries a question progress meter when a document asks questions: one segment
+  per question, red, amber or green with a tick, each a jump to the question; the tally beside it
+  ("1 of 5 answered") is the answered count in words, and the island's bar shows the same count
+  short ("1/5"). Amber is an ask, or an answer given to an earlier
   wording of the question: such an answer is out of date, does not count as answered, and is listed
   in the Finish sheet until the reviewer answers again or presses **Keep answer**. Arrows beside the
   meter and `n`/`p` step through the questions, with shift for open ones only. A question with

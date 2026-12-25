@@ -1,9 +1,9 @@
 /**
- * The whole document conversation in a real browser: one running thread in the Chat tab
+ * The whole document conversation in a real browser: one running thread in the Agent chat tab
  * with a message box under it. `m` or the palette opens it from anywhere; the first message starts
  * a comment on the whole document and later ones reply in it. The agent's reply arrives over the
- * event stream, dots the Chat tab while unseen, and is seen once in view. At 400 px the
- * box sits above the bottom tabs.
+ * event stream, dots the Agent chat tab while unseen, and is seen once in view. At 400 px the
+ * box stays inside the conversation.
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -18,6 +18,7 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { main as answersMain } from '../src/commands/answers.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { openThread, pressIn, showTab } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -141,7 +142,7 @@ test('m opens the message box; the first message starts a thread on the whole do
   expect(errors).toEqual([])
 })
 
-test("the agent's reply arrives live, dots the Chat tab while unseen, and is seen once in view", async () => {
+test("the agent's reply arrives live, dots the Agent chat tab while unseen, and is seen once in view", async () => {
   test.setTimeout(60_000)
   seed([{ id: 'c1', node: 'demo', text: 'Is this ready?', at: SENT, sent: SENT }])
   const { page, errors } = await open()
@@ -185,12 +186,12 @@ test("the agent's reply arrives live, dots the Chat tab while unseen, and is see
   expect(errors).toEqual([])
 })
 
-test('at 400 px the message box sits above the bottom tabs and sends', async () => {
+test('at 400 px the message box sits inside the conversation, on the screen, and sends', async () => {
   test.setTimeout(60_000)
   const { page, errors } = await open(400)
-  await page.click('[data-view="threads"]')
+  await page.click('#talk')
   await page.click('#tab-doc')
-  const rects = `(() => { const c = document.querySelector('#chat').getBoundingClientRect(), t = document.querySelector('.tabbar').getBoundingClientRect(); return [c.top >= 0, c.bottom <= t.top + 0.5, c.left >= 0, c.right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]; })()`
+  const rects = `(() => { const c = document.querySelector('#chat').getBoundingClientRect(), t = document.querySelector('#conv').getBoundingClientRect(); return [c.top >= 0, c.bottom <= Math.min(t.bottom, innerHeight) + 0.5, c.left >= 0, c.right <= innerWidth, document.documentElement.scrollWidth <= innerWidth]; })()`
   expect(await page.evaluate<boolean[]>(rects)).toEqual([true, true, true, true, true])
   await page.click('#chat textarea')
   await send(page, 'Short on a phone.')
@@ -237,8 +238,9 @@ test('m typed in a reply box is text, not the key', async () => {
   test.setTimeout(60_000)
   seed([{ id: 'c1', node: 'intro', text: 'On an item.', at: SENT, sent: SENT }])
   const { page, errors } = await open()
-  await page.evaluate(`document.querySelector('#tab-threads').click()`)
+  await showTab(page, 'threads')
   await page.click('#left [data-node="intro"]')
+  await openThread(page, 'c1')
   await page.click('[data-reply-comment="c1"] textarea')
   await page.keyboard.type('mm')
   expect(
@@ -254,7 +256,7 @@ test('m and c do nothing while a dialog is open', async () => {
   const { page, errors } = await open()
   await page.evaluate(`document.querySelector('#tab-threads').click()`)
   await page.click('#left [data-node="intro"]')
-  await page.click('#settings-btn')
+  await pressIn(page, '#settings-btn')
   // The focus is on a control in the dialog that is not a text field.
   await page.evaluate(
     `document.querySelector('#settings button, #settings [role="radio"]').focus()`,
@@ -273,7 +275,7 @@ test('the Finish review summary shows in the conversation as your message with t
   test.setTimeout(60_000)
   seed([{ id: 'c1', node: 'demo', text: 'Is this ready?', at: SENT, sent: SENT }])
   const { page, errors } = await open()
-  await page.click('#finish')
+  await pressIn(page, '#finish')
   await page.fill('#finish-summary', 'Ship it after the tests.')
   await page.click('#finish-approve')
   await until(() => onDisk().summary === 'Ship it after the tests.')

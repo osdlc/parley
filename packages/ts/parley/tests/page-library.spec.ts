@@ -10,7 +10,7 @@ import { join } from 'node:path'
 
 import { chromium, expect, test } from '@playwright/test'
 
-import { showQuestions } from './panes.ts'
+import { showQuestions, showStatus } from './panes.ts'
 
 const PAGE_JS = join(import.meta.dirname, '..', 'dist', 'page.js')
 const DOC = {
@@ -67,6 +67,7 @@ test('the built page library checks and renders a static page in a browser', asy
     await expect(frame.locator('#persist')).toHaveText('saved in this browser')
     await showQuestions(review)
     await frame.locator('input[data-question="cache"][value="memory"]').check()
+    await showStatus(review)
     await frame.locator('#export').click()
     const exported = JSON.parse(await frame.locator('#export-text').inputValue()) as {
       doc: string

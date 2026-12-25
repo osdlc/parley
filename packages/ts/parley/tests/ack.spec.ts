@@ -16,9 +16,10 @@ import type { ParleyDoc } from '../src/lib/compose.ts'
 import type { Answers } from '../src/lib/doc.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { showQuestions } from './panes.ts'
+import { inBars, openThread, pressIn, showQuestions } from './panes.ts'
 
 interface Page {
+  addInitScript(script: string): Promise<void>
   goto(url: string): Promise<unknown>
   evaluate<T>(js: string): Promise<T>
   click(selector: string): Promise<void>
@@ -119,7 +120,7 @@ test.describe('Seen on a thread', () => {
     return { code, out }
   }
   const open = async () => {
-    const page = cspSafe(await browser.newPage())
+    const page = await inBars(cspSafe(await browser.newPage()))
     await page.goto(`http://127.0.0.1:${port}/d/ack`)
     await page.waitForFunction(
       `document.querySelector('#persist').textContent === 'saved to server'`,
@@ -161,6 +162,7 @@ test.describe('Seen on a thread', () => {
         `document.querySelector('[data-ack-comment="c1"]').getAttribute('aria-pressed')`,
       ),
     ).toBe('false')
+    await openThread(page, 'c1')
     expect(await text(page, '[data-ack-comment="c1"]')).toBe('Mark seen')
     await page.click('[data-ack-comment="c1"]')
     await until(() => !!onDisk().comments[0]!.reviewerAck)
@@ -176,6 +178,7 @@ test.describe('Seen on a thread', () => {
         `document.querySelector('[data-ack-comment="c1"]').getAttribute('aria-pressed')`,
       ),
     ).toBe('true')
+    await openThread(again, 'c1')
     await again.click('[data-ack-comment="c1"]')
     await until(() => !onDisk().comments[0]!.reviewerAck)
     expect((await agent()).out).not.toContain('seen by the reviewer')
@@ -197,12 +200,13 @@ test.describe('Seen on a thread', () => {
     expect(await page.evaluate<boolean>(`document.querySelector('#review-progress').hidden`)).toBe(
       true,
     )
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     expect(await text(page, '#finish-open')).not.toContain('waiting for a reply')
     await page.click('#finish-cancel')
     expect((await agent()).out).toContain('waiting for a reply: 0')
     expect((await agent('--ack', 'c2')).out).toBe('already seen c2\n')
 
+    await openThread(page, 'c2')
     await page.fill('[data-reply-comment="c2"] textarea', 'One more thing.')
     await page.press('[data-reply-comment="c2"] textarea', 'Enter')
     await page.waitForFunction(
@@ -220,6 +224,7 @@ test.describe('Seen on a thread', () => {
   test('a new agent reply voids the reviewer mark on the open page', async () => {
     test.setTimeout(60000)
     const page = await open()
+    await openThread(page, 'c1')
     await page.click('[data-ack-comment="c1"]')
     await until(() => !!onDisk().comments[0]!.reviewerAck)
     expect((await agent('--reply', 'c1', '--text', 'Also, one reviewer at a time.')).code).toBe(0)
@@ -250,6 +255,7 @@ test.describe('Seen on a thread', () => {
     const page = await open()
     // c1 and the question thread: the agent wrote last, no mark, no answer.
     await page.waitForFunction(`document.querySelector('#unseen').textContent === '2 not seen'`)
+    await openThread(page, 'c1')
     await page.click('[data-ack-comment="c1"]')
     await page.waitForFunction(`document.querySelector('#unseen').textContent === '1 not seen'`)
     await showQuestions(page)
@@ -265,7 +271,7 @@ test.describe('Seen on a thread', () => {
         timeout: 20000,
       },
     )
-    await page.click('#unseen')
+    await pressIn(page, '#unseen')
     await page.waitForFunction(
       `document.querySelector('[data-comment="c1"]').classList.contains('flash')`,
     )
@@ -274,6 +280,7 @@ test.describe('Seen on a thread', () => {
   test('the reviewer replying clears their own mark', async () => {
     test.setTimeout(60000)
     const page = await open()
+    await openThread(page, 'c1')
     await page.click('[data-ack-comment="c1"]')
     await until(() => !!onDisk().comments[0]!.reviewerAck)
     await page.fill('[data-reply-comment="c1"] textarea', 'Still, one thing.')
@@ -293,6 +300,7 @@ test.describe('Seen on a thread', () => {
       if (route.request().method() === 'PUT') await held
       await route.continue()
     })
+    await openThread(page, 'c1')
     await page.click('[data-ack-comment="c1"]')
     expect((await agent('--ack', 'c2')).code).toBe(0)
     await until(() => !!onDisk().comments[1]!.agentAck)
@@ -311,7 +319,7 @@ test.describe('Seen on a thread', () => {
     const page = await open()
     const hidden = () => page.evaluate<boolean>(`document.querySelector('#verdict-note').hidden`)
     expect(await hidden()).toBe(true)
-    await page.click('#finish')
+    await pressIn(page, '#finish')
     await page.click('#finish-changes')
     await page.waitForFunction(`!document.querySelector('#verdict-chip').hidden`)
     expect(await hidden()).toBe(false)

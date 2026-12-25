@@ -60,7 +60,7 @@ test document.
 
 - **Means**: the agent's `parley answers <id> --wait` or `--notify` process, which tells the agent
   when the reviewer sends something.
-- **Shows as**: CLI `--wait`, `--notify`; page status bar "Agent listening" or "No agent listening";
+- **Shows as**: CLI `--wait`, `--notify`; the page's status island "Agent listening" or "No agent listening";
   prose "listener".
 - **Not**: the server. A server can run with no listener.
 
@@ -178,7 +178,7 @@ test document.
 - **Means**: the part of the page for feedback that is not about one item; its item id is the
   document id. It is one running conversation with the agent: the first message is a comment, the
   rest are replies in it.
-- **Shows as**: page heading "About the whole document" in the Chat tab, with a message
+- **Shows as**: page heading "About the whole document" in the Agent chat tab, with a message
   box under it; Answers file `comments[]` with `item: <document id>`. Feedback on the whole document
   that goes with the verdict is the finish summary.
 - **Replaces**: General notes, "Notes" in the contents.
@@ -336,7 +336,7 @@ test document.
   the screen, at least half the screen full of it. It also counts as seen when the reviewer wrote
   later in the same thread.
 - **Shows as**: a dot on the reply, its item and its contents entry; "New reply" on a
-  question; the status bar count "N new replies"; the `u` key steps to the next one. Answers file
+  question; the status island's count "N new replies"; the `u` key steps to the next one. Answers file
   `seenReplies` (message id to when it was seen).
 - **Not**: changed, which is a question the agent edited. Not the CLI's new answers, which the
   agent has not read.
@@ -349,7 +349,7 @@ test document.
   any thread the agent has written in; the agent can mark any sent thread. The agent's mark takes
   the thread off the waiting list.
 - **Shows as**: page toggle "Mark seen" and "Seen ✓" next to the reply box, offered on a thread the
-  agent has written in, the status bar count "N not seen", and the line "Seen by the agent"; CLI
+  agent has written in, the status island's count "N not seen", and the line "Seen by the agent"; CLI
   `answers --ack <thread id>` and `--unack <thread id>`, digest lines "seen by you, no reply: …" and
   "seen by the reviewer: …"; Answers file `reviewerAck` and `agentAck` on a comment or a question's
   answer.

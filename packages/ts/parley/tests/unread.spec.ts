@@ -18,6 +18,7 @@ import { emptyAnswers } from '../src/lib/doc.ts'
 import { main as answersMain } from '../src/commands/answers.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { cspSafe } from './csp-wait.ts'
+import { openThread, pressIn } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -203,13 +204,13 @@ test.describe('new replies on the page', () => {
       ),
     ).toBe(true)
 
-    // AC-5: a question with a new reply has a badge on its box, and the Questions tab and its
-    // bottom tab carry a dot.
+    // AC-5: a question with a new reply has a badge on its box, and the Questions tab and the
+    // conversation button carry a dot.
     await reply('why', 'Each tab merges its own edits.', 'r2')
     await page.waitForFunction(`${count} === 2`, undefined, WAIT)
     expect(
       await page.evaluate<boolean>(
-        `!!document.querySelector('#q-why .q-pill.unread') && document.querySelector('#tab-questions').classList.contains('unread') && document.querySelector('[data-view="questions"]').classList.contains('unread')`,
+        `!!document.querySelector('#q-why .q-pill.unread') && document.querySelector('#tab-questions').classList.contains('unread') && document.querySelector('#talk').classList.contains('unread') && document.querySelector('#island-new').textContent === '2 new'`,
       ),
     ).toBe(true)
 
@@ -222,12 +223,12 @@ test.describe('new replies on the page', () => {
 
     // AC-3: in view for a second, it is seen: its marks clear and the count goes down.
     await page.waitForFunction(`${count} === 1`, undefined, WAIT)
-    await page.click('#unread')
+    await pressIn(page, '#unread')
     expect(await page.evaluate<string>(`document.activeElement.dataset.msg`)).toBe(order[1]!)
     await page.waitForFunction(`${count} === 0`, undefined, WAIT)
     expect(
       await page.evaluate<boolean>(
-        `!document.querySelector('.msg.unread, .nav-item.unread, .node.unread, .q-pill.unread, [role="tab"].unread, [data-view].unread')`,
+        `!document.querySelector('.msg.unread, .nav-item.unread, .node.unread, .q-pill.unread, [role="tab"].unread, #talk.unread')`,
       ),
     ).toBe(true)
     // Seeing a reply writes nothing; the reviewer's next action carries the mark.
@@ -329,11 +330,12 @@ test.describe('new replies on the page', () => {
     const page = await open()
     await reply('c1', 'A long answer. '.repeat(1500), 'big')
     await page.waitForFunction(`${count} === 1`, undefined, WAIT)
-    // Open the pane with the reply well below the fold, then scroll to it in small steps, as a wheel does.
+    // Open its thread with the reply well below the fold, then scroll to it in small steps, as a wheel does.
+    await openThread(page, 'c1')
     await page.evaluate(`(() => {
       const r = document.querySelector('#right'), d = document.createElement('div')
-      d.style.height = '3000px'; d.style.flex = 'none'; r.insertBefore(d, r.children[1])
-      document.body.classList.add('right-open'); r.scrollTop = 0
+      d.style.height = '3000px'; d.style.flex = 'none'; r.insertBefore(d, r.children[0])
+      r.scrollTop = 0
     })()`)
     await page.waitForFunction(
       `document.querySelector('#right').checkVisibility({ opacityProperty: true, visibilityProperty: true })`,

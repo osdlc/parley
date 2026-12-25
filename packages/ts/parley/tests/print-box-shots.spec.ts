@@ -96,20 +96,11 @@ test('comment box and print shots', async () => {
   for (const width of [1440, 400])
     for (const theme of ['light', 'dark']) {
       const page = await open(width, theme)
-      if (width === 400) await page.evaluate(`document.querySelector('[data-view="read"]').click()`)
       await selectWords(page, '#left .seg[data-steps="w-cancel"]')
       await page.waitForFunction(`!document.querySelector('#anno').hidden`)
       await page.keyboard.press('c')
       await sleep(300)
       await shot(page, 'box', width, theme)
-      if (TAG === 'after') {
-        await page.evaluate(`(() => {
-          const g = document.querySelector('#anno-move'); g.focus();
-        })()`)
-        for (let i = 0; i < 6; i++) await page.keyboard.press('Shift+ArrowRight')
-        await sleep(200)
-        await shot(page, 'moved', width, theme)
-      }
       await page.close()
     }
 

@@ -59,6 +59,6 @@ describe('the page stylesheet', () => {
   })
 
   it('sets the choices before the first paint', () => {
-    expect(PANES_BOOT_JS).toContain("['text','normal'],['density','normal']")
+    expect(PANES_BOOT_JS).toContain('["text",["small","large"]],["density",["compact","cozy"]]')
   })
 })
