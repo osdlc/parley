@@ -202,9 +202,12 @@ export const DOC = {
   'summary?': 'string',
   created: 'string',
   'author?': {
-    shape: { 'agent?': 'string', 'session?': 'string' } satisfies ShapeOf<
-      NonNullable<DocMeta['author']>
-    >,
+    shape: {
+      'agent?': 'string',
+      'model?': 'string',
+      'harness?': 'string',
+      'session?': 'string',
+    } satisfies ShapeOf<NonNullable<DocMeta['author']>>,
   },
   'repo?': {
     shape: { remote: 'string', commit: 'string' } satisfies ShapeOf<Repo>,

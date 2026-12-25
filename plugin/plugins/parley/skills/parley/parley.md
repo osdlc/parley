@@ -85,7 +85,9 @@ steps:
 Edit a document by item id; do not rewrite the JSON. Every edit is checked and written only if the
 result passes `check`.
 
-- `node parley.mjs new <id> [dir]` starts a document.
+- `node parley.mjs new <id> [dir] --model <your model id>` starts a document. `author` then says
+  which model wrote it and in which harness, and the page shows both. When you rewrite a document
+  another agent wrote, set `author.model` and `author.harness` to yours.
 - `get <doc> [item]` reads the outline, or one item with what is around it. `--field <path>`
   prints one field.
 - `set <doc> <item> <path>=<text>` sets fields. `<path>:=<json>` sets a JSON value. To tick a

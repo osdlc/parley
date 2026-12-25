@@ -160,6 +160,9 @@ export const CHROME_JS = /* @__PURE__ */ (() => `\
       list.innerHTML = islandLinks = links;
       if (at) ($('[data-go-question="' + CSS.escape(at) + '"]', list) || $('a', list) || islandBtn).focus({ preventScroll: true });
     }
+    // The author comes with the document's data, which a rewrite replaces; this markup stays.
+    const line = (DATA.author && DATA.author.line) || '', wrote = $('#written');
+    wrote.hidden = !line; wrote.textContent = 'Written by ' + line; $('#about-written').textContent = line || 'The document does not say';
     $('#thumb').title = 'Contents' + (total ? ' · ' + done + ' of ' + total + ' answered' : '') + ' ([)';
     $('#thumb').style.setProperty('--p', String(total ? Math.round((100 * done) / total) : 100));
   }

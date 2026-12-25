@@ -7,6 +7,7 @@
  * screen (Bars).
  * The markup is here; the styles, the inline script and each feature's markup live under `page/`.
  */
+import { authorLine } from './agent-line.ts'
 import { createHash } from 'node:crypto'
 
 import type { DocMeta, Question, Section } from './doc.ts'
@@ -117,8 +118,9 @@ function blockTitles(page: Page): Record<string, string> {
 /** The line over the title: who wrote the document, its revision and when it was last written. */
 function byline(page: Page): string {
   const { meta } = page
+  const author = authorLine(meta.author)
   return [
-    meta.author?.agent ? `By ${escapeHtml(meta.author.agent)}` : '',
+    author ? `By ${escapeHtml(author)}` : '',
     meta.revision ? `Revision ${escapeHtml(meta.revision)}` : '',
     page.updated
       ? `Updated <time${page.updatedIso ? ` datetime="${escapeHtml(page.updatedIso)}" data-local-time` : ''}>${escapeHtml(page.updated)}</time>`
@@ -176,6 +178,11 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     nav: page.nav.map((e) => (e.n != null ? { id: e.id, n: e.n } : { id: e.id })),
     questions: questions.map((q) => ({ ...q, hash: questionHash(q) })),
     revision: meta.revision ?? 1,
+    author: meta.author && {
+      line: authorLine(meta.author),
+      model: meta.author.model,
+      harness: meta.author.harness,
+    },
     ask: ASK_VALUE,
     seed: page.seed,
     ...(page.static ? { static: true } : {}),
@@ -218,7 +225,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
   <div class="bar-left">${THUMB_HTML}<div class="top-title" data-live="title"><h1 title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h1></div></div>
   ${islandHtml({
     meter: renderQuestionBar(questions),
-    state: `${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
+    state: `<span id="written" hidden></span>${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
     actions: `${UNREAD_HTML}${SEND_ALL_HTML}<span class="grow"></span>${exportBtns}${REVIEW_STATE_HTML}`,
   })}
   <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML })}</div>

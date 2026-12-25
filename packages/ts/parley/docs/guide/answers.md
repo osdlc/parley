@@ -91,17 +91,22 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   `blocking` questions come first, with the tallest bar, then `high` ones, with a
   taller bar; the tally adds "N blocking, N high priority open".
 - The line over the document's title, at the head of the reading, gives the author, the revision
-  and when the document was last written.
+  and when the document was last written. The author is the model that wrote the document and the
+  harness it ran in (`author.model`, `author.harness`). The status and **Settings**, under About,
+  name them too.
+- An agent's message is signed with the model and the harness that wrote it (`by`), or "Agent" when
+  it gave neither. One from another model or harness than the document's says "Not the author".
 - The status island says "Agent listening" while `answers --wait` or `--notify` runs on the
   document, and "No agent listening" otherwise. With none listening, a send, a reopening and the
-  verdict say the agent gets it when it listens again. A thread waiting on the agent says "Waiting for a
-  reply". **Settings** says where each setting is kept. This browser keeps the style, the appearance, where
-  source links open, the checkout folder per repository and, in Bars, which panes are open, for
-  every document. The answers file keeps whether the first-visit card is shown, so it follows the reviewer
-  to any browser. Settings also holds Export and the keys, and ends with **About**: the parley
-  version, the build id and date baked in at build, and the server's `parley.mjs` (its name only
-  on the local network). When a newer build is on disk than the server runs, the page says so and
-  asks for a restart; the server checks the file each time it renders a page.
+  verdict say the agent gets it when it listens again. A thread waiting on the agent says "Waiting
+  for a reply". **Settings** says where each setting is kept. This browser keeps the style, whether
+  buttons show icons, words or both, the appearance, where source links open, the checkout folder
+  per repository and, in Bars, which panes are open, for every document. The answers file keeps
+  whether the first-visit card is shown, so it follows the reviewer to any browser. Settings also
+  holds Export and the keys, and ends with **About**: the parley version, the build id and date
+  baked in at build, and the server's `parley.mjs` (its name only on the local network). When a
+  newer build is on disk than the server runs, the page says so and asks for a restart; the server
+  checks the file each time it renders a page.
 - A first visit with questions to answer and no thread yet starts on the Questions tab, unless the
   browser keeps another. It also shows a card on how to review. While the card is due, a screen 1000
   px or wider opens the conversation on load, in both styles, and shows the card over its tab; the

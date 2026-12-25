@@ -66,7 +66,8 @@ export const THREAD_CSS = `\
 .avatar.agent { background: var(--fg); color: var(--pane); cursor: help; }
 .avatar svg { display: block; width: 12px; height: 12px; }
 .msg .meta { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 12px; color: var(--muted); }
-.msg .meta .who { font-weight: 600; color: var(--fg); font-size: 13px; }
+.msg .meta .not-author { flex: none; padding: 0 7px; line-height: 18px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 11px; }
+.msg .meta .who { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--fg); font-size: 13px; }
 .msg .meta .for { margin-left: auto; font-size: 11px; }
 .msg .meta .state, .msg .action { font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 0 7px; line-height: 18px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-text); white-space: nowrap; }
 .msg .meta .state.draft { background: var(--code-bg); color: var(--muted); }
@@ -365,13 +366,16 @@ export const THREADS_JS: string = /* @__PURE__ */ (() => `\
     return w.agent ? (n ? n + "'s agent" : 'Agent') : n || fallback;
   }
   function msgHtml(m, key, thread) {
-    const agent = m.from === 'agent'; const by = m.by || {}; const who = [by.model, by.harness].filter(Boolean).join(' on ');
-    const label = whoText(m.who, agent ? 'Agent' : 'You');
-    const tip = agent ? label + ': answered by ' + (who || 'an agent') : label;
+    const agent = m.from === 'agent'; const line = agent ? agentLine(m.by) : '';
+    // An agent signs with its model and harness. Another person's agent keeps that person's name in front.
+    const whose = agent && m.who && m.who.name && !(window.parleyMe && m.who.id === window.parleyMe.id) ? whoText(m.who, '') : '';
+    const label = agent ? [whose, line].filter(Boolean).join(' · ') || 'Agent' : whoText(m.who, 'You');
+    const tip = agent && !line ? label + ': it did not say which model it is' : label;
+    const other = line && DATA.author && !sameAgent(m.by, DATA.author) ? '<span class="not-author" title="' + esc('The document was written by ' + DATA.author.line) + '">Not the author</span>' : '';
     // An agent message carries its id, so the page can mark it seen and step to it with u.
     const attrs = agent && m.id ? ' data-msg="' + esc(m.id) + '" tabindex="-1"' : '';
     const cls = 'msg ' + (agent ? 'agent' : 'reviewer') + (key && agent && arrived(key) ? ' arrived' : '') + (isUnread(m, thread) ? ' unread' : '');
-    return '<div class="' + cls + '"' + attrs + '>' + (agent ? '<span class="avatar agent" title="' + esc(tip) + '">' + AGENT_ICON + '</span>' : '<span class="avatar">' + esc(label.slice(0, 1).toUpperCase()) + '</span>') + '<div class="msg-body"><div class="meta"><span class="who" title="' + esc(tip) + '">' + esc(label) + '</span><time>' + timeText(m.at) + '</time>' + (m.action ? '<span class="action ' + esc(m.action) + '">' + esc(m.action) + '</span>' : '') + '</div><div class="text">' + (m.plain ? esc(m.text) : md(m.text, true)) + '</div></div></div>';
+    return '<div class="' + cls + '"' + attrs + '>' + (agent ? '<span class="avatar agent" title="' + esc(tip) + '">' + AGENT_ICON + '</span>' : '<span class="avatar">' + esc(label.slice(0, 1).toUpperCase()) + '</span>') + '<div class="msg-body"><div class="meta"><span class="who" title="' + esc(tip) + '">' + esc(label) + '</span>' + other + '<time>' + timeText(m.at) + '</time>' + (m.action ? '<span class="action ' + esc(m.action) + '">' + esc(m.action) + '</span>' : '') + '</div><div class="text">' + (m.plain ? esc(m.text) : md(m.text, true)) + '</div></div></div>';
   }
   /**
    * Whether the agent message at key just arrived. A thread can be redrawn more than once in one

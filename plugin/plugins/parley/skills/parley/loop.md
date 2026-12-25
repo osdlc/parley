@@ -52,6 +52,7 @@ the page to the local network and gives them the link.
 
 Each send prints as `[<kind>] <thread id> on <item id>`, then the reviewer's words. Reply with
 `node parley.mjs answers <id> [dir] --reply <thread id> --text "…" --model <your model id>`.
+The page signs the reply with your model and your harness, which parley finds by itself.
 
 - The thread id is the word right after `[comment]`, `[ask]`, `[note]` or `[reopen]`; on a question
   it is the question id. A wrong id fails and lists the ids that wait.

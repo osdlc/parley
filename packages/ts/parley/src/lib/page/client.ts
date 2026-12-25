@@ -2,6 +2,7 @@
  * The page's inline script: one IIFE, no framework, no build step. Each part is a slice of the
  * IIFE's body; they share its scope, so a part may call a function another declares.
  */
+import { AGENT_LINE_JS } from '../agent-line.ts'
 import { ANNOTATIONS_JS, QUOTED_WORDS_JS } from './annotations.ts'
 import { COMMENT_FORMS_JS, COMMENTS_JS, THREADS_JS } from './comments.ts'
 import { DETAIL_JS } from './detail.ts'
@@ -104,6 +105,7 @@ export const BOOT_JS = `\
 /** The parts in the order they run. */
 const PARTS = [
   STATE_JS,
+  AGENT_LINE_JS,
   DOCKS_JS,
   SHEET_JS,
   MARKS_JS,

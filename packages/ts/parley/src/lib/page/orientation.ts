@@ -36,7 +36,7 @@ export const STALE_SERVER =
 /** About: the version, build id and date baked in at build, and the server's program file. */
 function aboutHtml(server: ServerInfo | undefined): string {
   const row = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`
-  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server: a static page')}</dl>${server?.stale ? `<p class="about-stale">${STALE_SERVER}</p>` : ''}</section>`
+  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Written by', '<span id="about-written"></span>')}${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server: a static page')}</dl>${server?.stale ? `<p class="about-stale">${STALE_SERVER}</p>` : ''}</section>`
 }
 
 /**

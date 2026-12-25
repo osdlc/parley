@@ -16,6 +16,7 @@ import type { CliContext } from '@osdlc/cli-tool'
 
 import { main as get } from '../src/commands/get.ts'
 import { main as create } from '../src/commands/new.ts'
+import { agentLine, authorLine } from '../src/lib/agent-line.ts'
 import { inspectDoc } from '../src/lib/compose.ts'
 
 async function run(
@@ -303,5 +304,44 @@ describe('new', () => {
     const r = await run(create, ['Bad_Id', '--json'], dir)
     expect(r.code).toBe(2)
     expect(parse(r.out)).toMatchObject({ ok: false, error: { code: 'usage' } })
+  })
+})
+
+describe('the author of a document', () => {
+  const written = async (args: string[], env: Record<string, string>) => {
+    const cwd = mkdtempSync(join(tmpdir(), 'parley-author-'))
+    try {
+      expect((await run(create, ['fresh', ...args], cwd, env)).code).toBe(0)
+      const doc = parse(readFileSync(join(cwd, 'docs/parley/fresh.json'), 'utf8'))
+      expect(inspectDoc(doc, 'fresh').errors).toEqual([])
+      return doc.author
+    } finally {
+      rmSync(cwd, { recursive: true, force: true })
+    }
+  }
+
+  test('`new` writes the model from --model or PARLEY_MODEL, and the harness from the environment', async () => {
+    expect(await written(['--model', 'sample-1'], { CODEX_THREAD_ID: '1' })).toEqual({
+      model: 'sample-1',
+      harness: 'codex',
+    })
+    expect(await written([], { PARLEY_MODEL: 'sample-2' })).toEqual({ model: 'sample-2' })
+    expect(
+      await written(['--harness', 'house-runner'], { PARLEY_MODEL: 'x', CODEX_THREAD_ID: '1' }),
+    ).toEqual({ model: 'x', harness: 'house-runner' })
+    expect(await written([], {})).toBeUndefined()
+  })
+
+  test('a model is shown as given, a known harness by its name', () => {
+    expect(agentLine({ model: 'sample-1', harness: 'codex' })).toBe('sample-1 · Codex')
+    expect(agentLine({ harness: 'constructor' })).toBe('constructor')
+    expect(agentLine({ model: 'sample-1' })).toBe('sample-1')
+    expect(agentLine(undefined)).toBe('')
+    // Documents from before `model` give only `agent`; it may repeat the model.
+    expect(authorLine({ agent: 'release-agent' })).toBe('release-agent')
+    expect(authorLine({ agent: 'sample-1', model: 'sample-1', harness: 'codex' })).toBe(
+      'sample-1 · Codex',
+    )
+    expect(authorLine({ agent: 'planner', model: 'sample-1' })).toBe('planner · sample-1')
   })
 })
