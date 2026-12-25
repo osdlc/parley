@@ -139,6 +139,8 @@ next one, so a hand edit there is lost. Change the skill notes or the package in
 Each release of the package is a git tag, `@osdlc/parley@<version>`, with a GitHub release that
 holds its changelog section. The plugin packs carry the same version. Releases are cut from `main`
 with [Changesets](https://changesets.dev), and the package goes to npm with provenance.
+The `marketplace` workflow then opens a pull request that brings the packs to
+[osdlc/marketplace](https://github.com/osdlc/marketplace), which holds all the osdlc plugins.
 
 ## Contributing
 
