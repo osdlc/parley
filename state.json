@@ -60,9 +60,9 @@
       "line": 9,
       "title": "The thread-about button's name does not say what it does",
       "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362764",
-      "status": "open",
+      "status": "fixed",
       "reason": null,
-      "fixedIn": null
+      "fixedIn": "bd4f63630c89ed349e940f733c97d40ebf398555"
     },
     {
       "id": "r1-6",
