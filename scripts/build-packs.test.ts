@@ -10,6 +10,7 @@ import { test } from 'node:test'
 import {
   bundleEnv,
   dropExecutable,
+  executableFiles,
   PACKS,
   packProblems,
   stampProblems,
@@ -92,10 +93,12 @@ test('dropExecutable clears the executable bits under a folder and names what it
     writeFileSync(note, '# parley\n')
     chmodSync(mjs, 0o755)
     chmodSync(note, 0o644)
+    assert.deepEqual(executableFiles(dir), [mjs])
     assert.deepEqual(dropExecutable(dir), [mjs])
     assert.equal(statSync(mjs).mode & 0o777, 0o644)
     assert.equal(statSync(note).mode & 0o777, 0o644)
     assert.deepEqual(dropExecutable(dir), [])
+    assert.deepEqual(executableFiles(dir), [])
   } finally {
     rmSync(dir, { recursive: true, force: true })
   }
