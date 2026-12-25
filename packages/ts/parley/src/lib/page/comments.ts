@@ -77,7 +77,7 @@ export const THREAD_CSS = `\
 .msg .text p { margin: 0; }
 .msg .text > * + * { margin-top: 6px; }
 .msg .text ul { margin: 0; padding-left: 18px; white-space: normal; }
-.msg .text .tbl { white-space: normal; }
+.msg .text .tbl { white-space: normal; overflow-wrap: normal; }
 .msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg .quote.orphan { background: var(--danger-soft); text-decoration: line-through; }
 .thread .remove { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; }

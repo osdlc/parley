@@ -853,6 +853,28 @@ test('the buttons over an open thread say what they do', async () => {
   await page.context().close()
 })
 
+for (const width of [1280, 390])
+  test(`a wide table in a reply scrolls in its own box, with its words whole: ${width} px`, async () => {
+    const row = (cell: string) => `| ${Array.from({ length: 7 }, () => cell).join(' | ')} |`
+    const table = [row('Migration'), row('---'), row('backfill_in_batches')].join('\n')
+    const page = await open({
+      width,
+      comments: [thread('t', 'intro', 'Which steps?', { replies: [agent('rt', table)] })],
+    })
+    await showConversation(page)
+    await openThread(page, 't')
+    const box = await page.evaluate<{ over: number; past: number; lines: number }>(`(() => {
+      const t = document.querySelector('.thread-on .tbl'), pane = document.querySelector('#right');
+      // A word cut in two has two boxes.
+      const lines = (c) => { const r = document.createRange(); r.selectNodeContents(c); return new Set([...r.getClientRects()].map((b) => Math.round(b.top))).size; };
+      return { over: t.scrollWidth - t.clientWidth, past: t.getBoundingClientRect().right - pane.getBoundingClientRect().right, lines: Math.max(...[...t.querySelectorAll('th, td')].map(lines)) };
+    })()`)
+    expect(box.over).toBeGreaterThan(100)
+    expect(box.past).toBeLessThanOrEqual(0)
+    expect(box.lines).toBe(1)
+    await page.context().close()
+  })
+
 test('the agent chat stays one whole conversation, with its box under it', async () => {
   const page = await open({
     comments: [...THREADS, thread('all', DOC, 'Overall?', { replies: [agent('w1', 'Fine.')] })],
