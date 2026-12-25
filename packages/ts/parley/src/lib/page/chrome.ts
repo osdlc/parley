@@ -39,9 +39,9 @@ export const KEYS_SHEET_HTML = `<div id="keys" class="sheet" hidden><div class="
 export const CHROME_CSS = `\
 /* The chrome in Islands: three pieces fixed over the reading. The bar and its two ends are only
    wrappers here; Bars, further down, makes them a real top bar. --clear is where the islands end
-   and --conv-room what a floating conversation takes: lengths in a custom property keep their size
-   at every density, as the pieces they make room for do. */
-:root { --ease: cubic-bezier(.2,.8,.2,1); --line-w: 28px; --clear: 54px; --conv-room: 478px; }
+   --conv-w is a floating conversation's width and --conv-room what it takes from the reading:
+   lengths in a custom property keep their size at every density, as the pieces they make room for do. */
+:root { --ease: cubic-bezier(.2,.8,.2,1); --line-w: 28px; --clear: 54px; --conv-w: 400px; --conv-room: calc(var(--conv-w) + 78px); }
 .bar { flex: none; height: 0; }
 .bar-left, .bar-right { display: contents; }
 .thumb { position: fixed; z-index: 12; top: 14px; left: 14px; flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 0; border-radius: 50%; background: var(--pane); color: var(--fg); cursor: pointer; }
@@ -149,7 +149,11 @@ export const CHROME_JS = `\
   islandBtn.addEventListener('click', () => islandFold.toggle());
   // What goes from the island to the conversation or to a sheet closes the island behind it.
   island.addEventListener('click', (e) => { if (e.target.closest('[data-nav-question], [data-go-question], #unread, #unseen, #finish, #change-verdict, #export, #export-download')) islandFold.close(); });
-  /** The island's count, the lines its fold-out opens with, and the thumb's ring. */
+  let islandLinks = '';
+  /**
+   * The island's count, the lines its fold-out opens with, and the thumb's ring. Earlier parts
+   * call this (drawTree, renderUnread), but only once the page has loaded: it needs what is above.
+   */
   function drawIsland() {
     const total = DATA.questions.length, open = DATA.questions.filter((q) => !isAnswered(q.id)), done = total - open.length;
     const fresh = unreadReplies().length, replies = fresh + (fresh === 1 ? ' new reply' : ' new replies');
@@ -158,7 +162,13 @@ export const CHROME_JS = `\
     $('#island-new').textContent = fresh ? fresh + ' new' : '';
     islandBtn.setAttribute('aria-label', 'Review status: ' + (total ? done + ' of ' + total + ' questions answered' : 'no questions') + (fresh ? ', ' + replies : ''));
     $('#island-talk').textContent = threads + (threads === 1 ? ' thread' : ' threads') + (fresh ? ', ' + replies : '');
-    $('#island-open').innerHTML = open.slice(0, 4).map((q) => '<li><a class="island-q" href="#q-' + esc(q.id) + '" data-go-question="' + esc(q.id) + '">' + esc(String(q.prompt).replace(/\\x60/g, '')) + '</a></li>').join('') + (open.length > 4 ? '<li class="more">' + (open.length - 4) + ' more</li>' : '');
+    const links = open.slice(0, 4).map((q) => '<li><a class="island-q" href="#q-' + esc(q.id) + '" data-go-question="' + esc(q.id) + '">' + esc(String(q.prompt).replace(/\\x60/g, '')) + '</a></li>').join('') + (open.length > 4 ? '<li class="more">' + (open.length - 4) + ' more</li>' : '');
+    // This runs on every redraw. The links change only with the open questions, and the one with the focus keeps it.
+    if (links !== islandLinks) {
+      const list = $('#island-open'), at = list.contains(document.activeElement) && document.activeElement.dataset.goQuestion;
+      list.innerHTML = islandLinks = links;
+      if (at) ($('[data-go-question="' + CSS.escape(at) + '"]', list) || $('a', list) || islandBtn).focus({ preventScroll: true });
+    }
     $('#thumb').style.setProperty('--p', String(total ? Math.round((100 * done) / total) : 100));
   }
   // ---- the corner island: the conversation button, the light and dark switch, and the fold-out
@@ -180,13 +190,8 @@ export const CHROME_JS = `\
   $('#theme-flip').addEventListener('click', () => prefs.theme(isDark() ? 'light' : 'dark'));
   darkMq.addEventListener('change', drawFlip);
   // ---- ? shows the keys: a sheet, so the page's single keys wait while it is open
-  const keysSheet = $('#keys'); let keysFrom = null;
-  function setKeys(on) {
-    if (on) { keysFrom = document.activeElement; keysSheet.hidden = false; $('#keys-close').focus(); return; }
-    keysSheet.hidden = true;
-    if (keysFrom && keysFrom.isConnected && keysFrom !== body) keysFrom.focus({ preventScroll: true });
-    keysFrom = null;
-  }
+  const keysSheet = $('#keys');
+  function setKeys(on) { if (on) { showSheet(keysSheet); $('#keys-close').focus(); } else hideSheet(keysSheet); }
   $('#keys-close').addEventListener('click', () => setKeys(false));
   keysSheet.addEventListener('click', (e) => { if (e.target === keysSheet) setKeys(false); });
   window.addEventListener('keydown', (e) => {

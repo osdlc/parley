@@ -68,9 +68,15 @@ parley; this file is for people changing it.
   the pieces in one top bar. Wider than 1100px in Bars the panes are columns that resize by their
   gutters: the contents open on load, the conversation does when the page has questions or a
   diff's findings, and each browser keeps which are open and how wide.
-- A floating pane or fold-out opens after 70ms under a mouse pointer and closes 260ms after it
-  leaves. A press on its button holds it open until Esc, a second press or a press elsewhere. One
-  fold-out is open at a time, and a closed one is `hidden`, so nothing in it takes the focus.
+- The floating contents and each fold-out open after 70ms under a mouse pointer and close 260ms
+  after it leaves. A press on the button holds one open until Esc, a second press, a press elsewhere
+  or the focus moving elsewhere, so an open one never covers what has the focus. One is open at a
+  time, and a closed one is `hidden`, so nothing in it takes the focus. The floating conversation
+  does not open on hover: its button, `]`, a selection or the first-visit card opens it.
+- What closes gives the focus back. A pane gives it to where the keyboard opened it from, else to
+  its button; a sheet to what opened it, or to the button of the fold-out that now hides that.
+- Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then the item's fold,
+  then the selection, then a floating conversation.
 - A click on an item opens the conversation on a screen wider than 1100px, in both styles; in
   Islands the reading moves aside for it. On a narrower screen the conversation would cover the
   reading, so the item's details open in the reading instead.

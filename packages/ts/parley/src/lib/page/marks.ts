@@ -119,11 +119,15 @@ export const MARKS_JS = `\
     drawLine(); drawPins();
   }
   function drawLine() {
-    lineH = lineEl.clientHeight; lineBox.textContent = ''; let last = -99;
+    lineH = lineEl.clientHeight; lineBox.textContent = '';
+    // Marks keep 7 px apart, less when the line is too short for them all. A crowded end pushes the
+    // ones before it up, so none falls off the line.
+    const gap = Math.min(7, lineH / (marks.length || 1)); let y = -gap;
+    const ys = marks.map((m) => (y = Math.max(m.frac * lineH, y + gap)));
+    y = lineH + gap; for (let i = ys.length; i--;) y = ys[i] = Math.min(ys[i], y - gap);
     marks.forEach((m, i) => {
-      const y = Math.max(m.frac * lineH, last + 7); last = y;
       const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'line-mark ' + m.kind + ' ' + m.state + m.pri;
-      b.dataset.i = String(i); b.style.top = y + 'px'; b.setAttribute('aria-label', markName(m)); b.appendChild(document.createElement('i'));
+      b.dataset.i = String(i); b.style.top = ys[i] + 'px'; b.setAttribute('aria-label', markName(m)); b.appendChild(document.createElement('i'));
       lineBox.appendChild(b);
     });
     drawView();
@@ -204,7 +208,7 @@ export const MARKS_JS = `\
     return best;
   }
   const lineFrac = (y) => { const r = lineEl.getBoundingClientRect(); return (y - r.top) / r.height; };
-  let press = null, pressed = false;
+  let press = null, upAt = -1e9;
   lineEl.addEventListener('pointerdown', (e) => {
     if (e.button) return;
     press = { y: e.clientY, moved: false, touch: e.pointerType !== 'mouse' };
@@ -219,14 +223,15 @@ export const MARKS_JS = `\
     const b = markAt(e.clientY, 16); if (b) showTip(b); else hideTip();
   });
   lineEl.addEventListener('pointerup', (e) => {
-    if (!press) return; const p = press; press = null; pressed = true; setTimeout(() => { pressed = false; });
+    if (!press) return; const p = press; press = null; upAt = e.timeStamp;
     hideTip(); if (p.moved) return;
     const b = markAt(e.clientY, p.touch ? 34 : 6);
     if (b) openMark(marks[b.dataset.i]); else if (!p.touch) scrub(lineFrac(e.clientY), true);
   });
   lineEl.addEventListener('pointercancel', () => { press = null; hideTip(); });
   lineEl.addEventListener('pointerleave', () => { if (!press) hideTip(); });
-  // A mark pressed from the keyboard or by a screen reader has no pointer: its click opens it.
-  lineEl.addEventListener('click', (e) => { const b = e.target.closest('.line-mark'); if (b && !pressed) openMark(marks[b.dataset.i]); });
+  // A mark pressed from the keyboard or by a screen reader has no pointer: its click opens it. The
+  // click that follows a pointer's press, a few ms later for a finger, does not open it again.
+  lineEl.addEventListener('click', (e) => { const b = e.target.closest('.line-mark'); if (b && e.timeStamp - upAt > 500) openMark(marks[b.dataset.i]); });
 
 `

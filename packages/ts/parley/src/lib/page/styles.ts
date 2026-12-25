@@ -16,6 +16,7 @@ import { STORYBOOK_CSS } from './storybook.ts'
 import { THEME_CSS } from './tokens.ts'
 import { CHROME_CSS } from './chrome.ts'
 import { MARKS_CSS } from './marks.ts'
+import { ROOM_MQ } from './navigation.ts'
 import { minifyCss } from './minify.ts'
 import { KEEP_CSS } from './keep.ts'
 import { UNREAD_CSS } from './unread.ts'
@@ -83,14 +84,16 @@ body.static .split-btn button { background: var(--accent-fill); color: #fff; bor
 `
 
 /** The reading and its two panes, floating or as columns, their gutters and the conversation tabs. */
-export const PANES_CSS = `\
+export const PANES_CSS = /* @__PURE__ */ (() => `\
 /* Panes: contents, gutter, reading, gutter, conversation. A closed pane takes no column. The line
    down the right edge has the strip to the right of them. */
-.split { flex: 1; min-height: 0; margin-right: var(--line-w); position: relative; display: grid; grid-template-columns: var(--c-nav, 0px) var(--c-gn, 0px) minmax(0, 1fr) var(--c-gr, 0px) var(--c-right, 0px); }
+.split { flex: 1; min-height: 0; margin-right: var(--line-w); position: relative; display: grid; grid-template-columns: var(--c-nav, 0px) var(--c-gn, 0px) var(--c-mid, minmax(0, 1fr)) var(--c-gr, 0px) var(--c-right, 0px); }
 .nav-pane { grid-column: 1; } [data-gutter="nav"] { grid-column: 2; } .center { grid-column: 3; } [data-gutter="right"] { grid-column: 4; } .conv { grid-column: 5; }
 .split > * { grid-row: 1; }
-body.nav-open:not(.floating) { --c-nav: var(--nav-w, 260px); --c-gn: 6px; }
-body.right-open:not(.floating) { --c-right: var(--right-w, 400px); --c-gr: 6px; }
+/* Columns give way before the reading is under 320 px, whatever widths are stored. */
+body:not(.floating) { --c-mid: minmax(320px, 1fr); }
+body.nav-open:not(.floating) { --c-nav: minmax(0, var(--nav-w, 260px)); --c-gn: 6px; }
+body.right-open:not(.floating) { --c-right: minmax(0, var(--right-w, 400px)); --c-gr: 6px; }
 body:not(.nav-open) .nav-pane, body:not(.right-open) .conv, body:not(.nav-open) [data-gutter="nav"], body:not(.right-open) [data-gutter="right"], body.floating .gutter { display: none; }
 .nav-pane, .conv { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--pane); }
 .gutter { position: relative; cursor: col-resize; touch-action: none; }
@@ -102,16 +105,16 @@ body.resizing { cursor: col-resize; user-select: none; }
    The contents open under the thumb, whose place and the title's the card's head keeps clear. */
 body.floating .nav-pane, body.floating .conv { position: fixed; grid-column: auto; box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 body.floating .nav-pane { z-index: 11; top: 8px; left: 8px; width: min(20rem, calc(100vw - 16px)); max-height: min(640px, calc(100vh - 16px)); padding-top: var(--clear); border-radius: 18px; transform-origin: 26px 26px; animation: card-in .2s var(--ease); }
-body.floating .conv { z-index: 9; top: 62px; right: calc(var(--line-w) + 6px); bottom: 14px; width: min(400px, calc(100vw - 80px)); border-radius: 16px; overflow: hidden; animation: fold-in .2s var(--ease); }
+body.floating .conv { z-index: 9; top: 62px; right: calc(var(--line-w) + 6px); bottom: 14px; width: min(var(--conv-w), calc(100vw - 80px)); border-radius: 16px; overflow: hidden; animation: fold-in .2s var(--ease); }
 @keyframes card-in { from { opacity: 0; transform: scale(.4); } }
 body.still .conv, body.still .left, body.still .island { animation: none; transition: none; }
 /* Bars floats its panes under the bar. */
 :root[data-style="bars"] body.floating .nav-pane { top: 56px; padding-top: 0; max-height: calc(100vh - 64px); transform-origin: 18px 0; }
 /* Wide enough, the reading moves aside for a floating conversation, and the status island with it. */
-@media (min-width: 1000px) {
+@media ${ROOM_MQ} {
   body.floating.right-open .left { padding-right: var(--conv-room); }
   body.floating.right-open .banners { padding-right: calc(var(--conv-room) - 36px); }
-  :root:not([data-style="bars"]) body.floating.right-open .island { left: calc(50% - 211px); }
+  :root:not([data-style="bars"]) body.floating.right-open .island { left: calc(50% - var(--conv-w) / 2 - 11px); }
 }
 .conv-close { margin-left: 4px; font-size: 18px; line-height: 1; }
 .conv-head { flex: none; display: flex; align-items: center; padding-right: 8px; border-bottom: 1px solid var(--line); }
@@ -196,7 +199,7 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
   #verdict-note { display: none; }
 }
 
-`
+`)()
 /** Source links and wikilinks. */
 export const SOURCES_CSS = `\
 /* Source links */

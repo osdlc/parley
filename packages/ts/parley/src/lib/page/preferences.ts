@@ -34,7 +34,7 @@ export function prefGroup(p: (typeof PREFS)[number], id?: string): string {
 }
 
 /** Theme, text size, density, editor scheme and checkout folder. */
-export const PREFERENCES_JS = `\
+export const PREFERENCES_JS = /* @__PURE__ */ (() => `\
   // ---- style, appearance, text size and density: each a radio group stored per browser, shown in
   // Settings and again in the corner island. System follows the OS; Light and Dark pin the page.
   // The fallback choice sets nothing on the root. The checked button takes Tab, the arrow keys
@@ -165,4 +165,4 @@ ${SOURCE_URLS_JS}
     if (a && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); a.click(); }
   });
 
-`
+`)()

@@ -20,12 +20,13 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   review**. The corner island at the top right has the conversation button with its thread count,
   the light and dark switch, and a fold-out with Style, Appearance, Text size, Density, **Search**
   and **Settings**. With a mouse a fold-out opens under the pointer and closes when it leaves; a
-  press holds it open until `Esc` or a press elsewhere.
+  press holds it open until `Esc`, a press elsewhere, or the focus moving elsewhere.
 - **Style** has two choices, kept per browser. **Islands**, the default, floats those pieces and
   both panes over the reading; the panes start closed. **Bars** sets the pieces in one top bar,
   and on a screen wider than 1100 px keeps the contents and the conversation open as columns that
   resize by their gutters; the browser keeps which are open and how wide. `[` and `]` open and
-  close the panes in both. Up to 760 px one pane shows at a time, as wide as the screen.
+  close the panes in both. A floating pane opened from the keyboard takes the focus, and gives it
+  back when it closes. Up to 760 px one pane shows at a time, as wide as the screen.
 - A line down the right edge is the whole reading end to end. It marks every question (a ring,
   filled once answered) and every thread (a dash, thicker with a new reply) at its place, and the
   span now in view. A click on a mark opens it, a click elsewhere goes there, and a drag scrubs
@@ -52,7 +53,8 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   reaches every item, and `Enter` opens it. `n` and `p` step through questions; with shift, open
   ones only. `u` steps to new replies. `c` comments on the selected words, or on the selected item
   when no words are selected. `m` opens the Chat tab with the focus in its message box.
-  `Esc` clears. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
+  `Esc` takes one step at a time: it closes the item's fold, then clears the selection, then closes
+  a floating conversation. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
   a dialog, the lightbox or the file viewer is open.
 - `⌘K` on a Mac, `Ctrl+K` elsewhere (or **Search** in the corner island), opens the command palette: one
   list of commands (every key above, every Settings choice, Send, Export, Finish review), the
@@ -79,7 +81,8 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   on the local network). When a newer build is on disk than the server runs, the page says so and
   asks for a restart; the server checks the file each time it renders a page.
 - A first visit shows a card at the top of the Threads tab on how to review. While the card is
-  due, a screen 1000 px or wider opens the conversation on load so the card shows. Once closed it
+  due, a screen 1000 px or wider opens the conversation on that tab on load, in both styles, so the
+  card shows; the browser does not keep that as the reader's choice. Once closed it
   stays closed for that document; Settings turns it back on.
 - Every figure and diagram has an expand button that opens it full size. A wide diagram uses the
   reading pane's full width. An expanded diagram fills the screen at the size that fits it, and

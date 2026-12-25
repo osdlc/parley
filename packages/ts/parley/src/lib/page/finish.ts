@@ -106,9 +106,9 @@ export const FINISH_JS = `\
     // A static page has no server: the answers reach the agent as a file. While the server is away they wait in this browser.
     $('#finish-how').textContent = !hosted ? 'Download your answers and give the file to the agent.' : away ? 'The server is away: the verdict is kept in this browser and goes to the agent when it is back.' : 'The verdict goes to the agent with everything you have answered and sent.';
     $('#finish-summary').value = answers.summary || '';
-    sheet.hidden = false; $('#finish-summary').focus();
+    showSheet(sheet); $('#finish-summary').focus();
   }
-  function closeSheet() { sheet.hidden = true; }
+  function closeSheet() { hideSheet(sheet); }
   function finish(verdict) {
     const u = unsent(); u.comments.forEach((c) => sendComment(c.id)); u.choices.forEach(sendChoice);
     const summary = $('#finish-summary').value.trim(); const now = new Date().toISOString();
@@ -130,7 +130,7 @@ export const FINISH_JS = `\
     $('#finish-approve').addEventListener('click', () => { if (!$('#finish-approve').disabled) finish('approved'); });
     $('#change-verdict').addEventListener('click', changeVerdict);
     sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
-    document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !sheet.hidden) closeSheet(); });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeSheet(); });
     document.addEventListener('click', (e) => { const g = e.target.closest('[data-go-question]'); if (!g) return; e.preventDefault(); closeSheet(); showQuestion(g.dataset.goQuestion); });
   }
 `

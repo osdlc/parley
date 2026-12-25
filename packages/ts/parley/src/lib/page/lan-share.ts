@@ -63,8 +63,8 @@ export const SHARE_JS = `\
       : on && s.fixed ? 'parley serve was started with --host, so the network link stays on until it stops.' : '';
   }
   async function refreshShare() { try { shareState = await shareCall('GET'); renderShare(); } catch {} }
-  function closeShare() { shareSheet.hidden = true; }
-  shareBtn.addEventListener('click', () => { shareSheet.hidden = false; renderShare(); refreshShare(); });
+  function closeShare() { hideSheet(shareSheet); }
+  shareBtn.addEventListener('click', () => { showSheet(shareSheet); renderShare(); $('#share-close').focus(); refreshShare(); });
   $('#share-make').addEventListener('click', async (e) => {
     e.target.disabled = true;
     try { shareState = await shareCall('POST'); renderShare(); const i = $('#share-links input'); if (i) i.select(); }
@@ -79,7 +79,7 @@ export const SHARE_JS = `\
   });
   $('#share-close').addEventListener('click', closeShare);
   shareSheet.addEventListener('click', (e) => { if (e.target === shareSheet) closeShare(); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !shareSheet.hidden) closeShare(); });
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeShare(); });
   // Only this machine's page on a parley server gets an answer; elsewhere the button stays hidden.
   if (!DATA.static) shareCall('GET').then((s) => { shareState = s; shareBtn.hidden = false; renderShare(); }, () => {});
 

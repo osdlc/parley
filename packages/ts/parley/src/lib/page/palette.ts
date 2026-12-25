@@ -21,7 +21,11 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
   { key: 'm', label: 'Message the agent about the whole document' },
   { key: '[', label: 'Open or close the contents' },
   { key: ']', label: 'Open or close the conversation' },
-  { key: 'Escape', show: 'Esc', label: 'Close the fold, then clear the selection' },
+  {
+    key: 'Escape',
+    show: 'Esc',
+    label: 'Close the fold, then clear the selection, then close a floating conversation',
+  },
   { key: '?', label: 'Show or hide the keyboard shortcuts' },
 ]
 
@@ -112,7 +116,7 @@ export const PALETTE_JS = `\
     if (!settings.hidden) { settings.hidden = true; palBack = settingsBtn; } else palBack = document.activeElement;
     palAll = palEntries(); palIn.value = ''; palAt = 0; pal.hidden = false; palDraw(); palIn.focus();
   }
-  function closePalette() { pal.hidden = true; if (palBack && palBack.isConnected && palBack !== document.body) focusBack(palBack); }
+  function closePalette() { pal.hidden = true; focusBack(palBack); }
   /** Close, give the focus back, then run: a command that moves the focus has the last word. */
   function palRun(i) { const e = palShown[i]; if (!e) return; closePalette(); e.run(); }
   $('#palette-btn').addEventListener('click', openPalette);

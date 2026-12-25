@@ -3,6 +3,7 @@
  * full size. An expanded diagram fills the overlay at the size that fits it, and zooms and pans by
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
+import { ROOM_MQ } from './navigation.ts'
 
 /** The overlay. */
 export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden><button type="button" class="lb-close" title="Close (Esc)">×</button><div class="lb-body"></div></div>`
@@ -13,7 +14,7 @@ export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" 
  * pane floats, it opens on top of the overlay. `lb-open` is on the body while the
  * overlay is open.
  */
-export const LIGHTBOX_CSS = `\
+export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 /* expand: an always-visible button that opens a figure or a diagram in a lightbox; on a diagram it sits above the drawing, not on it */
 .fig, .diagram-wrap { position: relative; }
 .expand, .rect-btn, .lb-bar button { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
@@ -39,10 +40,10 @@ export const LIGHTBOX_CSS = `\
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
 /* layout while a figure is expanded: the overlay stops at a conversation column; a floating conversation covers it from below the corner island, so the close button above the pane stays reachable */
 body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-w, 400px) + var(--line-w)); }
-@media (min-width: 1000px) { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + 406px); } }
+@media ${ROOM_MQ} { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); } }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .qpop, body.lb-open .anno { z-index: 52; }
-`
+`)()
 
 /** Expand buttons, the overlay, and copy buttons. */
 export const LIGHTBOX_JS = `\
