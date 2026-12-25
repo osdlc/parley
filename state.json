@@ -104,9 +104,9 @@
       "line": null,
       "title": "Esc on the meter legend also clears the selection and closes the conversation",
       "comment": "https://github.com/osdlc/parley/pull/20#pullrequestreview-6506843171",
-      "status": "open",
+      "status": "fixed",
       "reason": null,
-      "fixedIn": null
+      "fixedIn": "85660dcefaac2cf4f17654e012c419ffb12a3978"
     },
     {
       "id": "r1-10",
