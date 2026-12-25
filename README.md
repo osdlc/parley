@@ -14,7 +14,8 @@ This repository holds all of it:
   in full screen, with speaker notes on `s`: <https://osdlc.github.io/parley/slides/launch/>.
 
 The skill's `parley.mjs` is one bundled file that runs under Node 22 or later, bun or deno, with
-nothing else to install. The plugin id is `parley@parley`.
+nothing else to install. The plugin id is `parley@parley`, or `parley@osdlc` when you install it
+from osdlc/marketplace.
 
 ![The first document served as a review page](https://github.com/osdlc/parley/blob/main/packages/ts/parley/docs/guide/first-document.webp?raw=true)
 
@@ -140,7 +141,9 @@ Each release of the package is a git tag, `@osdlc/parley@<version>`, with a GitH
 holds its changelog section. The plugin packs carry the same version. Releases are cut from `main`
 with [Changesets](https://changesets.dev), and the package goes to npm with provenance.
 The `marketplace` workflow then opens a pull request that brings the packs to
-[osdlc/marketplace](https://github.com/osdlc/marketplace), which holds all the osdlc plugins.
+[osdlc/marketplace](https://github.com/osdlc/marketplace), which holds parley beside other osdlc
+plugins. To install from there, run `claude plugin marketplace add osdlc/marketplace`, then
+`claude plugin install parley@osdlc`.
 
 ## Contributing
 
