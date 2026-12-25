@@ -1,12 +1,79 @@
 {
   "schema": 1,
   "pr": 22,
-  "head": null,
-  "base": null,
-  "round": 0,
+  "head": "d376221f7ae9a2f2b972829c5df9ac03d54ecdf5",
+  "base": "315c639a95143ad0d5a4ef8d471a2e57d752181b",
+  "round": 1,
   "claim": {
     "owner": "Mac.local:claude-qk1w72",
     "at": "2026-12-25T13:28:39.150Z"
   },
-  "findings": []
+  "findings": [
+    {
+      "id": "r1-1",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/comments.ts",
+      "line": 182,
+      "title": "A kept draft follows the form to a different target",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-2",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/comments.ts",
+      "line": 298,
+      "title": "Send to agent on a draft in the open thread drops the focus to the body",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-3",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/navigation.ts",
+      "line": 436,
+      "title": "Esc pressed in the reading pulls the focus into the dock",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-4",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/comments.ts",
+      "line": 234,
+      "title": "The fallback node keeps a selector measured on another node",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-5",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/thread-view.ts",
+      "line": 9,
+      "title": "The thread-about button's name does not say what it does",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    },
+    {
+      "id": "r1-6",
+      "round": 1,
+      "path": "packages/ts/parley/src/lib/page/viewer.ts",
+      "line": 341,
+      "title": "No test for the form in the file viewer's side panel",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    }
+  ]
 }
