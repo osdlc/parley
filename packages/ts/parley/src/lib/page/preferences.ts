@@ -46,7 +46,6 @@ export const PREFERENCES_JS = /* @__PURE__ */ (() => `\
       if (choice === fallback) delete root.dataset[pref]; else root.dataset[pref] = choice;
       for (const ctl of ctls) $$('button', ctl).forEach((b) => { const on = b.dataset[key] === choice; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
       if (pref === 'style') setFloat();
-      if (pref === 'theme') drawFlip();
     };
     const pick = prefs[pref] = (choice) => { show(choice); try { localStorage.setItem('parley:' + pref, choice); } catch {} };
     let stored = null;

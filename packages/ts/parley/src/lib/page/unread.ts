@@ -2,14 +2,14 @@
  * New replies: agent replies the reviewer has not seen. Each one has a dot on its message, its item
  * and its contents entry, and the status island counts them. `u` or the count steps to the next one. A
  * reply counts as seen once it has been in view for a second: at least half of it on screen, or,
- * for a reply taller than the screen, at least half the screen full of it. The mark is kept in the
- * page and saved to the answers file (`seenReplies`) with the reviewer's next action; looking
- * alone writes nothing. A reply with a later reviewer message in its thread counts as seen
+ * for a reply taller than the screen, at least half the screen full of it. The mark is kept in this
+ * browser and saved to the answers file (`seenReplies`) with the reviewer's next action; looking
+ * alone writes nothing to the file. A reply with a later reviewer message in its thread counts as seen
  * without a mark: the reviewer wrote after it. A reply that arrives is said in the notice.
  */
 
 /** The status island's count. Hidden while there is nothing new. */
-export const UNREAD_HTML = `<button type="button" id="unread" class="quiet unread-count" title="Go to the next reply you have not seen (u)" hidden></button><button type="button" id="unseen" class="quiet unseen-count" title="Threads the agent wrote in that you have not marked seen or answered; go to the next" hidden></button>`
+export const UNREAD_HTML = `<button type="button" id="unread" class="quiet unread-count" title="Go to the next reply you have not seen (u)" hidden></button><button type="button" id="unseen" class="quiet unseen-count" title="Threads the agent wrote last in. Mark seen or a reply takes one off this count; press to go to the next" hidden></button>`
 
 /** The dots and the count in the status island. */
 export const UNREAD_CSS = `\
@@ -29,6 +29,20 @@ export const UNREAD_JS = `\
   // ---- new replies: agent replies the reviewer has not seen yet
   // thread is the messages of m's thread in order: a reviewer message after m means m was read.
   function isUnread(m, thread) { return unreadReply(m, thread, answers.seenReplies); }
+  // The marks are kept in this browser too, so a reload with no action between still has them.
+  const SEEN_KEY = 'parley:seen:' + DATA.doc;
+  /** The marks of this browser that the answers file does not have yet, joined to the answers as read. Nothing is saved for it. */
+  function recallSeen() {
+    let here = null; try { here = JSON.parse(localStorage.getItem(SEEN_KEY)); } catch {}
+    if (!here || typeof here !== 'object') return;
+    const ids = new Set([...answers.comments, ...Object.values(answers.choices)].flatMap((t) => (t && t.replies) || []).map((m) => m.id)), marks = answers.seenReplies || dict(); let more = false;
+    for (const [id, at] of Object.entries(here)) if (ids.has(id) && !Object.hasOwn(marks, id)) { marks[id] = String(at); more = true; }
+    if (more) answers.seenReplies = marks;
+  }
+  function keepSeen(id) {
+    const file = (serverCopy && serverCopy.seenReplies) || {}, here = Object.entries(answers.seenReplies).filter(([k]) => k === id || !Object.hasOwn(file, k));
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(Object.fromEntries(here.slice(-500)))); } catch {}
+  }
   /** Each new reply on the page once, in page order. */
   function unreadReplies() {
     const ids = new Set();
@@ -101,6 +115,7 @@ export const UNREAD_JS = `\
     if (answers.seenReplies && Object.hasOwn(answers.seenReplies, id)) return;
     const els = $$('.msg[data-msg="' + CSS.escape(id) + '"]'); if (!els.length) return;
     answers.seenReplies = answers.seenReplies || dict(); answers.seenReplies[id] = new Date().toISOString(); // saved with the reviewer's next action; looking alone writes nothing
+    keepSeen(id);
     els.forEach((m) => m.classList.remove('unread'));
     const q = els.map((m) => m.closest('.question')).find(Boolean); if (q) markAnswered(q.dataset.question);
     scheduleUnread();
@@ -113,7 +128,7 @@ export const UNREAD_JS = `\
   let unseenAt = -1;
   function renderUnseen() {
     const n = unseenThreads().length; const b = $('#unseen');
-    b.hidden = !n; b.textContent = n + ' not seen';
+    b.hidden = !n; b.textContent = n + ' not marked seen';
   }
   $('#unseen').addEventListener('click', () => {
     const list = unseenThreads(); if (!list.length) return;

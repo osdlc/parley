@@ -22,7 +22,7 @@ export function sectionHtml(
  * top of the Threads tab, or in the file viewer's side while a file is open, and never inside a live
  * region, so a rewrite keeps it.
  */
-export const COMPOSER_HTML = `<form class="comment-form" id="composer" hidden><p class="composer-on" id="composer-label">New thread on <b id="composer-on"></b></p><p class="composer-quote" id="composer-quote" hidden></p><textarea rows="3" placeholder="Comment for the agent…" aria-labelledby="composer-label composer-quote"></textarea><div class="form-row"><button type="button" class="quiet cancel">Cancel</button><button type="submit" class="quiet" value="draft" title="Keep it to yourself for now; Send it later">Save draft</button><button type="submit" class="primary" value="send"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></button></div></form>`
+export const COMPOSER_HTML = `<form class="comment-form" id="composer" hidden><p class="composer-on" id="composer-label">New thread on <b id="composer-on"></b></p><p class="composer-quote" id="composer-quote" hidden></p><p class="composer-note" id="composer-note" role="status" hidden></p><textarea rows="3" placeholder="Comment for the agent…" aria-labelledby="composer-label composer-quote"></textarea><div class="form-row"><button type="button" class="quiet cancel">Cancel</button><button type="submit" class="quiet" value="draft" title="Keep it to yourself for now; Send it later">Save draft</button><button type="submit" class="primary" value="send"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></button></div></form>`
 
 /** The message box under the whole document's conversation, outside the live region so a rewrite keeps it. */
 export const CHAT_HTML = `<form class="chat-form" id="chat"><textarea rows="1" placeholder="Message the agent…" aria-label="Message the agent about the whole document"></textarea><button type="submit" class="primary" title="Enter sends; Shift+Enter breaks a line"><span class="if-served">Send</span><span class="if-static">Add</span></button></form>`
@@ -80,11 +80,10 @@ export const THREAD_CSS = `\
 .msg .text .tbl { white-space: normal; overflow-wrap: normal; }
 .msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg .quote.orphan { background: var(--danger-soft); text-decoration: line-through; }
-.thread .remove { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; }
-.thread:hover .remove, .thread:focus-within .remove { opacity: 1; }
-.thread .remove:hover { background: var(--code-bg); color: var(--fg); }
-.thread .foot { display: flex; justify-content: flex-end; margin-top: 8px; }
-.thread .foot .send { padding: 3px 10px; }
+.thread .foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
+.thread .foot .delete { margin-right: auto; border-color: transparent; background: none; color: var(--muted); }
+.thread .foot .delete:hover { color: var(--danger-text); }
+.thread .foot button { padding: 3px 10px; font-size: 12px; }
 .reply-form { display: grid; grid-template-columns: 22px 1fr auto; column-gap: 10px; align-items: center; }
 .reply-form textarea { min-height: 30px; padding: 5px 11px; border-radius: 15px; resize: none; line-height: 18px; font-size: 13px; overflow: hidden; }
 .reply-form button { height: 30px; padding: 0 12px; border-radius: 15px; }
@@ -112,6 +111,7 @@ body[data-agent="off"] .msg.pending.awaiting .pending-off { display: block; marg
 .composer-on { margin: 0; font-size: 12px; color: var(--muted); }
 .composer-on b { color: var(--fg); font-weight: 600; }
 .composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 11.5px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.composer-note { margin: 0; font-size: 12px; color: var(--warn-text); }
 .comment-form textarea { border: 0; padding: 2px 4px; background: transparent; }
 .comment-form textarea:focus-visible { outline: none; }
 .form-row { display: flex; justify-content: flex-end; gap: 6px; }
@@ -175,7 +175,7 @@ export const COMMENTS_JS = `\
 
 `
 
-/** The one comment box: opening it on an item or the whole document, sending, and removing threads. */
+/** The one comment box: opening it on an item or the whole document, sending, and deleting threads. */
 export const COMMENT_FORMS_JS = `\
   const composer = $('#composer');
   // composeOn: the words or the region the form is on, or null for an item.
@@ -195,10 +195,11 @@ export const COMMENT_FORMS_JS = `\
   }
   /** A rewrite removed what the open form is on. Words: it is on their item now. The item itself: on its section. It shows so. */
   function widenForm() {
-    const ta = $('textarea', composer), text = ta.value, at = ta.selectionStart, gone = formFor.key;
-    aimForm(formFor.sec, null, DATA.sectionOf[formFor.node] ? formFor.node : formFor.sec); kept.delete(gone);
+    const ta = $('textarea', composer), text = ta.value, at = ta.selectionStart, gone = formFor.key, stays = !!DATA.sectionOf[formFor.node];
+    aimForm(formFor.sec, null, stays ? formFor.node : formFor.sec); kept.delete(gone);
     const lead = ta.value ? ta.value + '\\n\\n' : ''; ta.value = lead + text; ta.setSelectionRange(lead.length + at, lead.length + at);
     $('#composer-quote').hidden = true; $$('.region.draft').forEach((b) => b.remove());
+    $('#composer-note').textContent = stays ? 'The quoted words changed; this is now on the whole item' : 'What this was on is gone; it is now on the item around it'; $('#composer-note').hidden = false;
   }
   /**
    * Open the form. on: {node, selector, el, back, crop} for words or a region, else null for the
@@ -208,7 +209,7 @@ export const COMMENT_FORMS_JS = `\
     if (!composer.contains(document.activeElement)) composerFrom = (on && on.back) || document.activeElement;
     $$('.region.draft').forEach((b) => { if (!on || b !== on.el) b.remove(); });
     aimForm(sec, on, on ? on.node : selected || sec);
-    $('#composer-quote').textContent = label || ''; $('#composer-quote').hidden = !label;
+    $('#composer-quote').textContent = label || ''; $('#composer-quote').hidden = !label; $('#composer-note').hidden = true;
     const inFile = body.classList.contains('viewing');
     $(inFile ? '#viewer-composer' : '#composer-slot').append(composer);
     if (!inFile) { closeThread(); setTab('threads'); openRight(true); }
@@ -292,17 +293,35 @@ export const COMMENT_FORMS_JS = `\
     renderComments(); save(); notice(sentNote()); chatEnd();
   });
   chatIn.addEventListener('keydown', (e) => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); chat.requestSubmit(); } });
-  chatIn.addEventListener('input', () => { chatIn.style.height = 'auto'; chatIn.style.height = chatIn.scrollHeight + 2 + 'px'; });
+  function fitChat() { chatIn.style.height = 'auto'; chatIn.style.height = chatIn.scrollHeight + 2 + 'px'; }
+  chatIn.addEventListener('input', fitChat);
   // m opens the conversation from anywhere.
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'm' || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || isTyping(e) || overlayOpen()) return;
     e.preventDefault(); openChat();
   });
   document.addEventListener('click', (e) => {
-    const b = e.target.closest('[data-remove]'); if (!b) return;
-    answers.comments = answers.comments.filter((c) => c.id !== b.dataset.remove);
-    renderComments(); save(); if (document.activeElement === body) focusBack($('#tab-threads'));
+    const b = e.target.closest('[data-delete]'); if (b) deleteThread(b.dataset.delete, !e.detail);
   });
+  // A deleted thread leaves the page at once and the answers file when its Undo has gone. Until
+  // then every save still holds it (withHeld): the server takes no agent's reply from a page, so a
+  // thread that was deleted there and put back would come back without them.
+  let held = null;
+  /** byKey: the focus goes to Undo, which a pointer has no need of. */
+  function deleteThread(id, byKey) {
+    const i = answers.comments.findIndex((c) => c.id === id); if (i < 0) return;
+    letGo(); const it = held = { c: answers.comments[i], i };
+    answers.comments.splice(i, 1); renderComments();
+    notice(it.c.sent ? 'Thread deleted' : 'Draft deleted', false, { label: 'Undo', run: () => { if (held !== it) return; answers.comments = withHeld(answers).comments; held = null; renderComments(); goToThread(id); }, end: () => { if (held === it) letGo(); } });
+    if (byKey) $('#notice button').focus(); else if (document.activeElement === body) focusBack($('#tab-' + tab), $('#viewer-close'));
+  }
+  /** The deleted thread goes for good. */
+  function letGo() { if (held) { held = null; save(); } }
+  /** The answers with the deleted thread back in its place, unless a reply that came in meanwhile has brought it back. */
+  function withHeld(a) {
+    if (!held || a.comments.some((c) => c.id === held.c.id)) return a;
+    const comments = a.comments.slice(); comments.splice(held.i, 0, held.c); return Object.assign(dict(a), { comments });
+  }
   // The Threads filters: all, new replies, waiting on the agent, drafts.
   $('#filters').addEventListener('click', (e) => {
     const b = e.target.closest('[data-filter]'); if (!b) return;
@@ -389,14 +408,15 @@ export const THREADS_JS = `\
     const quote = c.selector && c.selector.type === 'FragmentSelector' ? '<span class="quote region-chip">▭ ' + regionLabel(c) + '</span>' : c.selector ? '<span class="quote' + (resolveQuote(c).length ? '"' : ' orphan" title="These words are not there any more"') + '>“' + esc(c.selector.exact.length > 120 ? c.selector.exact.slice(0, 117) + '…' : c.selector.exact) + '”</span>' : '';
     const state = !c.sent ? '<span class="state draft">Draft</span>' : '';
     const root = '<div class="msg reviewer root"><span class="avatar" title="' + esc(who) + '">' + esc(who.slice(0, 1).toUpperCase()) + '</span><div class="msg-body"><div class="meta"><span class="who">' + esc(who) + '</span><time>' + timeText(c.at) + '</time>' + state + (c.node !== sec ? '<span class="for">on ' + esc(DATA.nodeTitles[c.node] || c.node) + '</span>' : '') + '</div>' + quote + '<div class="text">' + md(c.text, true) + '</div></div></div>';
-    const tail = chat ? (ack => ack ? '<div class="foot">' + ack + '</div>' : '')(ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) : c.sent ? replyFormHtml('data-reply-comment="' + esc(c.id) + '"', ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) : '<div class="foot"><button type="button" class="quiet send" data-send-comment="' + esc(c.id) + '">Send to agent</button></div>';
+    const del = '<button type="button" class="quiet delete" data-delete="' + esc(c.id) + '">' + (c.sent ? 'Delete thread' : 'Delete draft') + '</button>';
+    const tail = chat ? '<div class="foot">' + del + ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"') + '</div>' : c.sent ? replyFormHtml('data-reply-comment="' + esc(c.id) + '"', ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) + '<div class="foot">' + del + '</div>' : '<div class="foot">' + del + '<button type="button" class="quiet send" data-send-comment="' + esc(c.id) + '">Send to agent</button></div>';
     // The whole document has no place to show. In the file viewer a thread's place is its words or its region.
     const file = c.node.startsWith('f:'), words = file ? 'Show in file' : 'Show in page';
     const show = (file ? isRegion(c) || (c.selector && resolveQuote(c).length) : sec !== DATA.doc) ? '<button type="button" class="show-in" data-show="' + (file ? 'f:' : 't:') + esc(c.id) + '" title="' + esc(file ? words : words + ': ' + (DATA.nodeTitles[c.node] || c.node)) + '">' + words + '</button>' : '';
     const st = c.sent ? threadState(c) : null; const n = 1 + (c.replies || []).length;
     // The list's row opens the thread by this button; its name ends with what the thread says.
-    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? 'Draft' : (st.awaiting ? 'Waiting · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
-    return '<li class="thread' + (chat ? ' chat' : '') + (row && c.id === right.dataset.thread ? ' thread-on' : '') + (!c.sent ? ' draft' : st.awaiting ? ' waiting' : '') + '" data-comment="' + esc(c.id) + '">' + root + show + repliesHtml(c.id, c) + tail + '<button type="button" class="remove" data-remove="' + esc(c.id) + '" title="Remove this thread">×</button>' + row + '</li>';
+    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? 'Draft' : (st.awaiting ? 'Waiting for a reply · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
+    return '<li class="thread' + (chat ? ' chat' : '') + (row && c.id === right.dataset.thread ? ' thread-on' : '') + (!c.sent ? ' draft' : st.awaiting ? ' waiting' : '') + '" data-comment="' + esc(c.id) + '">' + root + show + repliesHtml(c.id, c) + tail + row + '</li>';
   }
   // A reply is sent as it is added; Enter sends, Shift+Enter breaks a line.
   document.addEventListener('submit', (e) => {

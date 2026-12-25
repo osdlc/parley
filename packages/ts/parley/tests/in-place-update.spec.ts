@@ -489,7 +489,7 @@ test.describe('an agent rewrite updates the page in place', () => {
     const pins = await count('.pins .pin.q')
     expect(pins).toBe(1)
     expect(await page.evaluate<string>(`document.querySelector('#island-n').textContent`)).toBe(
-      '0/1',
+      '0/1 answered',
     )
     write(doc('chrome', 2))
     await page.waitForFunction(`document.querySelector('#q-how')`, undefined, { timeout: 30000 })
@@ -502,7 +502,7 @@ test.describe('an agent rewrite updates the page in place', () => {
     )
     expect(await count('.pins .pin.q')).toBe(pins + 1)
     expect(await page.evaluate<string>(`document.querySelector('#island-n').textContent`)).toBe(
-      '0/2',
+      '0/2 answered',
     )
     // The fold-outs still open, and the island lists both questions.
     await page.evaluate(`document.querySelector('#island-bar').click()`)

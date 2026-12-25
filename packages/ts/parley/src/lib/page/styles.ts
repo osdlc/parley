@@ -250,7 +250,7 @@ export const MOTION_CSS = `\
  */
 export const PRINT_CSS = `\
 @media print {
-  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .show-in, .q-on, .reply-form, .chat-form, .thread.draft, .copy, .thread .remove, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
+  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .show-in, .q-on, .reply-form, .chat-form, .thread.draft, .copy, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
   body { display: block; height: auto; overflow: visible; background: none; }
   .split { display: block; margin: 0; }
   .left { overflow: visible; padding: 0 !important; transition: none; }

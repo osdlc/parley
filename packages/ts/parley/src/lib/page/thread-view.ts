@@ -50,7 +50,6 @@ export const THREAD_VIEW_CSS = `\
   .thread-on > .msg:has(+ .reply-form)::before { content: none; }
   .thread-on > .reply-form .reply-label { display: block; grid-column: 1 / -1; margin-bottom: 4px; color: var(--muted); font-size: 11.5px; font-weight: 600; }
   .thread-on > .foot { padding-bottom: 12px; }
-  .thread-on > .remove { top: 1px; right: 0; }
 }
 `
 

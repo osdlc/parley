@@ -308,7 +308,7 @@ export const SYNC_JS = `\
       }
       for (let tries = 0; ; tries++) {
         savedAt = Date.now();
-        const sent = inFlight = cloneJson(answers);
+        const sent = inFlight = cloneJson(withHeld(answers));
         const body = JSON.stringify(sent);
         // keepalive lets the PUT outlive a navigation. Browsers share a 64 KB keepalive quota across
         // requests in flight and refuse one over it, so keepalive is used only for a body under 32 KB
@@ -512,7 +512,7 @@ export const SYNC_JS = `\
    * read. Otherwise the keepalive may be refused, and the next load sends what the server lacks.
    */
   addEventListener('pagehide', () => {
-    stopStream();
+    stopStream(); letGo();
     if (!dirty && !pushing) return;
     clearTimeout(timer);
     keepLocal(server && !pushing && !heard);
@@ -743,7 +743,7 @@ export const SWAP_JS = `\
     // Typing there already: the caret stays where it was.
     const caret = keep && document.activeElement === chatIn ? [chatIn.selectionStart, chatIn.selectionEnd] : null;
     openChat();
-    chatIn.value = [keep, ...lost.map(([k, v]) => 'On ' + name(k) + ':\\n' + v)].filter(Boolean).join('\\n\\n');
+    chatIn.value = [keep, ...lost.map(([k, v]) => 'On ' + name(k) + ':\\n' + v)].filter(Boolean).join('\\n\\n'); fitChat(); chatEnd();
     if (caret) chatIn.setSelectionRange(caret[0], caret[1]);
     const where = [...new Set(lost.map(([k]) => name(k)))].join(', ');
     notice('The rewrite removed ' + where + '. Your unsent text moved to the message about the whole document.');

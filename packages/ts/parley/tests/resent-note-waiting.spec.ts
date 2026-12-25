@@ -80,7 +80,7 @@ test('a note sent again after the agent replied shows as waiting; an answered on
       await page.close()
       return out
     }
-    expect(await mark('answered')).toEqual(['replied', '', '1 not seen'])
+    expect(await mark('answered')).toEqual(['replied', '', '1 not marked seen'])
     expect(await mark('resent')).toEqual(['sent', 'Waiting for a reply', ''])
   } finally {
     await browser.close()

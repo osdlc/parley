@@ -128,14 +128,14 @@ test.describe('first-visit orientation, header and progress', () => {
       await at.page.close()
     }
     const { page, errors } = await open(DESIGN, 1440)
-    // The line heads the Threads tab, and the conversation is open on it.
+    // The line is over the tab with the questions, and the conversation is open on it.
     expect(await rightOpen(page)).toBe(true)
-    expect(await page.evaluate<string>(`document.querySelector('#tab-threads').ariaSelected`)).toBe(
-      'true',
-    )
+    expect(
+      await page.evaluate<string>(`document.querySelector('#tab-questions').ariaSelected`),
+    ).toBe('true')
     expect(await page.evaluate<boolean>(shown('#intro'))).toBe(true)
     expect(await page.evaluate<string>(`document.querySelector('#intro').textContent`)).toContain(
-      'Answer the 5 questions, then press Finish review.',
+      'Answer the 5 questions in the Questions tab, then press Finish review at its foot.',
     )
     await page.click('#intro-close')
     expect(await page.evaluate<boolean>(shown('#intro'))).toBe(false)
@@ -171,7 +171,12 @@ test.describe('first-visit orientation, header and progress', () => {
         `${BARS}; localStorage.setItem('parley:pane:right', '0'); localStorage.setItem('parley:pane:tab', 'questions')`,
       )
       expect(await page.evaluate<boolean>(shown('#conv')), `${width}`).toBe(isOpen)
-      expect(await page.evaluate<boolean>(shown('#intro')), `${width}`).toBe(isOpen)
+      // Closed, the line is a strip over the reading, and says where to go.
+      expect(await page.evaluate<boolean>(shown('#intro')), `${width}`).toBe(true)
+      expect(
+        await page.evaluate<boolean>(`!!document.querySelector('.banners > #intro')`),
+        `${width}`,
+      ).toBe(!isOpen)
       expect(
         await page.evaluate(
           `['right', 'tab'].map((k) => localStorage.getItem('parley:pane:' + k))`,
@@ -192,11 +197,11 @@ test.describe('first-visit orientation, header and progress', () => {
     )
     // The island's bar carries the same count in short; its fold-out holds the meter and the tally.
     expect(await page.evaluate<string>(`document.querySelector('#island-n').textContent`)).toBe(
-      '1/5',
+      '1/5 answered',
     )
     await showStatus(page)
     const text = await page.evaluate<string>(`document.body.innerText`)
-    expect(text.match(/\banswered\b/g)?.length).toBe(1)
+    expect(text.match(/\banswered\b/g)?.length).toBe(2)
     expect(text).not.toMatch(/\b\d+ \/ \d+\b/)
     expect(
       await page.evaluate<string>(
@@ -400,7 +405,7 @@ test.describe('first-visit orientation, header and progress', () => {
       expect(await page.evaluate<boolean>(shown('#export'))).toBe(true)
       expect(
         await page.evaluate<string>(`document.querySelector('#intro-text').textContent`),
-      ).toContain('then press Finish review, then Export your answers.')
+      ).toContain('then press Finish review at its foot, and Export your answers.')
     } finally {
       await page.close()
       rmSync(dir2, { recursive: true, force: true })

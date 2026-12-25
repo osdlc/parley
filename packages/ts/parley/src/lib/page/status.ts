@@ -26,7 +26,8 @@ export const NOTICE_CSS = `\
 .banner.changes .changes-text { flex: 1; }
 .banner.changes a { color: var(--accent); }
 .banner.changes .changes-close { border: 0; background: transparent; padding: 0 4px; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
-.notice { position: fixed; z-index: 46; left: 50%; bottom: 24px; transform: translateX(-50%); padding: 9px 14px; border-radius: 999px; background: var(--fg); color: var(--pane); font-size: 13px; box-shadow: var(--shadow); }
+.notice { position: fixed; z-index: 46; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 9px 14px; border-radius: 18px; background: var(--fg); color: var(--pane); font-size: 13px; box-shadow: var(--shadow); }
+.notice button { margin-left: 8px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 600 12.5px var(--sans); cursor: pointer; }
 .listener { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .listener::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); margin-right: 6px; vertical-align: 0; }
 .listener.on { color: var(--ok-text); }
@@ -38,18 +39,39 @@ body[data-agent="off"]:has(.msg.pending.awaiting) .listener::before { background
 `
 
 /**
- * notice(text): show the toast for a few seconds. setStale(on): show or hide the behind-line,
+ * notice(text): show the toast for a few seconds, with a button in it when one is given. setStale(on): show or hide the behind-line,
  * setting its text on show so a screen reader announces it. setAway(on): the same for the line
  * that says the server is away. setListening(on): the listener label. showChanges(before, after):
  * the line that says what an update changed.
  */
 export const NOTICE_JS = `\
-  let noticeTimer;
-  // keepTimer: update a notice already showing without extending how long it stays.
-  function notice(text, keepTimer) {
+  let noticeTimer, noticeAct = null, noticeNext = '';
+  /**
+   * keepTimer: update a notice already showing without extending how long it stays. act: a button
+   * in the notice, {label, run, end}. That notice stays 5 s, and longer under the pointer or with
+   * the focus in it; other notices wait for it, and end runs when it goes with no press.
+   */
+  function notice(text, keepTimer, act) {
+    if (noticeAct && !act) { noticeNext = text; return; }
     const n = $('#notice'); const showing = !n.hidden; n.textContent = text; n.hidden = false;
-    if (keepTimer && showing) return;
-    clearTimeout(noticeTimer); noticeTimer = setTimeout(() => { n.hidden = true; }, 3500);
+    noticeAct = act || null;
+    if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; b.addEventListener('click', () => { act.run(); hideNotice(); }); n.append(' ', b); }
+    // It sits over the box a message is typed in, not on it.
+    n.style.bottom = ''; const r = n.getBoundingClientRect(), box = $$('#chat, .thread-on > .reply-form').map((x) => x.getBoundingClientRect()).find((x) => x.height && x.top < r.bottom && x.bottom > r.top && x.left < r.right && x.right > r.left);
+    if (box) n.style.bottom = innerHeight - box.top + 8 + 'px';
+    if (keepTimer && showing && !act) return;
+    clearTimeout(noticeTimer); noticeTimer = setTimeout(noticeOver, act ? 5000 : 3500);
+  }
+  function noticeOver() {
+    if (!noticeAct) { hideNotice(); return; }
+    if ($('#notice').matches(':hover, :focus-within')) { noticeTimer = setTimeout(noticeOver, 1000); return; }
+    const end = noticeAct.end; hideNotice(); end();
+  }
+  function hideNotice() {
+    const n = $('#notice'), had = n.contains(document.activeElement), next = noticeNext;
+    clearTimeout(noticeTimer); n.hidden = true; noticeAct = null; noticeNext = '';
+    if (had) focusBack(null, isOpen('right') ? $('#tab-' + tab) : $('#talk'));
+    if (next) notice(next);
   }
   function setStale(on) {
     const s = $('#stale'); if (s.hidden === !on) return;
@@ -85,10 +107,10 @@ export const NOTICE_JS = `\
     const was = document.body.dataset.agent; document.body.dataset.agent = on ? 'on' : 'off';
     if (was === 'on' && !on && $('.msg.pending.awaiting')) notice('The agent stopped listening. Your messages are saved; ask your agent to listen again');
   }
-  /** What a send says it did: sent, queued while the server is away, or, on a static page, kept for the export. */
-  function sentNote() {
-    return !hosted ? 'Added. Export your answers to give them to the agent' : away ? 'Queued. It goes to the agent when the server is back' : 'Sent to the agent';
-  }
+  /** When the agent gets what the reviewer just gave: '' for now, since one is listening or it is not known yet. */
+  function agentWhen() { return !hosted ? 'Export your answers to give them to the agent' : away ? 'It goes to the agent when the server is back' : body.dataset.agent === 'off' ? 'The agent gets it when it listens again' : ''; }
+  /** What a send says it did: sent, or kept, and until when. */
+  function sentNote() { const when = agentWhen(); return !when ? 'Sent to the agent' : (!hosted ? 'Added. ' : away ? 'Queued. ' : 'Saved. ') + when; }
   /** Name what an update changed: questions changed, new and removed, each one a link where it still is. */
   function showChanges(before, after) {
     const was = new Map(before.questions.map((q) => [q.id, q.hash])); const now = new Set(after.questions.map((q) => q.id));

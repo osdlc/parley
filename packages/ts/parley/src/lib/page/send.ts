@@ -1,7 +1,7 @@
 /** Sending: which comments and asks are unsent, and marking them sent. */
 
 /** The header's Send all button; shown while something is unsent. */
-export const SEND_ALL_HTML = `<button type="button" class="quiet send-all" id="send-all" title="Send every unsent comment, note and question to the agent" hidden></button>`
+export const SEND_ALL_HTML = `<button type="button" class="quiet send-all" id="send-all" title="Send every draft to the agent: comments, notes and questions" hidden></button>`
 
 /** unsent, updateSendAll, sendComment, sendChoice and the Send buttons. */
 export const SEND_JS = `\
@@ -13,7 +13,7 @@ export const SEND_JS = `\
   function updateSendAll() {
     const u = unsent(); const n = u.comments.length + u.choices.length;
     // While the server is away a send is kept in this browser and goes when it is back.
-    const b = $('#send-all'); if (b) { b.hidden = n === 0; const v = away ? 'Queue ' + n : 'Send ' + n; b.textContent = v + ' to agent'; }
+    const b = $('#send-all'); if (b) { b.hidden = n === 0; b.textContent = (away ? 'Queue ' : 'Send ') + n + (n === 1 ? ' draft' : ' drafts'); }
   }
   function sendComment(id) { const c = answers.comments.find((c) => c.id === id); if (c && !c.sent) { c.sent = new Date().toISOString(); } }
   /**
@@ -35,6 +35,6 @@ export const SEND_JS = `\
     renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save();
     // The button is gone with the draft: on to the thread's reply box.
     if (at && document.activeElement === body) focusBack(replyBox($('li[data-comment="' + CSS.escape(sc.dataset.sendComment) + '"]', at)), $({ viewer: '#viewer-close', docpane: '#tab-doc', right: '#thread-back' }[at.id]));
-    notice(away ? sentNote() : all ? 'Sent to the agent' : 'Sent');
+    notice(sentNote());
   });
 `

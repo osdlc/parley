@@ -185,11 +185,11 @@ test.describe('the list', () => {
         'New reply · 2 messages · Open the thread: Is this measured on production?',
       )
       expect(rows[0]).toMatch(/^New reply · 2 messages · Open/)
-      expect(await says('c2')).toContain('Waiting · 1 message · Open')
+      expect(await says('c2')).toContain('Waiting for a reply · 1 message · Open')
       expect(await says('draft')).toContain('Draft · Open')
       // No other row says it has a new reply, and no row shows a reply, a time or a reply box.
       expect(await page.locator('#right .row-new').filter({ visible: true }).count()).toBe(2)
-      for (const part of ['.msg:not(.root)', '.meta', '.avatar', '.reply-form', '.remove', '.foot'])
+      for (const part of ['.msg:not(.root)', '.meta', '.avatar', '.reply-form', '.delete', '.foot'])
         expect(await page.locator(`#right ${part}`).filter({ visible: true }).count(), part).toBe(0)
       // Two lines of the comment at most.
       const tall = await page.evaluate<number>(
@@ -363,11 +363,10 @@ test.describe('an open thread', () => {
     await page.context().close()
   })
 
-  test('removed, it gives way to the list', async () => {
+  test('deleted, it gives way to the list', async () => {
     const page = await open()
     await openThread(page, 'c2')
-    await page.hover('.thread-on')
-    await page.click('.thread-on .remove')
+    await page.click('.thread-on .delete')
     expect(await opened(page)).toBe('')
     expect(await page.locator('#right .thread').filter({ visible: true }).count()).toBe(
       THREADS.length - 1,
@@ -787,6 +786,9 @@ test.describe('what is typed in the form stays with what it is about', () => {
     await expect(page.locator('[data-node="jobs.state"]')).toHaveCount(0, WAIT)
     await expect(page.locator('#composer-on')).toHaveText('jobs')
     expect(await shown(page, '#composer-quote')).toBe(false)
+    await expect(page.locator('#composer-note')).toHaveText(
+      'What this was on is gone; it is now on the item around it',
+    )
     expect(await text(page)).toBe('Which states?')
     expect(await focus(page)).toBe('TEXTAREA')
     await page.click('#composer button[value="send"]')
@@ -841,6 +843,9 @@ test.describe('what is typed in the form stays with what it is about', () => {
     reworded('One of four values.')
     await expect(page.locator('#left')).toContainText('One of four values', WAIT)
     await expect(page.locator('#composer-quote')).toBeHidden()
+    await expect(page.locator('#composer-note')).toHaveText(
+      'The quoted words changed; this is now on the whole item',
+    )
     expect(await page.locator('#composer-on').innerText()).toBe(item)
     expect(await text(page)).toBe('Which states?')
     expect(await focus(page)).toBe('TEXTAREA')

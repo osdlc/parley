@@ -14,12 +14,6 @@ const stroke16 = (d: string) =>
 export const ICON_TALK = stroke16(
   '<path d="M2 2.8h8.2v5.6H6.2L4 10.2V8.4H2z"/><path d="M12.4 6h1.6v5.4h-1.4v1.8L10.4 11.4H7.6V10.4"/>',
 )
-export const ICON_SUN = stroke16(
-  '<circle cx="8" cy="8" r="2.8"/><path d="M8 1.5v1.6M8 12.9v1.6M1.5 8h1.6M12.9 8h1.6M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M3.4 12.6l1.1-1.1M11.5 4.5l1.1-1.1"/>',
-)
-export const ICON_MOON = stroke16(
-  '<path d="M13.2 9.7A5.6 5.6 0 0 1 6.3 2.8a5.6 5.6 0 1 0 6.9 6.9z"/>',
-)
 export const ICON_SLIDERS = stroke16(
   '<path d="M2 5h6.5M12 5h2M2 11h2M7.5 11H14"/><circle cx="10.2" cy="5" r="1.7"/><circle cx="5.8" cy="11" r="1.7"/>',
 )

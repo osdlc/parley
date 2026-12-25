@@ -70,6 +70,26 @@ export async function pressIn(
   await page.click(selector)
 }
 
+/** Selects words with the mouse: a drag along the first line of what `selector` finds. */
+export async function dragOver(
+  page: Evaluates & {
+    mouse: {
+      move(x: number, y: number, o?: { steps: number }): Promise<void>
+      down(): Promise<void>
+      up(): Promise<void>
+    }
+  },
+  selector: string,
+): Promise<void> {
+  const [x, y] = (await page.evaluate(
+    `(() => { const el = document.querySelector('${selector}'); el.scrollIntoView({ block: 'center' }); const w = document.createTreeWalker(el, 4); while (w.nextNode() && !w.currentNode.data.trim()); const r = document.createRange(); r.selectNodeContents(w.currentNode); const b = r.getClientRects()[0]; return [b.left, b.top + b.height / 2] })()`,
+  )) as [number, number]
+  await page.mouse.move(x + 2, y)
+  await page.mouse.down()
+  await page.mouse.move(x + 60, y, { steps: 6 })
+  await page.mouse.up()
+}
+
 /** True once no pane, fold-out or reading is still moving: an opening pane fades in and the reading slides aside. */
 export const SETTLED = `!document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest('#conv, #nav-pane, #island, #corner, #left'))`
 

@@ -29,6 +29,7 @@ export const MARKS_CSS = `\
 .line-mark.q.blocking:not(.answered) i { width: 9px; height: 9px; background: var(--danger); }
 .line-mark.t i { width: 11px; height: 2px; border-radius: 1px; background: var(--muted); }
 .line-mark.t.new i { height: 3px; background: var(--accent); }
+.line-mark.q.new i { border-color: var(--accent); background: var(--accent); }
 .line-tip { position: fixed; z-index: 15; max-width: min(280px, calc(100vw - 60px)); padding: 6px 10px; border-radius: 10px; background: var(--pane); box-shadow: var(--shadow), 0 0 0 1px var(--line); font-size: 12px; line-height: 1.4; pointer-events: none; }
 /* Pins: one beside each place a question or a thread is about, with a hairline to a faint outline
    on the place. They scroll with the reading. Their words are attributes, so no search of the
@@ -44,13 +45,20 @@ export const MARKS_CSS = `\
 .pin-box.hot { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--accent) 20%, transparent); }
 .pin-box.q.hot { background: color-mix(in srgb, var(--danger-text) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--danger-text) 18%, transparent); }
 .pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--accent-soft); color: var(--accent); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
-.pin::before { content: attr(data-n); flex: none; width: 18px; text-align: center; }
-.pin::after { content: attr(data-t); padding-right: 9px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fg); }
+.pin::before { content: '?'; flex: none; width: 18px; text-align: center; }
+/* A thread is the contents' bubble. A digit here would read as an item's number. */
+.pin.t::before { content: ''; width: 8px; height: 8px; margin: 0 5px; border-radius: 2px 2px 2px 0; background: currentColor; }
+.pin::after { content: attr(data-t); min-width: 0; padding-right: 9px; overflow: hidden; text-overflow: ellipsis; font-weight: 400; color: var(--fg); }
 .pin.q { background: var(--danger-soft); color: var(--danger-text); }
-.pin.q.answered { background: var(--code-bg); color: var(--muted); }
-.pin.t.new { background: var(--accent-fill); color: #fff; }
+.pin.q.asked { background: var(--warn-soft); color: var(--warn-text); }
+.pin.q.answered { background: var(--ok-soft); color: var(--ok-text); }
+.pin.q.blocking:not(.answered) { background: var(--danger-text); color: var(--pane); }
+.pin.new { background: var(--accent-fill); color: #fff; }
 .pin.hot, .pin:focus-visible { z-index: 2; max-width: var(--pin-max, 240px); background: var(--pane); color: var(--accent); box-shadow: 0 0 0 1px var(--line-strong), var(--shadow); }
 .pin.q.hot { color: var(--danger-text); }
+.pin.q.asked.hot { color: var(--warn-text); } .pin.q.answered.hot { color: var(--ok-text); } .pin.new.hot { color: var(--accent); }
+/* No room for the words beside the pin: the line's label says them, to its left. */
+.pins.tight .pin.hot { max-width: 18px; }
 @media (max-width: 760px) {
   .line { top: 56px; }
   :root[data-style="bars"] .line { top: 60px; }
@@ -90,16 +98,18 @@ export const MARKS_JS = `\
   /** Every question and thread: its kind, state and words, and its place. */
   function readMarks() {
     const out = [];
-    for (const q of DATA.questions) out.push({ kind: 'q', id: q.id, n: '?', state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', pri: q.priority === 'blocking' ? ' blocking' : '', text: String(q.prompt).replace(/\\x60/g, ''), ...placeOf('q', q.id) });
+    for (const q of DATA.questions) { const replies = (answers.choices[q.id] || {}).replies || []; out.push({ kind: 'q', id: q.id, state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', more: (q.priority === 'blocking' ? ' blocking' : '') + (replies.some((x) => isUnread(x, replies)) ? ' new' : ''), text: String(q.prompt).replace(/\\x60/g, ''), ...placeOf('q', q.id) }); }
     for (const c of answers.comments) {
       // The whole document's conversation is the Agent chat tab: it has no place in the reading.
       const sec = DATA.sectionOf[c.node] || c.node; if (sec === DATA.doc) continue;
       const replies = c.replies || [];
-      out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: replies.some((m) => isUnread(m, replies)) ? 'new' : 'read', pri: '', text: String(c.text), ...placeOf('t', c.id) });
+      out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: '', more: replies.some((x) => isUnread(x, replies)) ? ' new' : '', text: String(c.text), ...placeOf('t', c.id) });
     }
     return out;
   }
-  const markName = (m) => (m.kind === 'q' ? 'Question, ' + (m.state === 'open' ? 'needs your answer' : m.state === 'asked' ? 'asked back' : 'answered') : m.state === 'new' ? 'Thread with a new reply' : 'Thread') + ': ' + m.text.replace(/\\s+/g, ' ').slice(0, 80);
+  const cutTo = (t, n) => { t = t.replace(/\\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
+  const messages = (m) => m.n + (m.n === 1 ? ' message' : ' messages');
+  const markName = (m) => (m.kind === 'q' ? 'Question, ' + (m.state === 'open' ? 'needs your answer' : m.state === 'asked' ? 'asked back' : 'answered') + (m.more.includes('blocking') ? ', blocking' : '') : 'Thread, ' + messages(m)) + (m.more.includes('new') ? ', new reply' : '') + ': ' + cutTo(m.text, 80);
   /**
    * Where a mark is on screen: a box for each line of its words, else one around its element. Words
    * inside a closed fold have no place of their own, so the nearest element that shows stands in.
@@ -145,7 +155,7 @@ export const MARKS_JS = `\
     const ys = marks.map((m) => (y = Math.max(m.frac * lineH, y + gap)));
     y = lineH + gap; for (let i = ys.length; i--;) y = ys[i] = Math.min(ys[i], y - gap);
     marks.forEach((m, i) => {
-      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'line-mark ' + m.kind + ' ' + m.state + m.pri;
+      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'line-mark ' + m.kind + ' ' + m.state + m.more;
       b.dataset.i = String(i); b.style.top = ys[i] + 'px'; b.setAttribute('aria-label', markName(m)); b.appendChild(document.createElement('i'));
       lineBox.appendChild(b);
     });
@@ -156,7 +166,7 @@ export const MARKS_JS = `\
     const sh = left.scrollHeight || 1;
     lineView.style.top = (left.scrollTop / sh) * lineH + 'px'; lineView.style.height = Math.max(14, (left.clientHeight / sh) * lineH) + 'px';
   }
-  left.addEventListener('scroll', drawView, { passive: true });
+  left.addEventListener('scroll', () => { drawView(); if (!press) hideTip(); }, { passive: true });
   function drawPins() {
     const inner = $('.left-inner'); let layer = $(':scope > .pins', inner);
     if (!layer) { layer = document.createElement('div'); layer.className = 'pins'; inner.appendChild(layer); }
@@ -166,13 +176,14 @@ export const MARKS_JS = `\
     // than a floating conversation. It never passes the reading's edge, which would let it scroll sideways.
     const edge = Math.min(left.getBoundingClientRect().right, floats() && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
     const x = Math.min(ib.width + (phone ? 2 : 16), edge - ib.left - 18);
-    layer.style.setProperty('--pin-max', Math.max(18, Math.min(240, edge - ib.left - x)) + 'px');
+    const max = Math.max(18, Math.min(240, edge - ib.left - x));
+    layer.style.setProperty('--pin-max', max + 'px'); layer.classList.toggle('tight', max < 160);
     const parts = [svg]; let last = -99;
     const px = (el, l, t, w, h) => { el.style.left = l + 'px'; el.style.top = t + 'px'; if (w != null) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
     marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
       const y = Math.max(rs[0].top - ib.top, last + 24); last = y;
-      const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.pri;
-      pin.dataset.i = String(i); pin.dataset.n = String(m.n); pin.dataset.t = m.text.replace(/\\s+/g, ' ').slice(0, 90); pin.setAttribute('aria-label', markName(m)); px(pin, x, y);
+      const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.more;
+      pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + cutTo(m.text, 90); pin.setAttribute('aria-label', markName(m)); px(pin, x, y);
       parts.push(pin);
       for (const r of rs) { const box = document.createElement('i'); box.className = 'pin-box ' + m.kind; box.dataset.i = String(i); px(box, r.left - ib.left, r.top - ib.top, r.right - r.left, r.bottom - r.top); parts.push(box); }
       if (phone) return;
@@ -185,7 +196,11 @@ export const MARKS_JS = `\
     layer.replaceChildren(...parts);
   }
   /** A pin, its outline and its hairline light up together. */
-  const hotPin = (e, on) => { const b = e.target.closest && e.target.closest('.pin'); if (b) $$('.pins [data-i="' + b.dataset.i + '"]').forEach((x) => x.classList.toggle('hot', on)); };
+  const hotPin = (e, on) => {
+    const b = e.target.closest && e.target.closest('.pin'); if (!b) return;
+    $$('.pins [data-i="' + b.dataset.i + '"]').forEach((x) => x.classList.toggle('hot', on));
+    if (!on) hideTip(); else if (b.parentElement.classList.contains('tight') && e.pointerType === 'mouse') showTip(b, true);
+  };
   left.addEventListener('pointerover', (e) => hotPin(e, true));
   left.addEventListener('pointerout', (e) => hotPin(e, false));
   // The pins are redrawn when the reading changes size: a fold opens, a pane takes room, the text wraps.
@@ -229,11 +244,12 @@ export const MARKS_JS = `\
   left.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
   // ---- the line under a pointer: a press on a mark opens it, a press elsewhere goes there, a drag
   // scrubs the reading and names what it passes. A finger opens the nearest mark, since they are small.
-  function showTip(b) {
+  /** The label of a mark on the line, or, beside, of a pin with no room for its own. */
+  function showTip(b, beside) {
     const m = marks[b.dataset.i]; if (!m) return;
     tipEl.textContent = markName(m); tipEl.hidden = false;
     const r = b.getBoundingClientRect();
-    tipEl.style.right = innerWidth - lineEl.getBoundingClientRect().left + 10 + 'px';
+    tipEl.style.right = innerWidth - (beside ? r.left - 8 : lineEl.getBoundingClientRect().left - 10) + 'px';
     tipEl.style.top = Math.max(10, Math.min(r.top + r.height / 2 - tipEl.offsetHeight / 2, innerHeight - tipEl.offsetHeight - 10)) + 'px';
   }
   function hideTip() { tipEl.hidden = true; }

@@ -170,9 +170,11 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   // ---- fold-outs: the floating contents, the status island and the corner's settings. With a
   // mouse one opens when the pointer rests on it and closes when the pointer leaves. A press on its
   // button holds it open until Esc, a second press, a press elsewhere or the focus moving elsewhere.
-  // One is open at a time.
+  // One is open at a time. A pointer that has not moved opens nothing: a sheet closed over the button.
   // zones: what the pointer may rest on. btn: takes the focus back. can: whether hover opens it now.
   const folds = [];
+  let mouseAt = '';
+  addEventListener('pointermove', (e) => { mouseAt = e.clientX + ' ' + e.clientY; }, true);
   function foldOut(zones, btn, shown, show, can) {
     let t = 0, held = false;
     const has = (el) => zones.some((z) => z.contains(el));
@@ -191,7 +193,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     };
     const mouse = (e) => e.pointerType === 'mouse' && (!can || can());
     for (const z of zones) {
-      z.addEventListener('pointerenter', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!shown()) { held = false; t = setTimeout(() => set(true), 70); } });
+      z.addEventListener('pointerenter', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!shown() && mouseAt !== e.clientX + ' ' + e.clientY) { held = false; t = setTimeout(() => set(true), 70); } });
       z.addEventListener('pointerleave', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!held) t = setTimeout(() => { if (!held && shown() && !inside()) set(false); }, 260); });
       z.addEventListener('focusout', (e) => { if (e.relatedTarget && !has(e.relatedTarget) && shown()) me.close(); });
     }
@@ -397,6 +399,10 @@ export const SELECTION_JS = `\
       if (steps.includes(id) && !el.classList.contains('on')) el.classList.toggle('peek', on);
     });
   }
+  // A drag or a double click that leaves words selected picked the words, to copy or comment on, not the item under them.
+  let downAt = [0, 0];
+  document.addEventListener('pointerdown', (e) => { downAt = [e.clientX, e.clientY]; }, true);
+  const pickedWords = (e) => (e.detail > 1 || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 4) && String(getSelection()).trim() !== '' && left.contains(getSelection().anchorNode);
   document.addEventListener('click', (e) => {
     if (e.target.closest('#viewer, button[type=submit], textarea, input, select, a:not([data-select]):not(.nav-item)')) return;
     // A fold's summary opens or closes it natively; the item is selected and its fold left alone.
@@ -406,10 +412,7 @@ export const SELECTION_JS = `\
     if (sel) { e.preventDefault(); select(sel.dataset.select, { show: lightbox.hidden }); return; }
     if (e.target.closest('.thread-on')) return;
     const node = e.target.closest('[data-node]');
-    // Selecting text in a code listing to copy it must not also open its details.
-    const listing = node && node.classList.contains('code-block') && e.target.closest('pre');
-    if (listing && String(getSelection()).trim() && listing.contains(getSelection().anchorNode)) return;
-    if (!node) return;
+    if (!node || (node.closest('#left') && pickedWords(e))) return;
     // On a phone the contents cover the reading, so a row picked there closes them.
     if (node.closest('#nav')) { e.preventDefault(); if (phoneMq.matches) openPane('nav', false); }
     const from = node.closest('#right') ? 'right' : node.closest('#nav') ? 'nav' : 'left';

@@ -239,9 +239,7 @@ test.describe('the page says what is true', () => {
     )
     const { page } = await open('away')
     await page.waitForFunction(SAVED)
-    await page.waitForFunction(
-      `document.querySelector('#send-all').textContent === 'Send 1 to agent'`,
-    )
+    await page.waitForFunction(`document.querySelector('#send-all').textContent === 'Send 1 draft'`)
     await server.close()
     // The server comes back even if an assertion below fails, so later tests keep a server.
     try {
@@ -258,7 +256,7 @@ test.describe('the page says what is true', () => {
         "Can't reach the server",
       )
       expect(await page.evaluate<string>(`document.querySelector('#send-all').textContent`)).toBe(
-        'Queue 1 to agent',
+        'Queue 1 draft',
       )
       await pressIn(page, '#finish')
       expect(
