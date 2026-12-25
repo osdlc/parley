@@ -8,7 +8,9 @@ import { join } from 'node:path'
 
 import { expect, test } from 'vitest'
 
-import { pageHashes } from './page-identity.ts'
+import { compose } from '../src/lib/compose.ts'
+import { renderPage } from '../src/lib/shell.ts'
+import { pageHashes, withoutVersion } from './page-identity.ts'
 
 const FIXTURE = join(import.meta.dirname, 'fixtures', 'example-pages.json')
 
@@ -16,4 +18,12 @@ test('every example page and markdown is unchanged', () => {
   const now = pageHashes()
   if (process.env.PARLEY_WRITE_PAGES) writeFileSync(FIXTURE, JSON.stringify(now, null, 2) + '\n')
   expect(now).toEqual(JSON.parse(readFileSync(FIXTURE, 'utf8')))
+})
+
+test('the version in the About section is what the hashes leave out', () => {
+  const page = renderPage(
+    compose({ id: 'v', title: 'Version', created: '2026-01-01', blocks: [], questions: [] }),
+  )
+  expect(withoutVersion(page)).toContain('<dt>Version</dt><dd>VERSION</dd>')
+  expect(withoutVersion(page)).toContain('"version":"DIGEST","shell":"DIGEST"')
 })
