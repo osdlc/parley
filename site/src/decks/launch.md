@@ -364,15 +364,15 @@ document with a limited life.
 
 ```sh
 # Claude Code
-claude plugin marketplace add osdlc/parley
-claude plugin install parley@parley
+claude plugin marketplace add osdlc/marketplace
+claude plugin install parley@osdlc
 
 # Codex
-codex plugin marketplace add osdlc/parley
-codex plugin add parley@parley
+codex plugin marketplace add osdlc/marketplace
+codex plugin add parley@osdlc
 
 # Cursor: add the marketplace, then install parley in the Cursor app
-cursor-agent plugin marketplace add https://github.com/osdlc/parley
+cursor-agent plugin marketplace add https://github.com/osdlc/marketplace
 
 # Pi: install from a clone, and keep the clone where it is
 git clone https://github.com/osdlc/parley
@@ -382,8 +382,8 @@ pi install ./parley/.pi/packs/parley
 <p class="small">One marketplace for all four. Node 22+, Bun or Deno; nothing else to install.</p>
 
 <aside class="notes">
-In a Claude Code session it is `/plugin marketplace add osdlc/parley`, then
-`/plugin install parley@parley`. `cursor-agent` has no install command, so the last step in Cursor
+In a Claude Code session it is `/plugin marketplace add osdlc/marketplace`, then
+`/plugin install parley@osdlc`. `cursor-agent` has no install command, so the last step in Cursor
 is in the app. Pi records the clone's path. The npm package is not published yet.
 </aside>
 

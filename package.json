@@ -15,7 +15,7 @@
     "lint": "pnpm -r --if-present run lint",
     "format:check": "pnpm -r --if-present run format:check",
     "check:packages": "package-checks ts",
-    "test:scripts": "node --test scripts/changeset-version.test.ts scripts/build-packs.test.ts scripts/publish-marketplace.test.ts",
+    "test:scripts": "node --test scripts/changeset-version.test.ts scripts/build-packs.test.ts",
     "typecheck:scripts": "tsc -p scripts/tsconfig.json",
     "links": "node scripts/check-links.ts",
     "build-packs": "node scripts/build-packs.ts",

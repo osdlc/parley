@@ -10,11 +10,16 @@ import { join, relative } from 'node:path'
 const PATHS = /\/Users\/|\/home\/|C:\\+Users\\+|\/var\/folders\//i
 
 /**
- * The GitHub repositories the site may link to, as `owner/name`: parley's own, marked, whose
- * link reveal.js's notes plugin carries in its license comment, and acme/shop, the made-up
- * repository of the example documents the try page offers.
+ * The GitHub repositories the site may link to, as `owner/name`: parley's own, the marketplace it
+ * installs from, marked, whose link reveal.js's notes plugin carries in its license comment, and
+ * acme/shop, the made-up repository of the example documents the try page offers.
  */
-const GITHUB_ALLOWED = new Set(['osdlc/parley', 'markedjs/marked', 'acme/shop'])
+const GITHUB_ALLOWED = new Set([
+  'osdlc/parley',
+  'osdlc/marketplace',
+  'markedjs/marked',
+  'acme/shop',
+])
 
 const GITHUB = /github\.com[/:]([\w.-]+)\/([\w.-]+)/gi
 

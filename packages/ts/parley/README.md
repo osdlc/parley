@@ -45,8 +45,8 @@ notes beside it, in the Agent Skills format. Each release from 0.6.0 on attaches
 
   That puts `SKILL.md` at `~/.claude/skills/parley/`, and the skill runs as `/parley`. For one
   project, unzip into its `.claude/skills/` instead. If the skill does not show up, run
-  `/reload-skills`. The parley plugin, `claude plugin marketplace add osdlc/parley` then
-  `claude plugin install parley@parley`, installs the same skill with four more that write a
+  `/reload-skills`. The parley plugin, `claude plugin marketplace add osdlc/marketplace` then
+  `claude plugin install parley@osdlc`, installs the same skill with four more that write a
   review page for one job each.
 
 The skill's commands need Node 22 or later where they run. The review loop (`serve`, `open`,
