@@ -27,9 +27,9 @@
       "line": 298,
       "title": "Send to agent on a draft in the open thread drops the focus to the body",
       "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362750",
-      "status": "open",
+      "status": "fixed",
       "reason": null,
-      "fixedIn": null
+      "fixedIn": "bd4f63630c89ed349e940f733c97d40ebf398555"
     },
     {
       "id": "r1-3",
