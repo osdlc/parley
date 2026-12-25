@@ -38,9 +38,9 @@
       "line": 436,
       "title": "Esc pressed in the reading pulls the focus into the dock",
       "comment": "https://github.com/osdlc/parley/pull/22#discussion_r5055362754",
-      "status": "open",
+      "status": "fixed",
       "reason": null,
-      "fixedIn": null
+      "fixedIn": "bd4f63630c89ed349e940f733c97d40ebf398555"
     },
     {
       "id": "r1-4",
