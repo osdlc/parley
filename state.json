@@ -1,12 +1,24 @@
 {
   "schema": 1,
   "pr": 19,
-  "head": null,
-  "base": null,
-  "round": 0,
+  "head": "a67cf8033242c7e054ce032d9ac81abaa6e4bc86",
+  "base": "35d96578661fa89655f0056c8f37d956e9f0aa88",
+  "round": 1,
   "claim": {
     "owner": "Mac.local:claude-ttghga",
     "at": "2026-12-25T10:33:03.428Z"
   },
-  "findings": []
+  "findings": [
+    {
+      "id": "r1-1",
+      "round": 1,
+      "path": "scripts/build-packs.ts",
+      "line": 186,
+      "title": "No test keeps the committed packs free of executable files",
+      "comment": null,
+      "status": "open",
+      "reason": null,
+      "fixedIn": null
+    }
+  ]
 }
