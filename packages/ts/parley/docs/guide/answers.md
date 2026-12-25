@@ -35,25 +35,32 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   of what it is about; a pin opens its question or thread.
 - The reading shows the blocks in order, with every item numbered. The contents is a tree: each
   block with its items under it, and a comment count on every item that has one.
-- The conversation pane has three tabs. **Threads** lists the selected item first, with its
+- The conversation pane is the one place for talk, in three tabs that stay at its top. **Threads**
+  is a list of short rows: the quoted words, the start of the comment, and a line that says how many
+  messages it has and whether one is new, waiting or a draft. A row opens its thread in the same
+  panel, at its first new reply, with **Reply in this thread** kept in view under it; **All
+  threads**, `Esc` or a second press on the tab goes back to the list where it was. A reply typed
+  and not sent stays in its thread. The list has the selected item first, with its
   details and a **Comment** button, then every other item that has threads; filters show all,
   new replies, waiting or drafts. It shows only what the reading does not: a step's explanation,
   a table's columns, an operation's lock and rollback. **Questions** holds every question, with
   **Finish review** at its foot; a question block, and an item a question is about, link to it.
-  `group` on a question is a heading on its card. **Chat** is one running conversation
+  `group` on a question is a heading on its card. **Agent chat** is one running conversation
   with the agent about the document as a whole, with a message box under it: Enter sends,
   Shift+Enter breaks a line. The first message is a comment whose item id is the document id;
   each later message is a reviewer reply in that thread (the newest sent one, when there are
   several). A comment that quotes words is not part of it. The agent reads it in `answers`,
   marked "(the whole document)" (`whole: true` in JSON), and answers with `--reply <thread id>`;
   `--wait` wakes on each new message. The Finish review summary ends the conversation as the
-  reviewer's message with the verdict. The comment box serves the items; it opens at the top of
-  the Threads tab.
+  reviewer's message with the verdict. One form starts every other thread: it
+  opens at the top of the Threads tab, headed by the item and the quoted words, and once sent the
+  new thread shows open there. In the file viewer the form opens beside the file.
 - Click or hover any pane and the others highlight. `j` and `k` step through items. `Tab` also
   reaches every item, and `Enter` opens it. `n` and `p` step through questions; with shift, open
   ones only. `u` steps to new replies. `c` comments on the selected words, or on the selected item
-  when no words are selected. `m` opens the Chat tab with the focus in its message box.
-  `Esc` takes one step at a time: it closes the item's fold, then clears the selection, then closes
+  when no words are selected. `m` opens the Agent chat tab with the focus in its message box.
+  `Esc` takes one step at a time: it closes the new-thread form with its words
+  kept, goes back from the open thread, closes the item's fold, then clears the selection, then closes
   a floating conversation. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
   a dialog, the lightbox or the file viewer is open.
 - `⌘K` on a Mac, `Ctrl+K` elsewhere (or **Search** in the corner island), opens the command palette: one
@@ -63,7 +70,8 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   a key's command runs that key.
 - The reviewer can select words in the reading or the Threads tab. A **Comment** pill appears.
   The comment lands on the item under the selection and quotes the words. The quoted words stay
-  highlighted on later renders until they change.
+  highlighted on later renders until they change. A click on quoted words opens their thread,
+  and another click opens the next thread on the same words.
 - The question meter has one segment per question: red open, amber asked back or out of date,
   green answered; a closed question counts as answered. Its tally ("1 of 5 answered") is the
   answered count in words; the status island shows the same count short ("1/5") while closed.

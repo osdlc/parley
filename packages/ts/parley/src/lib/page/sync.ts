@@ -543,8 +543,8 @@ export const SYNC_JS = `\
     } catch {}
   }
   // Where the reviewer is: the scroll positions, whether the conversation is open, and on which tab.
-  function scrollState() { return { right: right.scrollTop, top: left.scrollTop, open: body.classList.contains('right-open'), tab }; }
-  function applyScroll(s) { setTab(s.tab || 'threads'); openRight(!!s.open); right.scrollTop = s.right; left.scrollTop = s.top; }
+  function scrollState() { return { right: right.scrollTop, top: left.scrollTop, open: body.classList.contains('right-open'), tab, thread: right.dataset.thread, list: listAt }; }
+  function applyScroll(s) { setTab(s.tab || 'threads'); closeThread(); if (s.thread && openThread(s.thread, false)) { listAt = s.list; setTab(s.tab); } openRight(!!s.open); right.scrollTop = s.right; left.scrollTop = s.top; }
   function restoreScroll() {
     try {
       const s = JSON.parse(sessionStorage.getItem('parley:scroll:' + DATA.doc) || 'null');
@@ -605,6 +605,7 @@ export const SWAP_JS = `\
     const ui = captureUi();
     // A focused item is replaced by the swap; its new copy takes the focus.
     const focusedItem = document.activeElement && document.activeElement.closest('#left [data-node]');
+    const focusedRow = document.activeElement && document.activeElement.closest('.thread-open');
     if (!readerSwap) showChanges(DATA, nd);
     readerSwap = false;
     DATA = readData(nd); ORDER = DATA.nav.map((e) => e.id); QBY = dict(Object.fromEntries(DATA.questions.map((q) => [q.id, q])));
@@ -612,13 +613,14 @@ export const SWAP_JS = `\
     document.title = next.title;
     swapping = true;
     try { for (const e of olds) e.innerHTML = news.get(e.dataset.live).innerHTML; } finally { swapping = false; }
-    if ($('#anno-form').hidden) hideAnno(); hideQpop();
+    hideAnno();
     resolveWikilinks(document); if (editorSel) applyEditor(); addExpand(); initSteps(); initFindings(); localTimes(); itemKeys(); checkChips(); keepToggles();
     if (fitter) fitter.disconnect();
     $$('.stage-fit').forEach((s) => { fit(s); if (fitter) fitter.observe(s); });
     seenTimers.forEach(clearTimeout); seenTimers.clear();
     if (seenIo) { seenIo.disconnect(); $$('article.question').forEach((q) => seenIo.observe(q)); }
     restoreUi(ui);
+    if (focusedRow) { const li = threadRow(focusedRow.dataset.openThread); focusBack(li && $('.thread-open', li), $('#tab-threads')); }
     if (focusedItem && !focusedItem.isConnected) { const c = itemControl(focusedItem.dataset.node); if (c) c.focus({ preventScroll: true }); }
     renderIntro();
     if (!sheet.hidden) renderSheet();

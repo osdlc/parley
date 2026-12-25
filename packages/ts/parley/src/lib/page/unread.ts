@@ -29,10 +29,10 @@ export const UNREAD_JS = `\
   // ---- new replies: agent replies the reviewer has not seen yet
   // thread is the messages of m's thread in order: a reviewer message after m means m was read.
   function isUnread(m, thread) { return unreadReply(m, thread, answers.seenReplies); }
-  /** Each new reply on the page once, in page order. A hover popover's copy does not count. */
+  /** Each new reply on the page once, in page order. */
   function unreadReplies() {
     const ids = new Set();
-    return $$('.msg.unread[data-msg]').filter((m) => !m.closest('.qpop') && !ids.has(m.dataset.msg) && ids.add(m.dataset.msg));
+    return $$('.msg.unread[data-msg]').filter((m) => !ids.has(m.dataset.msg) && ids.add(m.dataset.msg));
   }
   // Threads redraw many times in one update; the marks and the count are redone once after it.
   let unreadQueued = false;
@@ -118,7 +118,7 @@ export const UNREAD_JS = `\
   $('#unseen').addEventListener('click', () => {
     const list = unseenThreads(); if (!list.length) return;
     unseenAt = (unseenAt + 1) % list.length;
-    const el = $$(list[unseenAt]).find((x) => !x.closest('.qpop')); const m = el && $$('.msg.agent[data-msg]', el).pop();
+    const el = $(list[unseenAt]); const m = el && $$('.msg.agent[data-msg]', el).pop();
     if (m) showReply(m);
   });
   // u and the status island's count step through the new replies in page order, back to the first after the last.
@@ -126,14 +126,16 @@ export const UNREAD_JS = `\
   function nextUnread() {
     const list = unreadReplies();
     if (!list.length) { notice('No new replies'); return; }
-    const from = unreadAt && $$('.msg[data-msg="' + CSS.escape(unreadAt) + '"]').find((m) => !m.closest('.qpop'));
+    const from = unreadAt && $('.msg[data-msg="' + CSS.escape(unreadAt) + '"]');
     const next = from && list.find((m) => m !== from && from.compareDocumentPosition(m) & Node.DOCUMENT_POSITION_FOLLOWING);
     if (from && !next) notice('Back to the first new reply');
     showReply(next || list[0]);
   }
   function showReply(m) {
     for (let d = m.closest('details'); d; d = d.parentElement && d.parentElement.closest('details')) d.open = true;
-    reveal(m); const pane = m.closest('.pane') || right;
+    // In the Threads list a reply shows only once its thread is open.
+    const row = m.closest('#right li.thread'); if (row) openThread(row.dataset.comment, false); reveal(m);
+    const pane = m.closest('.pane') || right;
     // The whole question or thread when it fits, else the reply itself.
     const box = m.closest('.question') || m.closest('.thread') || m;
     const at = box.getBoundingClientRect().height < pane.clientHeight - 40 ? box : m;

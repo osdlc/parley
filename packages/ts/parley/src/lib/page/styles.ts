@@ -1,6 +1,7 @@
 /** The page's stylesheet: base styles here, each feature's own beside its markup and script. */
 import { ANNO_CSS } from './annotations.ts'
 import { BLOCK_CSS, DIFF_CSS, FIGURE_CSS, NUMBERS_CSS } from './block-styles.ts'
+import { THREAD_VIEW_CSS } from './thread-view.ts'
 import { THREAD_CSS, TOP_COMMENT_CSS, DETAILS_CSS } from './comments.ts'
 import { DETAIL_CSS } from './detail.ts'
 import { EXPORT_CSS } from './export-sheet.ts'
@@ -48,7 +49,7 @@ pre { margin: 0; }
 a { color: var(--accent); text-decoration: none; } a:hover { text-decoration: underline; }
 .muted { color: var(--muted); }
 button, select, textarea { font: inherit; color: var(--fg); }
-button.quiet, select.quiet, .comments button, .anno button { padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); cursor: pointer; font-size: 13px; }
+button.quiet, select.quiet, .comments button { padding: 5px 10px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); cursor: pointer; font-size: 13px; }
 button.quiet:hover, .comments button:hover { background: var(--code-bg); }
 button.primary { background: var(--accent-fill); color: #fff; border-color: transparent; }
 select.quiet { appearance: none; -webkit-appearance: none; padding-right: 22px; background-image: linear-gradient(45deg, transparent 50%, var(--muted) 50%), linear-gradient(135deg, var(--muted) 50%, transparent 50%); background-position: calc(100% - 12px) 55%, calc(100% - 8px) 55%; background-size: 4px 4px; background-repeat: no-repeat; }
@@ -176,7 +177,7 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .byline { margin: 0 0 4px; font-size: 12px; color: var(--muted); }
 .doc-title { margin: 0 0 6px; font-size: 24px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; }
 .summary { margin: 0; color: var(--muted); font-size: 15px; max-width: 70ch; }
-/* The conversation: Threads, Questions, Chat */
+/* The conversation: Threads, Questions, Agent chat */
 .tabs { flex: 1; min-width: 0; display: flex; gap: 14px; padding: 0 14px; }
 .tabs [role="tab"] { padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .tabs [aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
@@ -243,7 +244,7 @@ export const MOTION_CSS = `\
  */
 export const PRINT_CSS = `\
 @media print {
-  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .question .about, .reply-form, .chat-form, .thread.draft, .copy, .thread .remove, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
+  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .question .about, .reply-form, .chat-form, .thread.draft, .copy, .thread .remove, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
   body { display: block; height: auto; overflow: visible; background: none; }
   .split { display: block; margin: 0; }
   .left { overflow: visible; padding: 0 !important; transition: none; }
@@ -283,6 +284,7 @@ const PARTS = [
   VIEWER_CSS,
   RECT_CSS,
   TOP_COMMENT_CSS,
+  THREAD_VIEW_CSS,
   EXPORT_CSS,
   SHARE_CSS,
   NAME_CSS,

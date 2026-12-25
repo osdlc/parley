@@ -42,7 +42,7 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
 @media ${ROOM_MQ} { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); } }
 body.lb-open.right-open .conv { z-index: 51; }
-body.lb-open .qpop, body.lb-open .anno { z-index: 52; }
+body.lb-open .anno { z-index: 52; }
 `)()
 
 /** Expand buttons, the overlay, and copy buttons. */

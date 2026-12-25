@@ -76,7 +76,7 @@ export const MARKS_JS = `\
     const out = [];
     for (const q of DATA.questions) out.push({ kind: 'q', id: q.id, n: '?', state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', pri: q.priority === 'blocking' ? ' blocking' : '', text: String(q.prompt).replace(/\\x60/g, ''), el: $('#left .q-link[data-nav-question="' + CSS.escape(q.id) + '"]') || placeEl(DATA.qAt[q.id]) });
     for (const c of answers.comments) {
-      // The whole document's conversation is the Chat tab: it has no place in the reading.
+      // The whole document's conversation is the Agent chat tab: it has no place in the reading.
       const sec = DATA.sectionOf[c.node] || c.node; if (sec === DATA.doc) continue;
       const replies = c.replies || [];
       out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: replies.some((m) => isUnread(m, replies)) ? 'new' : 'read', pri: '', text: String(c.text), range: c.selector && c.selector.type === 'TextQuoteSelector' ? resolveQuote(c)[0] : null, el: $('#left [data-region="' + CSS.escape(c.id) + '"]') || placeEl(c.node) || placeEl(sec) });
@@ -172,6 +172,8 @@ export const MARKS_JS = `\
   // The pins are redrawn when the reading changes size: a fold opens, a pane takes room, the text wraps.
   // A rewrite replaces the column the observer watches, so swapDoc watches the new one.
   const marksRo = new ResizeObserver(marksSoon);
+  // The reading has moved aside for the conversation, or back.
+  left.addEventListener('transitionend', (e) => { if (e.target === left) drawMarks(); });
   function watchMarks() { marksRo.disconnect(); marksRo.observe(left); marksRo.observe($('.left-inner')); }
   watchMarks();
   /** Bring what a mark is about into view in the reading, and flash it. */

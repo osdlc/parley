@@ -161,7 +161,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     if (t === 'threads') $('#talk-n').textContent = text;
   }
   const tablist = $('.tabs');
-  tablist.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (b) setTab(b.dataset.tab, true); });
+  tablist.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; if (b.dataset.tab === tab && tab === 'threads') closeThread(); setTab(b.dataset.tab, true); });
   tablist.addEventListener('keydown', (e) => {
     const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (!step) return;
     e.preventDefault(); const bs = $$('[data-tab]', tablist); const b = bs[(bs.indexOf(e.target) + step + bs.length) % bs.length];
@@ -197,12 +197,12 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     }
     folds.push(me); return me;
   }
-  /** Give the focus back to el; hidden, to the button that shows it: a fold-out's, Settings' or the conversation's. Else to other. */
+  /** Give the focus back to el; hidden, to the button that shows it: a fold-out's or Settings'. Else to other, else to the conversation's button. */
   function focusBack(el, other) {
     const there = (x) => x && x !== body && x.isConnected && x.getClientRects().length > 0;
     if (el && !there(el) && el.closest('#settings')) el = settingsBtn;
     const fold = el && folds.find((f) => f.has(el));
-    const to = [el, fold && fold.btn, el && el.closest('#conv') && PANES.right.btn, other].find(there);
+    const to = [el, fold && fold.btn, other, el && el.closest('#conv') && PANES.right.btn].find(there);
     if (to) to.focus({ preventScroll: true });
   }
   // ---- sheets: one keeps what had the focus when it opened, and gives the focus back as it closes
@@ -339,6 +339,8 @@ export const SELECTION_JS = `\
     selected = id;
     // On a narrow screen the conversation would cover the reading, which holds the item's detail.
     if (id && opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !opts.stay && !(opts.from === 'left' && narrowMq.matches)) { setTab('threads'); openRight(true); }
+    // Another item was picked: the list, with that item first. A click inside the conversation leaves the thread open.
+    if (opts.from !== 'right' && opts.from !== 'none') closeThread();
     const section = id && DATA.sectionOf[id];
     openMore(id, opts.fold !== false);
     // A selected item inside a closed fold (a tree folder) or a hidden steps frame is brought into view.
@@ -404,6 +406,7 @@ export const SELECTION_JS = `\
     if (sum) { select(sum.parentElement.dataset.more, { from: 'left', fold: false }); return; }
     const sel = e.target.closest('[data-select]');
     if (sel) { e.preventDefault(); select(sel.dataset.select, { stay: !!sel.closest('#qpane') }); return; }
+    if (e.target.closest('.thread-on')) return;
     const node = e.target.closest('[data-node]');
     // Selecting text in a code listing to copy it must not also open its details.
     const listing = node && node.classList.contains('code-block') && e.target.closest('pre');
@@ -428,9 +431,9 @@ export const SELECTION_JS = `\
     if (!lb && !typing && (e.key === 'n' || e.key === 'p' || e.key === 'N' || e.key === 'P')) { e.preventDefault(); stepQuestion(e.key.toLowerCase() === 'n' ? 1 : -1, e.shiftKey); return; }
     if (e.target.matches('textarea, input, select')) return;
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); return; }
-    // Esc takes one step at a time: the item's fold, the selection, a floating conversation. What
+    // Esc takes one step at a time: the new-thread form, the open thread, the item's fold, the selection, a floating conversation. What
     // lies over the page closes first: a sheet, the meter's legend, the button on selected words.
-    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
+    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !leaveForm() && !(right.getClientRects().length && closeThread(true)) && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
     if (!lb && (e.key === 'j' || e.key === 'k')) {
       const i = ORDER.indexOf(DATA.sectionOf[selected] || selected);
       const next = e.key === 'j' ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);
