@@ -233,13 +233,12 @@ test.describe('comments on an expanded figure', () => {
     await expand(page)
     const gap = () =>
       page.evaluate<number>(
-        `document.querySelector('#conv').getBoundingClientRect().left - document.querySelector('#lightbox').getBoundingClientRect().right`,
+        `Math.abs(document.querySelector('#conv').getBoundingClientRect().left - document.querySelector('#lightbox').getBoundingClientRect().right)`,
       )
-    // Only the gutter is between them, and it stays so as the window changes.
+    // They meet, and still do in the frame after the window changes.
     for (const width of [1200, 1500, 1120]) {
       await page.setViewportSize({ width, height: 900 })
-      await expect.poll(gap, { message: `${width}` }).toBeLessThanOrEqual(6)
-      expect(await gap(), `${width}`).toBeGreaterThanOrEqual(-1)
+      await expect.poll(gap, { message: `${width}` }).toBeLessThanOrEqual(1)
     }
     await page.close()
   })
