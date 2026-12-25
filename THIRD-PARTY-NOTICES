@@ -3,16 +3,16 @@ Third-party notices
 parley.mjs bundles the packages below, each under its own license. Each license text follows
 once, with the packages it covers.
 
-@osdlc/cli-tool 0.9.0 (MIT OR Apache-2.0)
+@osdlc/cli-tool 0.26.0 (MIT OR Apache-2.0)
 @osdlc/color 1.1.0 (MIT OR Apache-2.0)
 @osdlc/command-seam 0.12.0 (MIT OR Apache-2.0)
-@osdlc/config-layers 0.7.3 (MIT OR Apache-2.0)
+@osdlc/config-layers 0.13.1 (MIT OR Apache-2.0)
 @osdlc/detect-harness 0.5.0 (MIT OR Apache-2.0)
-@osdlc/etag-write 0.2.1 (MIT OR Apache-2.0)
+@osdlc/etag-write 0.3.1 (MIT OR Apache-2.0)
 @osdlc/frontmatter-lossless 1.1.1 (MIT OR Apache-2.0)
 @osdlc/result 0.1.0 (MIT OR Apache-2.0)
-@osdlc/tiered-dirs 0.4.0 (MIT OR Apache-2.0)
-@osdlc/ux 0.1.0 (MIT OR Apache-2.0)
+@osdlc/tiered-dirs 0.5.0 (MIT OR Apache-2.0)
+@osdlc/ux 0.1.1 (MIT OR Apache-2.0)
 commander 12.1.0 (MIT)
 get-east-asian-width 1.7.0 (MIT)
 smol-toml 1.9.1 (BSD-3-Clause)

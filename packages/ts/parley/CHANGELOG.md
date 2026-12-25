@@ -9,6 +9,31 @@ Versions 0.1.0 to 0.2.2 shipped only as plugin packs and have no git tag.
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-25
+
+### Added
+
+- 88faaec: a Claude skill bundle. `pnpm run claude-skill` writes `build/claude-skill/parley/`, the skill in the Agent Skills format with `parley.md` rendered as `SKILL.md`, and `parley-skill.zip`, for an upload to claude.ai or an unzip into Claude Code's skills folder. The build checks the frontmatter, the zip and that `parley.mjs` runs from the unpacked folder.
+- 88faaec: `createHandler({ dir, base })` in `@osdlc/parley/server`: the server's routes without a listener, to mount under a path such as `/parley` in your own HTTP server. The pages, their calls and their links stay under the path (`RenderOptions.base`). The host owns the bind, and with `token` set the Host check; without a token only loopback host names are answered. No server record is written, network sharing is off, and project files are served only when `root` is given. The token is also taken as `Authorization: Bearer <token>`.
+- 88faaec: every export has a doc comment.
+- 88faaec: the document field `layout`: `linear` (the default) or `canvas`. `check` accepts only those two, and the page carries it as `body[data-layout]` and in its data. The page does not lay a canvas document out differently yet.
+- 88faaec: `@osdlc/parley` and `@osdlc/parley/page` export the type `MarkdownOptions`, the options of `renderMarkdown` (`source`, `answers`).
+- 88faaec: `@osdlc/parley` exports `createHandler`, `Handler` and `HandlerOptions` (they were in `@osdlc/parley/server` only), and the types `RenderOptions`, `Page` (what `compose` returns) and `CliContext` (what `main` takes). `@osdlc/parley/page` exports `Page` too. Nothing is removed.
+- 88faaec: a stability tier. `compose`, `Page`, `main`, `CliContext` and the block extension API (`BLOCKS`, `blockModule`, `defineBlock`, `registerBlock`, `BlockDef`, `BlockModule`, `BlockNotes`, `RenderContext`) are `@experimental`, and may change in a minor release while the version is 0.x. The README lists them under "Stability". Every other export is stable.
+- 88faaec: `@types/node` is an optional peer dependency: the types of `.` and `./server` need it, the types of `./page` do not.
+- 88faaec: `parley --where` prints the file that runs and, for an npm install, the package folder it belongs to. `--where --json` prints the same as one object.
+
+### Changed
+
+- 88faaec: the package's own docs are under `docs/guide/` in the tarball (`docs/guide/blocks.md`, `docs/guide/answers.md`, `docs/guide/schema.json` and the rest), not `docs/`. `parley help` reads its topics from there. The skill folder is unchanged: its docs sit beside `parley.mjs`.
+- 88faaec: `npm test` runs the unit tests only. The browser tests are `npm run test:browser`, which installs Chromium first. `npm run coverage` prints a coverage summary.
+- f8a0ed4: the plugin installs from osdlc/marketplace, as `parley@osdlc`: `claude plugin marketplace add osdlc/marketplace`, then `claude plugin install parley@osdlc`. An install of `parley@parley` keeps working.
+
+### Fixed
+
+- 88faaec: 40 questions fit the top bar's meter at 1440 px with wider system fonts, as on Linux. When the bar is short of room, the title now gives way before the meter, down to a short width, so the meter scrolls later and the title stays in view.
+- 746780b: `parley.mjs` in the plugin packs is no longer an executable file, so the Version Packages pull request, which is committed through the GitHub API, can be opened: its commit step refuses an executable file. The skill runs it as `node parley.mjs`, so nothing changes for an install.
+
 ## [0.5.0] - 2026-12-12
 
 ### Added
