@@ -8,6 +8,7 @@ import { join } from 'node:path'
 
 import { expect, test } from 'vitest'
 
+import { version } from '../src/lib/build-info.ts'
 import { compose } from '../src/lib/compose.ts'
 import { renderPage } from '../src/lib/shell.ts'
 import { pageHashes, withoutVersion } from './page-identity.ts'
@@ -20,10 +21,11 @@ test('every example page and markdown is unchanged', () => {
   expect(now).toEqual(JSON.parse(readFileSync(FIXTURE, 'utf8')))
 })
 
-test('the version in the About section is what the hashes leave out', () => {
+test('the hashes leave out the version: the About section and the data digests', () => {
   const page = renderPage(
     compose({ id: 'v', title: 'Version', created: '2026-01-01', blocks: [], questions: [] }),
   )
   expect(withoutVersion(page)).toContain('<dt>Version</dt><dd>VERSION</dd>')
   expect(withoutVersion(page)).toContain('"version":"DIGEST","shell":"DIGEST"')
+  expect(withoutVersion(page)).not.toContain(version())
 })
