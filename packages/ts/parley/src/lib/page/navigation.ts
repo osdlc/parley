@@ -102,7 +102,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   // state and width. In the Islands style, and up to 1100 px in either, they float over the reading
   // (body.floating) and start closed; up to 760 px one shows at a time.
   const body = document.body, root = document.documentElement;
-  const narrowMq = matchMedia('(max-width: 1100px)'), phoneMq = matchMedia('(max-width: 760px)');
+  const narrowMq = matchMedia('(max-width: 1100px)'), phoneMq = matchMedia('(max-width: 760px)'), roomMq = matchMedia('${ROOM_MQ}');
   const store = (k, v) => { try { localStorage.setItem('parley:pane:' + k, v); } catch {} };
   const stored = (k) => { try { return localStorage.getItem('parley:pane:' + k); } catch { return null; } };
   const floats = () => root.dataset.style !== 'bars' || narrowMq.matches;
@@ -123,7 +123,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     if (remember && !floats()) store(k, on ? '1' : '0');
     syncToggles(); marksSoon();
     if (had) focusBack(p.from, p.btn);
-    if (!on) p.from = null;
+    if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
   }
   /** Move the focus into a floating pane the keyboard opened: it comes after the whole reading. */
   function enterPane(k) {
@@ -214,7 +214,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   document.addEventListener('keydown', (e) => {
     if (e.key !== 'Escape' || overlayOpen()) return;
     const open = folds.filter((f) => f.shown());
-    if (!open.length || $('#qbar-legend:not([hidden])') || (e.target.matches('textarea, input, select') && !open.some((f) => f.has(e.target)))) return;
+    if (!open.length || $('#qbar-legend:not([hidden])') || (isTyping(e) && !open.some((f) => f.has(e.target)))) return;
     e.stopImmediatePropagation(); open.forEach((f) => f.close());
   });
   // The contents float under the thumb; as a column, the thumb shows and hides it and nothing folds.
@@ -232,7 +232,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   });
   // [ and ] open and close the contents and the conversation.
   document.addEventListener('keydown', (e) => {
-    if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('textarea, input, select') || body.classList.contains('viewing')) return;
+    if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || sheetOpen() || body.classList.contains('viewing')) return;
     e.preventDefault(); togglePane(e.key === '[' ? 'nav' : 'right', true);
   });
   // ---- resizing: as columns, drag a gutter, or focus it and use the arrow keys. Each width is kept per browser.
@@ -331,14 +331,14 @@ export const SELECTION_JS = `\
   const revealNode = (el) => revealers.forEach((r) => r(el));
   /**
    * opts.from: where the selection came from ('left', 'nav', 'right', or 'none' to open no pane
-   * and scroll nothing). opts.stay: keep the conversation on its tab (a link in a question).
+   * and scroll nothing). opts.show: show it in the page, as a contents row does.
    * opts.fold: false leaves the item's fold as it is (its own summary was clicked).
    */
   function select(id, opts = {}) {
     const before = selected && DATA.sectionOf[selected];
     selected = id;
-    // On a narrow screen the conversation would cover the reading, which holds the item's detail.
-    if (id && opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !opts.stay && !(opts.from === 'left' && narrowMq.matches)) { setTab('threads'); openRight(true); }
+    // On a narrow screen the conversation would cover the reading, which holds the item's detail and is where a contents row goes.
+    if (id && opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !((opts.from === 'left' || opts.from === 'nav') && narrowMq.matches)) { setTab('threads'); openRight(true); }
     // Another item was picked: the list, with that item first. A click inside the conversation leaves the thread open.
     if (opts.from !== 'right' && opts.from !== 'none') closeThread();
     const section = id && DATA.sectionOf[id];
@@ -357,10 +357,8 @@ export const SELECTION_JS = `\
     if (!id || opts.from === 'none') return;
     // The selected section moves to the head of the Threads list.
     if (section !== before) right.scrollTop = 0;
-    if (opts.from !== 'left') {
-      const target = $$('#left [data-node="' + CSS.escape(id) + '"]')[0] || moreOf(id);
-      if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
-    }
+    if (opts.show || opts.from === 'nav') showInPage('n', id);
+    else if (opts.from !== 'left') { const target = placeEl(id); if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
     const navItem = $('#nav [data-node="' + CSS.escape(section) + '"]');
     if (navItem) { unfoldTo(navItem); navItem.scrollIntoView({ block: 'nearest' }); }
     try { history.replaceState(history.state, '', '#' + id); } catch {}
@@ -405,7 +403,7 @@ export const SELECTION_JS = `\
     const sum = e.target.closest('#left .more > summary');
     if (sum) { select(sum.parentElement.dataset.more, { from: 'left', fold: false }); return; }
     const sel = e.target.closest('[data-select]');
-    if (sel) { e.preventDefault(); select(sel.dataset.select, { stay: !!sel.closest('#qpane') }); return; }
+    if (sel) { e.preventDefault(); select(sel.dataset.select, { show: lightbox.hidden }); return; }
     if (e.target.closest('.thread-on')) return;
     const node = e.target.closest('[data-node]');
     // Selecting text in a code listing to copy it must not also open its details.
@@ -427,13 +425,13 @@ export const SELECTION_JS = `\
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select); return; }
     // j k n p move the page behind an expanded figure; Tab moves between its steps instead.
     const lb = body.classList.contains('lb-open');
-    const typing = e.target.matches('textarea, input:not([type=radio]):not([type=checkbox]), select');
-    if (!lb && !typing && (e.key === 'n' || e.key === 'p' || e.key === 'N' || e.key === 'P')) { e.preventDefault(); stepQuestion(e.key.toLowerCase() === 'n' ? 1 : -1, e.shiftKey); return; }
-    if (e.target.matches('textarea, input, select')) return;
+    // A sheet over the page takes no single key; Esc in a question's words still leaves the question.
+    if ((isTyping(e) && !(e.key === 'Escape' && e.target.closest('#qpane'))) || (sheetOpen() && e.key !== 'Escape')) return;
+    if (!lb && (e.key === 'n' || e.key === 'p' || e.key === 'N' || e.key === 'P')) { e.preventDefault(); stepQuestion(e.key.toLowerCase() === 'n' ? 1 : -1, e.shiftKey); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); return; }
-    // Esc takes one step at a time: the new-thread form, the open thread, the item's fold, the selection, a floating conversation. What
+    // Esc takes one step at a time: the new-thread form, the open thread, the question, the item's fold, the selection, a floating conversation. What
     // lies over the page closes first: a sheet, the meter's legend, the button on selected words.
-    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !leaveForm() && !(right.getClientRects().length && closeThread()) && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
+    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !leaveForm() && !(right.getClientRects().length && closeThread()) && !leaveQuestion() && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
     if (!lb && (e.key === 'j' || e.key === 'k')) {
       const i = ORDER.indexOf(DATA.sectionOf[selected] || selected);
       const next = e.key === 'j' ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);

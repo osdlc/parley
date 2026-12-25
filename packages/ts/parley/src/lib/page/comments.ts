@@ -78,7 +78,7 @@ export const THREAD_CSS = `\
 .msg .text > * + * { margin-top: 6px; }
 .msg .text ul { margin: 0; padding-left: 18px; white-space: normal; }
 .msg .text .tbl { white-space: normal; overflow-wrap: normal; }
-.msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; cursor: pointer; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg .quote.orphan { background: var(--danger-soft); text-decoration: line-through; }
 .thread .remove { position: absolute; top: 6px; right: 6px; width: 20px; height: 20px; padding: 0; border: 0; border-radius: 50%; background: transparent; color: var(--muted); font-size: 14px; line-height: 20px; cursor: pointer; opacity: 0; }
 .thread:hover .remove, .thread:focus-within .remove { opacity: 1; }
@@ -120,8 +120,11 @@ textarea { width: 100%; font: inherit; font-size: 13px; padding: 7px 9px; border
 
 `
 
-/** The rows that start a comment: On this item, and the whole document's. */
+/** The rows that start a comment, and the control that shows a place. */
 export const TOP_COMMENT_CSS = `\
+.show-in { flex: none; padding: 2px 8px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: 500 12px var(--sans); white-space: nowrap; cursor: pointer; }
+.show-in:hover { background: var(--accent-soft); }
+.thread > .show-in { margin: 4px 0 0 24px; }
 .here { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .here .eyebrow { flex: 1; }
 .here button { display: inline-flex; align-items: center; gap: 6px; }
@@ -157,10 +160,12 @@ export const COMMENTS_JS = `\
     paintQuotes();
     scheduleUnread();
   }
+  /** Point a Show in page control at a place, and name the place. */
+  function showsPlace(b, of, name) { b.dataset.show = of; b.title = 'Show in page: ' + name; b.setAttribute('aria-label', b.title); }
   /** The Threads tab's rows around the sections: On this item, Elsewhere, and the empty line. */
   function renderHere() {
     const sec = selected && DATA.sectionOf[selected]; const on = !!sec && sec !== DATA.doc;
-    $('#here').hidden = !on; $('#comment-here').dataset.commentOn = on ? sec : '';
+    $('#here').hidden = !on; $('#comment-here').dataset.commentOn = on ? sec : ''; if (on) showsPlace($('#show-here'), 'n:' + selected, DATA.nodeTitles[selected] || DATA.nodeTitles[sec] || sec);
     // A rewrite of the Threads sections drops the detail copied into the selected one.
     if (on && !$('#right .side-detail')) sideDetail();
     const others = $$('#right > .node.has:not(.on)').length;
@@ -233,10 +238,11 @@ export const COMMENT_FORMS_JS = `\
     if (e.target.closest('#composer .cancel')) { e.stopPropagation(); closeComposer(); composerBack(); }
   }, true);
   /** A sheet (Settings, the palette, Finish, Export), the lightbox or the file viewer is open: c and m wait. */
-  function overlayOpen() { return body.classList.contains('viewing') || !!$('.sheet:not([hidden]), #lightbox:not([hidden])'); }
+  function overlayOpen() { return body.classList.contains('viewing') || sheetOpen() || !lightbox.hidden; }
+  function sheetOpen() { return !!$('.sheet:not([hidden])'); }
   // c with no words selected comments on the selected item. With words, their own handler has taken it by now.
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'c' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('textarea, input, select') || overlayOpen() || String(getSelection()).trim()) return;
+    if (e.key !== 'c' || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || overlayOpen() || String(getSelection()).trim()) return;
     const sec = selected && DATA.sectionOf[selected]; if (!sec) return;
     e.preventDefault(); openComposer(sec);
   });
@@ -289,7 +295,7 @@ export const COMMENT_FORMS_JS = `\
   chatIn.addEventListener('input', () => { chatIn.style.height = 'auto'; chatIn.style.height = chatIn.scrollHeight + 2 + 'px'; });
   // m opens the conversation from anywhere.
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'm' || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || e.target.matches('textarea, input, select') || overlayOpen()) return;
+    if (e.key !== 'm' || e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented || isTyping(e) || overlayOpen()) return;
     e.preventDefault(); openChat();
   });
   document.addEventListener('click', (e) => {
@@ -380,14 +386,17 @@ export const THREADS_JS = `\
   /** chat: the whole document's running thread, answered from the message box under it, so it has no reply box. */
   function threadHtml(c, sec, chat) {
     const who = c.who ? whoText(c.who, 'You') : String(c.by || 'You');
-    const quote = c.selector && c.selector.type === 'FragmentSelector' ? '<span class="quote region-chip" data-region-of="' + esc(c.id) + '" title="show the region">▭ ' + regionLabel(c) + '</span>' : c.selector ? '<span class="quote' + (resolveQuote(c).length ? '' : ' orphan') + '" data-jump="' + esc(c.id) + '" title="jump to the words">“' + esc(c.selector.exact.length > 120 ? c.selector.exact.slice(0, 117) + '…' : c.selector.exact) + '”</span>' : '';
+    const quote = c.selector && c.selector.type === 'FragmentSelector' ? '<span class="quote region-chip">▭ ' + regionLabel(c) + '</span>' : c.selector ? '<span class="quote' + (resolveQuote(c).length ? '"' : ' orphan" title="These words are not there any more"') + '>“' + esc(c.selector.exact.length > 120 ? c.selector.exact.slice(0, 117) + '…' : c.selector.exact) + '”</span>' : '';
     const state = !c.sent ? '<span class="state draft">Draft</span>' : '';
     const root = '<div class="msg reviewer root"><span class="avatar" title="' + esc(who) + '">' + esc(who.slice(0, 1).toUpperCase()) + '</span><div class="msg-body"><div class="meta"><span class="who">' + esc(who) + '</span><time>' + timeText(c.at) + '</time>' + state + (c.node !== sec ? '<span class="for">on ' + esc(DATA.nodeTitles[c.node] || c.node) + '</span>' : '') + '</div>' + quote + '<div class="text">' + md(c.text, true) + '</div></div></div>';
     const tail = chat ? (ack => ack ? '<div class="foot">' + ack + '</div>' : '')(ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) : c.sent ? replyFormHtml('data-reply-comment="' + esc(c.id) + '"', ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) : '<div class="foot"><button type="button" class="quiet send" data-send-comment="' + esc(c.id) + '">Send to agent</button></div>';
+    // The whole document has no place to show. In the file viewer a thread's place is its words or its region.
+    const file = c.node.startsWith('f:'), words = file ? 'Show in file' : 'Show in page';
+    const show = (file ? isRegion(c) || (c.selector && resolveQuote(c).length) : sec !== DATA.doc) ? '<button type="button" class="show-in" data-show="' + (file ? 'f:' : 't:') + esc(c.id) + '" title="' + esc(file ? words : words + ': ' + (DATA.nodeTitles[c.node] || c.node)) + '">' + words + '</button>' : '';
     const st = c.sent ? threadState(c) : null; const n = 1 + (c.replies || []).length;
     // The list's row opens the thread by this button; its name ends with what the thread says.
     const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? 'Draft' : (st.awaiting ? 'Waiting · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
-    return '<li class="thread' + (chat ? ' chat' : '') + (row && c.id === right.dataset.thread ? ' thread-on' : '') + (!c.sent ? ' draft' : st.awaiting ? ' waiting' : '') + '" data-comment="' + esc(c.id) + '">' + root + repliesHtml(c.id, c) + tail + '<button type="button" class="remove" data-remove="' + esc(c.id) + '" title="Remove this thread">×</button>' + row + '</li>';
+    return '<li class="thread' + (chat ? ' chat' : '') + (row && c.id === right.dataset.thread ? ' thread-on' : '') + (!c.sent ? ' draft' : st.awaiting ? ' waiting' : '') + '" data-comment="' + esc(c.id) + '">' + root + show + repliesHtml(c.id, c) + tail + '<button type="button" class="remove" data-remove="' + esc(c.id) + '" title="Remove this thread">×</button>' + row + '</li>';
   }
   // A reply is sent as it is added; Enter sends, Shift+Enter breaks a line.
   document.addEventListener('submit', (e) => {

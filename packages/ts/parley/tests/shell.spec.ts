@@ -213,9 +213,15 @@ test.describe('the shell', () => {
     await page.click('#thumb')
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(true)
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
-    // An item picked in the contents closes it and shows the item's thread section.
+    // An item picked in the contents closes it and shows the item in the reading, with nothing over it.
     await page.click('#nav [data-node="op-backfill"]')
     expect(await page.evaluate<boolean>(shown('#nav'))).toBe(false)
+    expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
+    await page.waitForFunction(
+      `(() => { const r = document.querySelector('#left [data-node="op-backfill"]').getBoundingClientRect(); return r.top > 50 && r.top < innerHeight })()`,
+    )
+    await page.click('#talk')
+    await page.click('#tab-threads')
     expect(await page.evaluate<boolean>(shown('#node-op-backfill'))).toBe(true)
     await page.click('.conv-close')
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)

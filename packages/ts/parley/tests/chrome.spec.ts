@@ -15,7 +15,7 @@ import { chromium, expect, test } from '@playwright/test'
 import { renderDoc } from '../src/lib/compose.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { openThread } from './panes.ts'
+import { replyIn } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -661,7 +661,7 @@ test.describe('the keys sheet', () => {
     }
     await page.keyboard.press('m')
     await typed('the chat box')
-    await openThread(page, 'c1')
+    await replyIn(page, 'c1')
     await typed('a reply box')
     await page.click('#tab-questions')
     await page.click('#q-q-batch textarea')

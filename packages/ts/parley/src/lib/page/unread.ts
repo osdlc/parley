@@ -146,7 +146,7 @@ export const UNREAD_JS = `\
   }
   $('#unread').addEventListener('click', nextUnread);
   document.addEventListener('keydown', (e) => {
-    if (e.key !== 'u' || e.metaKey || e.ctrlKey || e.altKey || body.classList.contains('viewing') || e.target.matches('textarea, input:not([type=radio]):not([type=checkbox]), select')) return;
+    if (e.key !== 'u' || e.metaKey || e.ctrlKey || e.altKey || body.classList.contains('viewing') || isTyping(e) || sheetOpen()) return;
     e.preventDefault(); nextUnread();
   });
 

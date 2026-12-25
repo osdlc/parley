@@ -117,6 +117,12 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
   body.floating.right-open .banners { padding-right: calc(var(--conv-room) - 36px); }
   :root:not([data-style="bars"]) body.floating.right-open .island { left: calc(50% - var(--conv-w) / 2 - 11px); }
 }
+/* Too narrow for that: Show in page drops the conversation to the lower half, and the place shows above it. */
+@media not all and ${ROOM_MQ} {
+  :root body.floating.peek.right-open .conv { top: 56vh; transition: top .22s var(--ease); animation: none; }
+  body.floating.peek .conv-head { cursor: pointer; }
+  body.floating.peek .left { scroll-padding-bottom: 44vh; padding-bottom: 70vh; }
+}
 .conv-close { margin-left: 4px; font-size: 18px; line-height: 1; }
 .conv-head { flex: none; display: flex; align-items: center; padding-right: 8px; border-bottom: 1px solid var(--line); }
 .nav { flex: 1; overflow: auto; padding: 0 8px 12px; font-size: 13px; }
@@ -167,7 +173,7 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .left { flex: 1; overflow: auto; padding: 36px 56px 30vh; container-type: inline-size; scrollbar-width: none; transition: padding-right .22s var(--ease); }
 .left::-webkit-scrollbar { display: none; }
 .left-inner { max-width: 860px; margin: 0 auto; }
-:root:not([data-style="bars"]) .left { padding-top: calc(var(--clear) + 22px); }
+:root:not([data-style="bars"]) .left { padding-top: calc(var(--clear) + 22px); scroll-padding-top: calc(var(--clear) + 8px); }
 :root:not([data-style="bars"]) .center::before { content: ''; position: absolute; z-index: 4; inset: 0 0 auto; height: 68px; background: linear-gradient(var(--bg) 30%, transparent); pointer-events: none; }
 /* A banner sits under the islands, and the reading then starts right below it. */
 :root:not([data-style="bars"]) .banners:has(> :not([hidden])) { position: relative; z-index: 5; padding-top: calc(var(--clear) + 8px); }
@@ -244,7 +250,7 @@ export const MOTION_CSS = `\
  */
 export const PRINT_CSS = `\
 @media print {
-  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .question .about, .reply-form, .chat-form, .thread.draft, .copy, .thread .remove, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
+  body > :not(.split), .nav-pane, .gutter, .pins, .conv-close, .center::before, .banners, .tabs, .conv .here, .filters, .composer-slot, .thread-head, .intro, .send-rule, .q-finish, #right > p, .node-questions, #docpane .node:not(:has(li.thread:not(.draft))), #docpane .node > p, .msg.pending, .q-thread:not(:has(.msg:not(.pending))), .show-in, .q-on, .reply-form, .chat-form, .thread.draft, .copy, .thread .remove, .thread .foot, .q-foot, .question:not(.answered, .asked, .closed), .question .opt:not(:has(:checked)), .question textarea:placeholder-shown { display: none !important; }
   body { display: block; height: auto; overflow: visible; background: none; }
   .split { display: block; margin: 0; }
   .left { overflow: visible; padding: 0 !important; transition: none; }

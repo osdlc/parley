@@ -6,7 +6,6 @@
 import { BUILD_ID, BUILT, version } from '../build-info.ts'
 import type { DocMeta } from '../doc.ts'
 import { escapeHtml, repoKey } from '../doc.ts'
-import { ROOM_MQ } from './navigation.ts'
 import { KEYS_HTML } from './palette.ts'
 import { PREFS, prefGroup } from './preferences.ts'
 
@@ -105,7 +104,7 @@ export const ORIENTATION_CSS = `\
  * card until closed; setIntro(on) keeps the choice in the answers file; showIntro() opens the
  * conversation for it on the first load.
  */
-export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
+export const ORIENTATION_JS = `\
   // ---- Settings: a dialog; Close, Esc or a click outside closes it and gives the focus back
   const settings = $('#settings'); const settingsBtn = $('#settings-btn');
   function setSettings(on) { settings.hidden = !on; if (on) $('[role="radio"][tabindex="0"]', settings).focus(); else if (!overlayOpen()) focusBack(settingsBtn); }
@@ -162,7 +161,7 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
    */
   function showIntro() {
     // A reader who picked a tab while the answers were loading stays on it.
-    if (tabPicked || intro.hidden || !matchMedia('${ROOM_MQ}').matches) return;
+    if (tabPicked || intro.hidden || !roomMq.matches) return;
     // In place at once: the page is still arriving, and a slide would move the words being read.
     // The next change to a pane takes the class away.
     setTab('threads'); openRight(true); body.classList.add('still');
@@ -170,4 +169,4 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
   $('#intro-close').addEventListener('click', () => setIntro(false));
   introCtl.addEventListener('change', () => setIntro(introCtl.checked));
 
-`)()
+`

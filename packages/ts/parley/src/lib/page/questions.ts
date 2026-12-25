@@ -118,7 +118,8 @@ export const QUESTION_CSS = `\
 .question.out-of-date .state { color: var(--warn-text); }
 .question.out-of-date .state::before { content: 'Out of date: answer again or keep it'; }
 .question .prompt { font-weight: 600; margin-bottom: 8px; }
-.question .about { font-weight: 400; font-size: 12px; margin-left: 6px; }
+.question > .show-in { margin: -4px 0 6px -8px; }
+.q-on { margin: -4px 0 6px; font-size: 12px; color: var(--muted); }
 .opt { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: start; padding: 4px 0; font-size: 13px; cursor: pointer; }
 .opt input { margin-top: 3px; accent-color: var(--accent); }
 .opt-label { display: block; } .opt-detail { display: block; color: var(--muted); font-size: 12px; }
@@ -269,6 +270,8 @@ export const QUESTIONS_JS = `\
     const stateWord = (outOfDate ? 'answer out of date' : closed ? 'answered (closed by the agent)' : on ? 'answered' : asked ? 'asked back' : 'needs your answer') + (changed ? ', changed since you last looked' : '') + (q.priority === 'blocking' ? ', blocking' : q.priority === 'high' ? ', high priority' : q.priority === 'low' ? ', low priority' : '');
     const qn = DATA.questions.findIndex((x) => x.id === qid) + 1; const prompt = String(q.prompt || '').replace(/\\x60/g, '');
     $$('[data-nav-question="' + CSS.escape(qid) + '"]').forEach((nav) => { nav.setAttribute('aria-label', 'Question ' + qn + ': ' + stateWord + '. ' + prompt); if (nav.classList.contains('qseg')) nav.title = 'Question ' + qn + ': ' + stateWord + '\\n' + prompt; nav.classList.toggle('answered', on); nav.classList.toggle('asked', asked); nav.classList.toggle('changed', changed); nav.classList.toggle('out-of-date', outOfDate); });
+    const sb = $('.show-in', art); if (sb) { showsPlace(sb, 'q:' + qid, DATA.nodeTitles[q.about] || DATA.nodeTitles[DATA.qAt[qid]] || prompt); sb.hidden = !placeOf('q', qid); }
+    art.setAttribute('aria-label', 'Question ' + qn + ': ' + stateWord);
     updateSendAll();
     // The bar's tally is the one count of answered questions; the Questions tab says how many are open.
     const done = DATA.questions.filter((q) => isAnswered(q.id)).length; const total = DATA.questions.length;
@@ -319,8 +322,11 @@ export const QUESTIONS_JS = `\
     pane.scrollTo({ top, behavior: wasOpen && Math.abs(top - pane.scrollTop) < 1500 ? 'smooth' : 'auto' });
     q.classList.add('flash'); setTimeout(() => q.classList.remove('flash'), 900);
     setCurrentQ(qid);
-    const first = q.querySelector('input:not([disabled]), textarea:not([disabled])'); if (first) first.focus({ preventScroll: true });
+    // Opened to be read: the focus goes to the card, and Tab from there to its first field.
+    q.tabIndex = -1; q.focus({ preventScroll: true });
   }
+  /** Esc in a question: the focus goes to the Questions tab. True when it was in one. */
+  function leaveQuestion() { if (!document.activeElement.closest('#qpane .question')) return false; $('#tab-questions').focus({ preventScroll: true }); return true; }
   function stepQuestion(delta, openOnly) {
     const ids = DATA.questions.map((q) => q.id); if (!ids.length) return;
     const from = ids.indexOf(currentQ);

@@ -202,7 +202,7 @@ export const CHROME_JS = `\
       else if (e.key !== 'Enter' && e.key !== ' ') e.stopPropagation();
       return;
     }
-    if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || e.target.matches('textarea, input, select') || overlayOpen()) return;
+    if (e.key !== '?' || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || overlayOpen()) return;
     e.preventDefault(); e.stopPropagation(); setKeys(true);
   }, true);
 

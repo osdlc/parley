@@ -71,6 +71,8 @@ export const STATE_JS = `\
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const right = $('#right');
   const left = $('#left');
+  /** The key goes into a field. A radio or a checkbox takes no letters, so the page's single keys work on it. */
+  function isTyping(e) { return e.target.matches('textarea, select, input:not([type=radio], [type=checkbox])'); }
   // A page opened from a file, or rendered static, has no server; load() settles it for any other.
   document.body.classList.toggle('static', location.protocol === 'file:' || !!DATA.static);
 

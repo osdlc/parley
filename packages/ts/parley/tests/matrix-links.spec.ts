@@ -159,7 +159,7 @@ test.describe('matrix cell links', () => {
 })
 
 test.describe('questions about a matrix column', () => {
-  test('are linked from the first row, have a see link, and are not in the closing list', async () => {
+  test('are linked from the first row, have a Show in page control, and are not in the closing list', async () => {
     test.setTimeout(20_000)
     const page = await open()
     expect(await page.evaluate<number>(`document.querySelectorAll('#questions').length`)).toBe(0)
@@ -170,8 +170,8 @@ test.describe('questions about a matrix column', () => {
       expect(sec).toContain('r-lib')
       expect(await page.evaluate<boolean>(`!!document.querySelector('#qpane #q-${id}')`)).toBe(true)
       expect(
-        await page.evaluate<string>(`document.querySelector('#q-${id} a.about').textContent`),
-      ).toBe('↗ see')
+        await page.evaluate<string>(`document.querySelector('#q-${id} .show-in').title`),
+      ).toMatch(/^Show in page: /)
     }
     await page.close()
   })

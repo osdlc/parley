@@ -24,6 +24,15 @@ export async function openThread(
   await page.click(`#right [data-open-thread="${id}"]`)
 }
 
+/** Open a thread from its row and put the focus in its reply box: an opened thread is there to be read, so the focus is on Back. */
+export async function replyIn(
+  page: Evaluates & { click(selector: string): Promise<unknown> },
+  id: string,
+): Promise<void> {
+  await openThread(page, id)
+  await page.click('.thread-on .reply-form textarea')
+}
+
 export const showQuestions = (page: Evaluates): Promise<void> => showTab(page, 'questions')
 
 /** Open or close a pane or a fold-out by its button, unless it is already so. */

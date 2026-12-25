@@ -151,8 +151,8 @@ test.describe('finding blocks', () => {
     const page = await open()
     await chip(page, 'area', 'Pay').click()
     await expect(page.locator('.finding[data-node="ux-1"]')).toBeHidden()
-    // The link sits in the question pane, which is folded away at this width.
-    await page.locator('a.about[data-select="ux-1"]').first().dispatchEvent('click')
+    // The control sits in the question pane, which is folded away at this width.
+    await page.locator('#q-q1 .show-in').first().dispatchEvent('click')
     await expect(page.locator('.finding[data-node="ux-1"]')).toBeVisible()
     await expect(visible(page)).toHaveCount(3)
     await page.close()

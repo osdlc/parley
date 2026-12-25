@@ -70,16 +70,32 @@ export const MARKS_JS = `\
   // Threads and questions redraw many times in one update, and a draw measures the reading: it runs once, after them.
   function marksSoon() { clearTimeout(marksT); marksT = setTimeout(drawMarks, 150); }
   /** The element in the reading that shows id: the item, else its block. */
-  function placeEl(id) { if (!id) return null; const q = CSS.escape(id); return $('#left [data-node="' + q + '"]') || $('#left [data-block="' + q + '"]'); }
-  /** Every question and thread: its kind, state and words, and the element or the words it is about. */
+  function placeEl(id) { if (!id) return null; const q = CSS.escape(id); return $('#left [data-node="' + q + '"]') || $('#left [data-block="' + q + '"]') || moreOf(id); }
+  /**
+   * What a question ('q'), a thread ('t') or a thread on the open file ('f') is about: {el, range},
+   * range for quoted words that are still there. Null for the whole document.
+   */
+  function placeOf(kind, id) {
+    let el, range = null;
+    if (kind === 'n') el = placeEl(id);
+    else if (kind === 'f') { el = $('#viewer-doc [data-region="' + CSS.escape(id) + '"]'); range = el ? null : resolveQuote(answers.comments.find((x) => x.id === id))[0]; }
+    else if (kind === 'q') el = $('#left .q-link[data-nav-question="' + CSS.escape(id) + '"]') || placeEl((QBY[id] || {}).about) || placeEl(DATA.qAt[id]);
+    else {
+      const c = answers.comments.find((x) => x.id === id), sec = c && (DATA.sectionOf[c.node] || c.node); if (!c || sec === DATA.doc) return null;
+      if (c.selector && c.selector.type === 'TextQuoteSelector') range = resolveQuote(c).find((r) => left.contains(r.startContainer)) || null;
+      el = $('#left [data-region="' + CSS.escape(id) + '"]') || placeEl(c.node) || placeEl(sec);
+    }
+    return el || range ? { el, range } : null;
+  }
+  /** Every question and thread: its kind, state and words, and its place. */
   function readMarks() {
     const out = [];
-    for (const q of DATA.questions) out.push({ kind: 'q', id: q.id, n: '?', state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', pri: q.priority === 'blocking' ? ' blocking' : '', text: String(q.prompt).replace(/\\x60/g, ''), el: $('#left .q-link[data-nav-question="' + CSS.escape(q.id) + '"]') || placeEl(DATA.qAt[q.id]) });
+    for (const q of DATA.questions) out.push({ kind: 'q', id: q.id, n: '?', state: isAnswered(q.id) ? 'answered' : isAsked(q.id) ? 'asked' : 'open', pri: q.priority === 'blocking' ? ' blocking' : '', text: String(q.prompt).replace(/\\x60/g, ''), ...placeOf('q', q.id) });
     for (const c of answers.comments) {
       // The whole document's conversation is the Agent chat tab: it has no place in the reading.
       const sec = DATA.sectionOf[c.node] || c.node; if (sec === DATA.doc) continue;
       const replies = c.replies || [];
-      out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: replies.some((m) => isUnread(m, replies)) ? 'new' : 'read', pri: '', text: String(c.text), range: c.selector && c.selector.type === 'TextQuoteSelector' ? resolveQuote(c)[0] : null, el: $('#left [data-region="' + CSS.escape(c.id) + '"]') || placeEl(c.node) || placeEl(sec) });
+      out.push({ kind: 't', id: c.id, n: 1 + replies.length, state: replies.some((m) => isUnread(m, replies)) ? 'new' : 'read', pri: '', text: String(c.text), ...placeOf('t', c.id) });
     }
     return out;
   }
@@ -101,10 +117,13 @@ export const MARKS_JS = `\
       if (lines.length) return lines.map((l) => ({ left: l.left - 3, right: l.right + 3, top: l.top - 1, bottom: l.bottom + 1 }));
     }
     let el = r ? r.startContainer.parentElement : m.el;
+    // A closed fold still measures what it hides, so its item stands in, else the fold itself.
+    for (let d = el, f; d && (f = d.closest('details:not([open])')); d = f.parentElement) if (el !== f && !el.closest('summary')) el = f.closest('[data-node]') || f;
     while (el && el !== left && !el.getClientRects().length) el = el.parentElement;
     if (!el || !left.contains(el) || el === left) return [];
-    const b = el.getBoundingClientRect();
-    return [{ left: b.left - 8, right: b.right + 8, top: b.top - 6, bottom: b.bottom + 6 }];
+    // A row wider than the box it scrolls in ends at the reading's edge.
+    const b = el.getBoundingClientRect(), edge = left.getBoundingClientRect().left + left.clientWidth - 1;
+    return [{ left: Math.min(b.left - 8, edge), right: Math.min(b.right + 8, edge), top: b.top - 6, bottom: b.bottom + 6 }];
   }
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
   function fracAt(y) { return Math.max(0, Math.min(1, (y - left.getBoundingClientRect().top + left.scrollTop) / (left.scrollHeight || 1))); }
@@ -176,22 +195,36 @@ export const MARKS_JS = `\
   left.addEventListener('transitionend', (e) => { if (e.target === left) drawMarks(); });
   function watchMarks() { marksRo.disconnect(); marksRo.observe(left); marksRo.observe($('.left-inner')); }
   watchMarks();
-  /** Bring what a mark is about into view in the reading, and flash it. */
-  function showPlace(m) {
-    const at = m.range ? m.range.startContainer.parentElement : m.el; if (!at) return;
+  // ---- Show in page: the one way to a place in the reading, for pins, the line, contents rows,
+  // threads, questions and the selected item
+  /**
+   * Bring a place into view and flash it: placeOf's, or an item's ('n').
+   * Its folds open. It lands mid-screen, or at the top when it is taller than the screen. Under a
+   * conversation that covers the reading, the conversation drops to the lower half first.
+   */
+  function showInPage(kind, id) {
+    const p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     revealNode(at);
-    at.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
-    if (m.range) { paintQuotes(m.id); setTimeout(() => paintQuotes(), 1200); return; }
+    body.classList.toggle('peek', kind !== 'f' && isOpen('right') && floats() && !roomMq.matches);
+    const box = kind === 'f' ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
+    at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
     at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash');
     setTimeout(() => at.classList.remove('goto-flash'), 1700);
   }
+  // Capture: a thread's row does not also open under its control.
+  document.addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { e.stopPropagation(); const [, kind, id] = b.dataset.show.match(/^(.):(.*)$/s); showInPage(kind, id); } }, true);
+  // The lowered conversation comes back up from a press on its head, or as the reader types in it.
+  $('#conv').addEventListener('click', (e) => { if (e.target.closest('.conv-head')) body.classList.remove('peek'); });
+  $('#conv').addEventListener('focusin', (e) => { if (e.target.matches('textarea')) body.classList.remove('peek'); });
   /** Open a mark: its question or its thread in the conversation, and its place in the reading. */
   function openMark(m) {
     if (!m) return;
     hideTip(); folds.forEach((f) => f.close());
-    if (m.kind === 'q') showQuestion(m.id); else goToThread(m.id);
-    showPlace(m);
+    if (m.kind === 't') goToThread(m.id);
+    else { const on = (QBY[m.id] || {}).about; if (on && DATA.sectionOf[on]) select(on, { from: 'left', open: false }); showQuestion(m.id); }
+    showInPage(m.kind, m.id);
   }
   left.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
   // ---- the line under a pointer: a press on a mark opens it, a press elsewhere goes there, a drag
