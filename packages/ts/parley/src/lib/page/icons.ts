@@ -64,9 +64,16 @@ export const ICONS_CSS = `\
  */
 export const ctl = (g: Glyph, word: string): string => `${icon(g)}<span class="w">${word}</span>`
 
+/**
+ * A control that sends, deletes or gives the verdict. Its word is on screen whatever Buttons says:
+ * an icon alone is for tools and navigation.
+ */
+export const act = (g: Glyph, word: string): string =>
+  `${icon(g)}<span class="w say">${word}</span>`
+
 /** Icons is the default, so it is the mode with nothing on the root. A number in a control's words shows in all three. */
 export const BUTTONS_CSS = `\
-:root:not([data-buttons]) .ic ~ .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root:not([data-buttons]) .ic ~ .w:not(.say) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :root[data-buttons="labels"] .ic:has(~ .w) { display: none; }
 :where(:has(> .ic ~ .w)) { position: relative; }
 /* The room Show in page takes beside a row's words, which grows with the text. */

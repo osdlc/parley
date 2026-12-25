@@ -87,7 +87,8 @@ const faults = (page: Page, mode: string) =>
       if (!ic || !w.length || !w.some((x) => x.textContent.trim())) { out.push(name + ': no icon or no word'); continue; }
       if (!b.title) out.push(name + ': no title');
       if (shown(ic) !== ${mode !== 'labels'}) out.push(name + ': the icon');
-      if (w.some(shown) !== ${mode !== 'icons'}) out.push(name + ': the word');
+      const always = /^(Reply|Send|Add|Queue|Delete (thread|draft)$|Finish review|Change verdict|Request changes|Approve)/.test(b.textContent.trim()) || b.id === 'finish-cancel';
+      if (w.some(shown) !== (always || ${mode !== 'icons'})) out.push(name + ': the word');
       const r = b.getBoundingClientRect();
       if (b.scrollWidth > b.clientWidth + 1) out.push(name + ': its words are cut');
       if (r.left < -0.5 || r.right > innerWidth + 0.5) out.push(name + ': off the screen');
@@ -126,6 +127,12 @@ for (const mode of MODES)
       await ok('an open thread')
       await openThread(page, 'draft')
       await ok('a draft')
+      await page.keyboard.press('Escape')
+      await page.evaluate(
+        `document.querySelector('#left [data-node="op-type"]').click(); document.querySelector('#comment-here').click()`,
+      )
+      await expect(page.locator('#composer')).toBeVisible()
+      await ok('a new thread')
       await page.keyboard.press('Escape')
       await showTab(page, 'questions')
       await ok('the questions')

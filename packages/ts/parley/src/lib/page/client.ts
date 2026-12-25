@@ -39,9 +39,10 @@ import { RECT_JS } from './rects.ts'
 export const STATE_JS = `\
   /** A control's words, after its icon (ctl). g also changes the icon. A number stands apart: it shows whatever Buttons says. */
   function setCtl(b, text, g) {
+    const w = $('.say', b) ? 'w say' : 'w';
     if (g) $('use', b).setAttribute('href', '#i-' + g);
     $$('.w, .ctl-n', b).forEach((x) => x.remove());
-    $('.ic', b).insertAdjacentHTML('afterend', text.replace(/\\d+|\\D+/g, (t) => (/\\d/.test(t) ? '<b class="ctl-n">' + t + '</b>' : '<span class="w">' + esc(t) + '</span>')));
+    $('.ic', b).insertAdjacentHTML('afterend', text.replace(/\\d+|\\D+/g, (t) => (/\\d/.test(t) ? '<b class="ctl-n">' + t + '</b>' : '<span class="' + w + '">' + esc(t) + '</span>')));
   }
   /** A Copy button after its copy. */
   function copied(b) { setCtl(b, 'Copied', 'check'); setTimeout(() => setCtl(b, 'Copy', 'copy'), 1200); }

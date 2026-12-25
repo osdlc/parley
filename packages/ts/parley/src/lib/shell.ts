@@ -29,7 +29,7 @@ import { EXPORT_SHEET_HTML } from './page/export-sheet.ts'
 import { NAME_BUTTON_HTML, NAME_SHEET_HTML } from './page/identity.ts'
 import { SHARE_BUTTON_HTML, SHARE_SHEET_HTML } from './page/lan-share.ts'
 import { FINISH_SHEET_HTML, REVIEW_PROGRESS_HTML, REVIEW_STATE_HTML } from './page/finish.ts'
-import { closeBtn, ctl, showBtn, SPRITE_HTML } from './page/icons.ts'
+import { closeBtn, act, ctl, showBtn, SPRITE_HTML } from './page/icons.ts'
 import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
@@ -283,7 +283,7 @@ ${KEYS_SHEET_HTML}
           ? questions.map((q) => renderQuestion(q, placed.has(q.id), meta)).join('')
           : '<p class="empty muted">This document asks no questions.</p>'
       }</div>
-      <div class="q-finish"><span id="q-finish-text" class="muted"></span><button type="button" class="primary" data-finish title="Finish review">${ctl('flag', 'Finish review')}</button></div>
+      <div class="q-finish"><span id="q-finish-text" class="muted"></span><button type="button" class="primary" data-finish title="Finish review">${act('flag', 'Finish review')}</button></div>
     </div>
     <div class="panel" id="panel-doc" role="tabpanel" aria-labelledby="tab-doc" hidden>
       <div class="pane docpane" id="docpane" data-live="general">${sectionHtml(meta.id, { cls: 'general', lead: '<h2>About the whole document</h2><p class="muted">One conversation with the agent about the document as a whole (m). Anything for the verdict goes in Finish review.</p>' })}</div>

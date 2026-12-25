@@ -1,9 +1,9 @@
 /** Sending: which comments and asks are unsent, and marking them sent. */
 
-import { icon } from './icons.ts'
+import { act } from './icons.ts'
 
 /** The header's Send all button; shown while something is unsent. */
-export const SEND_ALL_HTML = `<button type="button" class="quiet send-all" id="send-all" title="Send every draft to the agent: comments, notes and questions" hidden>${icon('send')}</button>`
+export const SEND_ALL_HTML = `<button type="button" class="quiet send-all" id="send-all" title="Send every draft to the agent: comments, notes and questions" hidden>${act('send', '')}</button>`
 
 /** unsent, updateSendAll, sendComment, sendChoice and the Send buttons. */
 export const SEND_JS = `\

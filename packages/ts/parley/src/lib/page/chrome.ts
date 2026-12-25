@@ -35,7 +35,7 @@ export const KEYS_SHEET_HTML = /* @__PURE__ */ sheetHtml({
   id: 'keys',
   name: 'keys',
   title: 'Keyboard shortcuts',
-  body: `${KEYS_HTML}<p>Buttons, in Settings, shows icons, words or both on every control.</p>`,
+  body: `${KEYS_HTML}<p>Buttons, in Settings, shows icons, words or both. What sends, deletes or gives the verdict always has its word.</p>`,
 })
 
 /** The thumb, the two islands and their fold-outs, in Islands and in Bars. */
