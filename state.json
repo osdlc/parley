@@ -4,10 +4,7 @@
   "head": "0606b9b3e3e4b208658c250e6c6bab876d8897fc",
   "base": "746780b5a213c6735006241101bc39ec5ca4dc4f",
   "round": 1,
-  "claim": {
-    "owner": "KellyMBP.local:claude-xrrxud",
-    "at": "2026-12-25T14:05:26.771Z"
-  },
+  "claim": null,
   "findings": [
     {
       "id": "r1-1",
