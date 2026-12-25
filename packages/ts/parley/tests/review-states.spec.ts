@@ -2,9 +2,11 @@
  * What the page says it did, and what it keeps. Deleting a thread or a draft: a labelled button, a
  * notice with Undo, and an answers file that loses the thread only once the Undo has gone, so what
  * the agent wrote comes back with it. Then a send and a verdict when no agent listens, a drag over
- * words, the seen marks this browser keeps, the first visit's strip, and the state of each pin.
+ * words, the seen marks this browser keeps, the first visit's strip, the state of each pin and row, and where
+ * a label and a notice sit.
  */
 import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -13,10 +15,11 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { type Answers, type Comment, emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { dragOver, openThread, pressIn, replyIn, showStatus, showTab } from './panes.ts'
+import { dragOver, openThread, pressIn, replyIn, SETTLED, showStatus, showTab } from './panes.ts'
 
 const DOC = 'orders-design-review'
 const AT = '2026-10-20T10:00:00.000Z'
+const AXE = readFileSync(createRequire(import.meta.url).resolve('axe-core/axe.min.js'), 'utf8')
 const LATER = '2026-10-20T10:04:00.000Z'
 const COMMENTS: Comment[] = [
   {
@@ -203,9 +206,16 @@ test('a reply seen here stays seen over a reload, and opening the page writes no
   await loaded(page)
   expect(await fresh()).toBe('')
   expect(readFileSync(file(), 'utf8')).toBe(before)
+  // Nor does a re-read of the answers lose it: the agent writes in another thread.
+  const a = saved()
+  a.comments[1]!.replies = [{ id: 'r2', from: 'agent', text: 'A second.', at: LATER }]
+  writeFileSync(file(), JSON.stringify(a))
+  await expect.poll(fresh, { timeout: 15_000 }).toBe('1 new')
+  await expect(page.locator('[data-msg="r1"]')).not.toHaveClass(/unread/)
+  await expect(page.locator('[data-msg="r2"]')).toHaveClass(/unread/)
   // The next action saves the mark.
   await pick(page)
-  await expect.poll(() => Object.keys(saved().seenReplies ?? {})).toEqual(['r1'])
+  await expect.poll(() => Object.keys(saved().seenReplies ?? {})).toContain('r1')
   await page.context().close()
 })
 
@@ -300,3 +310,125 @@ test('one selected look: a 2 px ring on a card, a contents row and a migration s
   expect(looks[0]!.slice(0, 2)).toEqual(['solid', '2px'])
   await page.context().close()
 })
+
+test('a pin with no room for its words says them in a label to its left', async () => {
+  // The conversation takes the room to the right of the pins.
+  const page = await open({ width: 1180 })
+  await page.click('#talk')
+  await page.waitForFunction(SETTLED)
+  await expect(page.locator('.left-inner > .pins')).toHaveClass(/tight/)
+  const pin = page.locator('.left-inner .pin.t').first()
+  await pin.hover()
+  const tip = page.locator('#line-tip')
+  await expect(tip).toHaveText(/^Thread, 2 messages, new reply: Is this measured\?$/)
+  const [t, p] = [(await tip.boundingBox())!, (await pin.boundingBox())!]
+  expect(t.x + t.width).toBeLessThanOrEqual(p.x)
+  expect(p.width).toBe(18)
+  await page.mouse.move(300, 500)
+  await expect(tip).toBeHidden()
+  await page.context().close()
+})
+
+test('a sheet that closes under the pointer opens no fold-out; moving onto the button does', async () => {
+  const page = await open()
+  const b = (await page.locator('#island-bar').boundingBox())!
+  const [x, y] = [b.x + b.width / 2, b.y + b.height / 2]
+  await page.keyboard.press('?')
+  await page.mouse.move(x, y)
+  await page.keyboard.press('Escape')
+  await page.waitForTimeout(400)
+  await expect(page.locator('#island-more')).toBeHidden()
+  await page.mouse.move(x, y + 200)
+  await page.mouse.move(x, y, { steps: 4 })
+  await expect(page.locator('#island-more')).toBeVisible()
+  await page.context().close()
+})
+
+test('a notice sits above the message box, not over it', async () => {
+  const page = await open({ width: 390, touch: true })
+  await page.tap('#talk')
+  await showTab(page, 'doc')
+  await page.fill('#chat textarea', 'Hello')
+  await page.press('#chat textarea', 'Enter')
+  const notice = page.locator('#notice')
+  await expect(notice).toContainText('The agent gets it when it listens again')
+  const [n, c] = [(await notice.boundingBox())!, (await page.locator('#chat').boundingBox())!]
+  expect(n.y + n.height).toBeLessThanOrEqual(c.y)
+  await page.context().close()
+})
+
+test('in Agent chat, Undo brings the conversation back and stays on that tab', async () => {
+  const chat: Comment = { id: 'chat', node: DOC, text: 'Hello', at: AT, sent: AT }
+  const page = await open({ comments: [...COMMENTS, chat] })
+  await showTab(page, 'doc')
+  await page.click('[data-delete="chat"]')
+  await expect(page.locator('#panel-doc [data-comment="chat"]')).toHaveCount(0)
+  await page.click('#notice button')
+  await expect(page.locator('#panel-doc [data-comment="chat"]')).toBeVisible()
+  await expect(page.locator('#tab-doc')).toHaveAttribute('aria-selected', 'true')
+  expect(ids()).toContain('chat')
+  await page.context().close()
+})
+
+for (const theme of ['light', 'dark'])
+  test(`a selected contents row, card and step pass axe’s contrast rule: ${theme}`, async () => {
+    const page = await open()
+    await page.emulateMedia({ colorScheme: theme as 'light' | 'dark' })
+    await page.click('#thumb')
+    await page.click('#nav [data-node="op-backfill"]')
+    await expect(page.locator('#nav [data-node="op-backfill"]')).toHaveClass(/\bon\b/)
+    await page.evaluate(AXE)
+    const bad = await page.evaluate<unknown[]>(
+      `axe.run('.nav-item.on, #left [data-node].on', { runOnly: ['color-contrast'] }).then((r) => r.violations.flatMap((v) => v.nodes.map((n) => [n.target, n.failureSummary])))`,
+    )
+    expect(bad).toEqual([])
+    await page.context().close()
+  })
+
+test('a place inside a closed fold is outlined on its card, and on itself once the fold opens', async () => {
+  const page = await open()
+  const card = page.locator('#left .card[data-node="orders"]')
+  // By the pin's number, read each time: the marks are numbered down the page.
+  const outline = async () => {
+    const i = await page
+      .locator('.pins .pin[aria-label*="total_cents"]')
+      .getAttribute('data-i', { timeout: 1000 })
+    return (await page.locator(`.pin-box[data-i="${i}"]`).boundingBox({ timeout: 1000 }))!
+  }
+  await expect(async () => {
+    const [c, o] = [(await card.boundingBox())!, await outline()]
+    expect(Math.abs(o.x + 8 - c.x)).toBeLessThan(2)
+    expect(Math.abs(o.y + 6 - c.y)).toBeLessThan(2)
+    expect(Math.abs(o.width - 16 - c.width)).toBeLessThan(2)
+  }).toPass({ timeout: 10_000 })
+  const more = card.locator('details').first()
+  await more.locator('summary').first().click()
+  // Now the outline is on the part itself, under the fold's own line. A redraw replaces it, so a
+  // read that meets one tries again.
+  await expect(async () => {
+    const [d, b] = [(await more.boundingBox())!, await outline()]
+    expect(b.y + 6).toBeGreaterThan(d.y)
+    expect(b.y + b.height - 6).toBeLessThanOrEqual(d.y + d.height + 1)
+  }).toPass({ timeout: 10_000 })
+  await page.context().close()
+})
+
+for (const width of [1280, 390])
+  test(`a row's Show in page keeps clear of its words: ${width}`, async () => {
+    const long = 'Is this the right order? '.repeat(8)
+    const page = await open({ width, comments: COMMENTS.map((c) => ({ ...c, text: long })) })
+    await page.click('#talk')
+    await showTab(page, 'threads')
+    await page.waitForFunction(SETTLED)
+    // The two lines a row shows end above the button.
+    const gaps = await page.evaluate<number[]>(
+      `[...document.querySelectorAll('#right .thread:has(.show-in)')].map((t) => t.querySelector('.show-in').getBoundingClientRect().top - t.querySelector('.text').getBoundingClientRect().bottom)`,
+    )
+    expect(gaps.length).toBeGreaterThan(0)
+    for (const g of gaps) expect(g).toBeGreaterThanOrEqual(0)
+    const clash = await page.evaluate<number[]>(
+      `[...document.querySelectorAll('#right .thread')].filter((t) => t.querySelector('.show-in')).map((t) => t.querySelector('.show-in').getBoundingClientRect().left - t.querySelector('.thread-open').getBoundingClientRect().right)`,
+    )
+    for (const g of clash) expect(g).toBeGreaterThanOrEqual(0)
+    await page.context().close()
+  })

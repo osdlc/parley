@@ -268,15 +268,17 @@ test('the contents counts are named in words: unanswered questions and threads',
   expect(names).toContain('img 2 unanswered questions 2 unanswered questions')
   expect(names).toContain('img 1 thread 1 thread')
   for (const n of names) expect(n).toMatch(/^img (\d+) (unanswered questions?|threads?) \1 /)
-  // On the selected row the count is solid, as the thread count is, and keeps 4.5:1 in both themes.
+  // On the selected row the count keeps 4.5:1 in both themes.
   for (const scheme of ['light', 'dark'])
     expect(
       await page.evaluate<number>(`(() => {
         document.documentElement.dataset.theme = '${scheme}';
         const e = document.querySelector('#nav .nav-item .nav-q:not([hidden])'); const row = e.closest('.nav-item'); row.classList.add('on');
-        const rgb = (c) => c.match(/[\\d.]+/g).map(Number);
-        const lum = (c) => { const l = rgb(c).slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
-        const s = getComputedStyle(e); const [hi, lo] = [lum(s.color), lum(s.backgroundColor)].sort((a, b) => b - a);
+        // The fills are see-through: paint them over each other and read the colour that shows.
+        const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true });
+        const lum = (...fills) => { for (const f of fills) { c.fillStyle = f; c.fillRect(0, 0, 1, 1); } const l = [...c.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }); return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2]; };
+        const s = getComputedStyle(e), under = [getComputedStyle(document.querySelector('.nav-pane')).backgroundColor, getComputedStyle(row).backgroundColor, s.backgroundColor];
+        const [hi, lo] = [lum(s.color), lum(...under)].sort((a, b) => b - a);
         row.classList.remove('on'); delete document.documentElement.dataset.theme;
         return (hi + 0.05) / (lo + 0.05);
       })()`),

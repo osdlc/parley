@@ -96,7 +96,7 @@ test('orientation shots', async () => {
       await page.evaluate(`(() => {
           const p = document.querySelector('#review-progress'); p.textContent = '2 waiting for a reply'; p.hidden = false;
           const l = document.querySelector('#listener'); l.textContent = 'No agent listening'; l.hidden = false;
-          const s = document.querySelector('#send-all'); s.textContent = 'Send 3 to agent'; s.hidden = false;
+          const s = document.querySelector('#send-all'); s.textContent = 'Send 3 drafts'; s.hidden = false;
         })()`)
       await shot(page, 'questions-full', width, theme)
       await page.evaluate(`document.querySelector('#settings-btn').click()`)
