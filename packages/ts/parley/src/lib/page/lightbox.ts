@@ -125,13 +125,15 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
     const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e) && !(e.target.matches('input') && e.key.startsWith('Arrow')) && ZOOM_KEYS[e.key];
     if (zk) { e.preventDefault(); e.stopPropagation(); zKey(zk); return; }
     if (e.key !== 'Tab') return;
-    // The panel stays usable beside the figure: Tab from the last item goes to the current section, Shift+Tab comes back.
-    const items = $$('button, [tabindex="0"]', lightbox).filter((x) => x.getClientRects().length);
+    // The panel stays usable beside the figure: Tab from the last item goes to the current section, then its first control;
+    // Shift+Tab walks the same stops back. Only items Tab reaches count, so a pin (tabindex -1) is never the last.
+    const items = $$('button:not([tabindex="-1"]):not(:disabled), [tabindex="0"]', lightbox).filter((x) => x.getClientRects().length);
     const sec = selected && $('#node-' + CSS.escape(DATA.sectionOf[selected] || selected));
     if (!sec || !body.classList.contains('right-open')) return;
     const first = $('button, a[href], textarea, input, select, [tabindex="0"]', sec);
     if (!e.shiftKey && e.target === items[items.length - 1]) { e.preventDefault(); if (!sec.hasAttribute('tabindex')) sec.tabIndex = -1; sec.focus({ preventScroll: true }); }
-    else if (e.shiftKey && (e.target === sec || e.target === first) && items.length) { e.preventDefault(); items[items.length - 1].focus(); }
+    else if (e.shiftKey && e.target === first) { e.preventDefault(); if (!sec.hasAttribute('tabindex')) sec.tabIndex = -1; sec.focus({ preventScroll: true }); }
+    else if (e.shiftKey && e.target === sec && items.length) { e.preventDefault(); items[items.length - 1].focus(); }
   }, true);
   // ---- zoom: the expanded diagram's viewBox is the view. Fit is the original viewBox; zoom is fit.w / view.w, from 1 to 8.
   // The SVG fills the stage with the default xMidYMid meet, so the viewBox is drawn at one scale, centred on the shorter axis.
