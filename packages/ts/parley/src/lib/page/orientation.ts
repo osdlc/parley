@@ -42,7 +42,8 @@ function aboutHtml(server: ServerInfo | undefined): string {
 /**
  * Settings: a dialog opened from the corner island's fold-out. Each group says where its settings
  * are kept: this browser (style, appearance, text size, density, source links, checkout folder) or
- * the document's answers file (the first-visit card). Then the keys and About.
+ * the document's answers file (the first-visit card, whose close this browser also keeps for new
+ * documents). Then the keys and About.
  */
 export function SETTINGS_HTML(meta: DocMeta, server?: ServerInfo): string {
   const repo = meta.repo
@@ -73,6 +74,7 @@ export function SETTINGS_HTML(meta: DocMeta, server?: ServerInfo): string {
   }
   </section>
   <section class="set-group" aria-labelledby="set-doc"><h4 id="set-doc">This document</h4><p class="set-where" id="set-doc-where">Kept in its answers file, so it follows you to any browser.</p>
+  <p class="set-where">Closing the how-to card also hides it for new documents in this browser.</p>
   <label class="check"><input type="checkbox" id="intro-on" data-cmd="Show the how-to card">Show the how-to card</label>
   <div class="menu-row" id="export-row"><span class="menu-label">Your answers</span></div>
   <div class="menu-row if-served" id="copy-row"><span class="menu-label">A copy of this page</span><span class="copy-links"><a id="dl-html" download>Download page (.html)</a> <a id="dl-md" download>Download markdown (.md)</a></span></div>
@@ -135,12 +137,16 @@ export const ORIENTATION_JS = `\
   }
   placeExport();
 
-  // ---- the first-visit card: shown until closed, which the answers file keeps (settings.intro).
-  // renderComments draws it once the answers are in.
+  // ---- the first-visit card: shown until closed. The answers file keeps the close
+  // (settings.intro), so another browser has it, and this browser keeps it too (INTRO_CLOSED), so a
+  // new document from the same server does not show the card again. renderComments draws it once
+  // the answers are in.
   const intro = $('#intro'), introCtl = $('#intro-on');
+  const INTRO_CLOSED = 'parley:intro-closed';
+  function introClosedHere() { try { return !!localStorage.getItem(INTRO_CLOSED); } catch { return false; } }
   if (body.classList.contains('static')) $('#set-doc-where').textContent = 'Kept with your answers: in this browser, and in the file you export.';
   function renderIntro() {
-    const on = !(answers.settings && answers.settings.intro);
+    const on = !(answers.settings && answers.settings.intro) && !introClosedHere();
     intro.hidden = !on; introCtl.checked = on; if (!on) return;
     const n = qCounts().total, wide = beside('right'), then = body.classList.contains('static') ? ', and Export your answers.' : '.';
     // Where the conversation starts closed the card is a strip over the reading.
@@ -153,6 +159,7 @@ export const ORIENTATION_JS = `\
   function setIntro(on) {
     const s = { ...answers.settings };
     if (on) delete s.intro; else s.intro = new Date().toISOString();
+    try { if (on) localStorage.removeItem(INTRO_CLOSED); else localStorage.setItem(INTRO_CLOSED, s.intro); } catch {}
     if (Object.keys(s).length) answers.settings = s; else delete answers.settings;
     renderIntro(); save();
   }
