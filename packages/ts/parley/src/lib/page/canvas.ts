@@ -8,8 +8,8 @@
  * `.left-inner` is scaled, so everything that finds a place by scrolling (the item keys, Show in
  * page, the line, the pins, the keyboard focus) still finds it. The plane owns the bottom edge: a
  * line across it with the cards, the marks and the span in view, and the zoom control. The panels
- * are margins: a pinned panel insets the plane by `--room-l` or `--room-r`; on Rail or Hover it
- * opens over the plane and takes nothing from it.
+ * are margins: an open panel insets the plane by `--room-l` or `--room-r` in every mode, so no
+ * card is ever under one.
  */
 import { ctl } from './icons.ts'
 
@@ -18,6 +18,8 @@ const CV_U = 440,
   CV_G = 56,
   CV_P = 72,
   CV_MAX = 2
+/** The narrowest and the shortest the plane is taken to be: two open panels that leave less keep one. */
+const CV_FLOOR = 200
 /** What the chrome takes over the plane, top and bottom, in Islands and in Bars. */
 const CV_ROOM = { islands: [62, 52], bars: [12, 12] }
 
@@ -43,10 +45,13 @@ export const CANVAS_CSS = /* @__PURE__ */ (() => `\
 /* The canvas's keys are listed only on a canvas. */
 body:not(.canvas) .keylist .cv-only { display: none; }
 @media screen and (min-width: 761px) {
-  /* What the panels take from the plane's sides: a pinned card its room. A column already takes its own; Rail and Hover take none. */
+  /* What the panels take from the plane's sides: an open card its room, in every mode, so no card is ever under one. A column already takes its own. */
   body.canvas { --room-l: 0px; --room-r: 0px; --cv-foot: ${CV_ROOM.islands[1]}px; }
-  body.canvas.nav-aside.nav-open { --room-l: var(--nav-room); }
-  body.canvas.right-aside.right-open { --room-r: var(--conv-room); }
+  body.canvas.nav-float.nav-open { --room-l: calc(var(--nav-card) + 32px); }
+  body.canvas.right-float.right-open { --room-r: var(--conv-room); }
+  /* The banners over the plane end where an open card starts, as a pinned card's do. */
+  body.canvas.nav-float.nav-open .banners { padding-left: calc(var(--nav-card) + 32px); }
+  body.canvas.right-float.right-open .banners { padding-right: calc(var(--conv-room) - 36px); }
   :root[data-style="bars"] body.canvas { --cv-foot: 38px; }
   body.canvas .left { margin: 0 var(--room-r) 0 var(--room-l); padding: 0 !important; overscroll-behavior: contain; touch-action: pan-x pan-y; transition: none; background-image: radial-gradient(var(--line-strong) 1px, transparent 1.5px); background-size: max(12px, calc(24px * var(--z, 1))) max(12px, calc(24px * var(--z, 1))); background-position: var(--cv-x, 0) var(--cv-y, 0); background-attachment: local; }
   body.canvas .center::before { display: none; }
@@ -64,7 +69,9 @@ body:not(.canvas) .keylist .cv-only { display: none; }
   body.canvas.cv-grabbing .left, body.canvas.cv-grabbing .left * { cursor: grabbing !important; user-select: none; }
   /* The other edges stop above the plane's. */
   body.canvas .line { bottom: var(--cv-foot); }
-  body.canvas.right-float .conv, body.canvas.nav-aside .nav-pane { bottom: var(--cv-foot); }
+  body.canvas.nav-aside .nav-pane { bottom: var(--cv-foot); }
+  /* A floating conversation is as tall as what it holds, up to the plane's bottom edge. */
+  body.canvas.right-float .conv { bottom: auto; max-height: calc(100vh - 62px - var(--cv-foot)); }
   body.canvas .line-view { cursor: grab; }
   /* Islands: the line along the bottom and the zoom control in a glass island at its right end. */
   body.canvas .cv-foot { position: absolute; z-index: 6; left: calc(var(--room-l) + 12px); right: calc(var(--room-r) + 8px); bottom: 8px; display: flex; align-items: center; gap: 10px; height: 32px; pointer-events: none; }
@@ -169,7 +176,7 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     else {
       const hs = cards.map((c) => c.offsetHeight), area = cards.reduce((n, c, i) => n + (hs[i] + cvGap(c)) * cvWide(c), 0);
       // As many columns as make the plane about the shape of the screen.
-      const room = Math.max(200, left.clientHeight - cvTop() - cvBottom());
+      const room = Math.max(${CV_FLOOR}, left.clientHeight - cvTop() - cvBottom());
       cvCols = Math.max(2, Math.min(12, Math.round(Math.sqrt((left.clientWidth / room) * area / (CV_U + CV_G)))));
       // The block after a heading goes right under it, on the same card.
       const tops = Array(cvCols).fill(0); let held = -1;
@@ -191,7 +198,7 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     cvW = 2 * CV_P + cvCols * CV_U + (cvCols - 1) * CV_G; cvH = Math.max(...tops) - CV_G + CV_P;
     cvSize();
   }
-  const cvMin = () => Math.min(0.1, cvFitZoom());
+  const cvMin = () => Math.max(0.02, Math.min(0.1, cvFitZoom()));
   /** Apply the zoom: the plane is centred while it is smaller than the view, and clears the chrome above and below. */
   function cvSize() {
     if (!cvOn()) return;
@@ -199,22 +206,19 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     s.setProperty('--z', String(cvZ));
     s.setProperty('--cv-x', Math.max(0, (left.clientWidth - cvW * cvZ) / 2) + 'px');
     s.setProperty('--cv-y', top + Math.max(0, (room - cvH * cvZ) / 2) + 'px');
-    // A panel open over the plane's right side lets the plane scroll on by as much, so its last cards can come clear of it.
-    const cover = Math.max(0, left.getBoundingClientRect().left + left.clientWidth - cvBounds().r);
-    s.setProperty('--cv-ex', cvW - 1 + cover / cvZ + 'px'); s.setProperty('--cv-ey', cvH - 1 + cvBottom() / cvZ + 'px');
+    s.setProperty('--cv-ex', cvW - 1 + 'px'); s.setProperty('--cv-ey', cvH - 1 + cvBottom() / cvZ + 'px');
     cvZOut.textContent = Math.round(cvZ * 100) + '%';
     cvDraw();
   }
   /** The zoom that frames every card. */
-  function cvFitZoom() { return Math.min(1, (left.clientWidth - 24) / (cvW || 1), (left.clientHeight - cvTop() - cvBottom()) / (cvH || 1)); }
+  function cvFitZoom() { return Math.min(1, (Math.max(${CV_FLOOR}, left.clientWidth) - 24) / (cvW || 1), Math.max(${CV_FLOOR}, left.clientHeight - cvTop() - cvBottom()) / (cvH || 1)); }
   function cvFitNow() { cvZ = cvFitZoom(); cvSize(); left.scrollLeft = 0; left.scrollTop = 0; }
-  /** The view on screen, clear of the chrome and of a panel open over the plane (Rail, Hover). */
+  /** Both panels are open and leave the plane too narrow to read: one of them closes, as on a phone. */
+  function cvCrowded() { return cvOn() && isOpen('nav') && isOpen('right') && left.clientWidth < ${CV_FLOOR}; }
+  /** The view on screen, clear of the chrome. An open panel is a margin, so it is never over the view. */
   function cvBounds() {
-    const v = left.getBoundingClientRect(); let l = v.left, r = v.left + left.clientWidth;
-    if (isOpen('nav') && floats('nav')) l = Math.max(l, $('#nav-pane').getBoundingClientRect().right);
-    if (isOpen('right') && floats('right')) r = Math.min(r, $('#conv').getBoundingClientRect().left);
-    if (r - l < 200) { l = v.left; r = v.left + left.clientWidth; }
-    return { l, r, t: v.top + cvTop(), b: v.top + left.clientHeight - cvBottom() };
+    const v = left.getBoundingClientRect();
+    return { l: v.left, r: v.left + left.clientWidth, t: v.top + cvTop(), b: v.top + left.clientHeight - cvBottom() };
   }
   /** The middle of the view, on screen. */
   function cvMid() { const v = cvBounds(); return [(v.l + v.r) / 2, (v.t + v.b) / 2]; }
@@ -351,6 +355,8 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     if (!cvOn()) return;
     cancelAnimationFrame(cvT);
     cvT = requestAnimationFrame(() => {
+      // A narrower window with both panels open closes the contents: below 1100 px, where two can crowd, they close by themselves.
+      if (cvCrowded()) openPane('nav', false);
       // A saved place holds while the cards settle, and is the reader's no more once they scroll away from it.
       if (cvWant && cvPlaced && (Math.abs(left.scrollLeft - cvPlaced[0]) > 1 || Math.abs(left.scrollTop - cvPlaced[1]) > 1)) cvWant = null;
       cvLayout(!cvTouched);

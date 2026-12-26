@@ -108,13 +108,18 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
    * else to its button.
    */
   function openPane(k, on, remember) {
-    const p = PANES[k], had = !on && p.el.contains(document.activeElement);
+    const p = PANES[k], o = k === 'nav' ? 'right' : 'nav', had = !on && p.el.contains(document.activeElement);
     body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
-    if (on && phoneMq.matches) openPane(k === 'nav' ? 'right' : 'nav', false);
+    // A phone has room for one pane. So has a canvas the two would leave too narrow: a pinned
+    // panel the other crowds out (p.back) comes back when that one closes, and nothing is stored.
+    if (on && phoneMq.matches) openPane(o, false);
+    else if (on && isOpen(o) && cvCrowded()) { openPane(o, false); if (!loose(o)) p.back = o; }
     if (remember && beside(k)) store(k, on ? '1' : '0');
+    if (!on) { const back = p.back; p.back = null; if (back && !isOpen(back) && !loose(back) && cvOn()) openPane(back, true); }
     syncToggles(); marksSoon();
-    if (had) focusBack(p.from, p.btn);
+    // Not back into the other pane, or onto its button, once it is closed and loose: a fold's button opens it on focus.
+    if (had) focusBack(p.from && !isOpen(o) && loose(o) && (PANES[o].el.contains(p.from) || p.from === PANES[o].btn) ? null : p.from, p.btn);
     if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
   }
   /** Move the focus into a floating pane the keyboard opened: it comes after the whole reading. */
@@ -130,7 +135,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   function placePanes() {
     for (const k of ['nav', 'right']) {
       sitClasses(k); const p = PANES[k], sits = [floats(k), loose(k)].join(), was = p.sits; p.sits = sits;
-      if (was !== sits && was) openPane(k, startsOpen(k) || (k === 'right' && !floats(k) && isOpen(k)));
+      // A panel crowded out under the old places has no claim under the new ones.
+      if (was !== sits && was) { PANES.nav.back = PANES.right.back = null; openPane(k, startsOpen(k) || (k === 'right' && !floats(k) && isOpen(k))); }
     }
   }
   placePanes();
