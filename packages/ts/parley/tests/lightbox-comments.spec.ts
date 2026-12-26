@@ -286,6 +286,8 @@ test.describe('comments on an expanded figure', () => {
       await page.keyboard.press('Shift+Tab')
       expect(['figure', 'panel', 'BODY']).toContain(await where())
     }
+    // Tab and Shift+Tab walk the same stops, so as many of each come back to the step.
+    await expect(step(page, STEP)).toBeFocused()
     await page.keyboard.press('Escape')
     await expect(page.locator('#lightbox')).toBeHidden()
     expect(await page.evaluate<number>(`document.querySelectorAll('[inert]').length`)).toBe(0)
