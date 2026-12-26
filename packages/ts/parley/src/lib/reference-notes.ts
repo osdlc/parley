@@ -70,7 +70,7 @@ export const PART_NOTES: Record<PartName, Notes> = {
       'author.agent':
         'A name for the agent, when it has one. Not needed beside `model` and `harness`.',
       'author.model':
-        'The model that wrote the document, as its id or its name. `parley new --model` sets it. The page shows it over the title and in the status, and marks a reply from another model.',
+        'The id of the model that wrote the document, spelled as in `--model` on a reply. `parley new --model` sets it. The page shows it over the title and in the status, and marks a reply from another model.',
       'author.harness':
         'The harness the agent ran in, for example `codex`. `parley new` finds it from the environment.',
       'author.session': 'The session it ran in.',

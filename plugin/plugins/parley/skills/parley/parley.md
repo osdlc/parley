@@ -38,8 +38,9 @@ A document is any mix of blocks, in any order, down to one `prose` block.
 `docs/parley/<id>.json`.
 
 Say which agent you are: the document's `author` holds your `model` and your `harness`, such as
-`codex`. `new` writes both; in a document you write by hand, set them yourself. The page shows them,
-and marks a reply from another agent. When you rewrite another agent's document, change them to
+`codex`. `new` writes both; in a document you write by hand, set them yourself. Give the model's id,
+not its name, and the same id on each reply: the page shows them, and marks a reply from another
+agent. When you rewrite another agent's document, change them to
 yours.
 
 Other skills write parley documents for their own subjects, such as craft's `explain` and

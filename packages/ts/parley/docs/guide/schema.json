@@ -27,7 +27,7 @@
           "type": "string"
         },
         "model": {
-          "description": "The model that wrote the document, as its id or its name. parley new --model sets it. The page shows it over the title and in the status, and marks a reply from another model.",
+          "description": "The id of the model that wrote the document, spelled as in --model on a reply. parley new --model sets it. The page shows it over the title and in the status, and marks a reply from another model.",
           "type": "string"
         },
         "harness": {

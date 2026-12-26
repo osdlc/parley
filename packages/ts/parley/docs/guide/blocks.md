@@ -101,7 +101,7 @@ that are not in a block.
 | `created` | string | yes | Required. The date, written `YYYY-MM-DD`. `check` fails when it is missing or empty. It does not read the format. |
 | `author` | object |  | Who wrote the document. |
 | `author.agent` | string |  | A name for the agent, when it has one. Not needed beside `model` and `harness`. |
-| `author.model` | string |  | The model that wrote the document, as its id or its name. `parley new --model` sets it. The page shows it over the title and in the status, and marks a reply from another model. |
+| `author.model` | string |  | The id of the model that wrote the document, spelled as in `--model` on a reply. `parley new --model` sets it. The page shows it over the title and in the status, and marks a reply from another model. |
 | `author.harness` | string |  | The harness the agent ran in, for example `codex`. `parley new` finds it from the environment. |
 | `author.session` | string |  | The session it ran in. |
 | `repo` | object |  | The repository that `source` paths point into. Needed for GitHub links. |

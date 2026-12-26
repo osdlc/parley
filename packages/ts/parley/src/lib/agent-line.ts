@@ -20,9 +20,24 @@ export interface AgentId {
 
 const names = new Map<string, string>(Object.entries(HARNESS_NAMES))
 
+/**
+ * One spelling of a harness or a model: `Sample Model 1.5` and `sample-model-1-5` are the same one,
+ * and `claude` is how `@osdlc/detect-harness` says `claude-code`.
+ */
+const key = (s: string): string => {
+  const k = s
+    .trim()
+    .toLowerCase()
+    .replace(/[\s._-]+/g, '-')
+  return k === 'claude' ? 'claude-code' : k
+}
+
+/** The id parley stores for a harness it knows, however it is spelled; any other as it was given. */
+export const harnessId = (h: string): string => (names.has(key(h)) ? key(h) : h)
+
 /** `<model> · <harness>`, or the one of them that is known; empty when neither is. */
 export function agentLine(by: AgentId | undefined): string {
-  return [by?.model, by?.harness && (names.get(by.harness) ?? by.harness)]
+  return [by?.model, by?.harness && (names.get(key(by.harness)) ?? by.harness)]
     .filter(Boolean)
     .join(' · ')
 }
@@ -35,16 +50,18 @@ export function authorLine(author: (AgentId & { agent?: string }) | undefined): 
 }
 
 /**
- * The same rule in the page script (`dict`, STATE_JS). `sameAgent` compares only what both sides
- * say, so an agent that gives less is not taken for another one.
+ * The same rules in the page script (`dict`, STATE_JS). `sameAgent` compares only what both sides
+ * say, so an agent that gives less is not taken for another one, and it compares keys, so another
+ * spelling is not either.
  */
 export const AGENT_LINE_JS = /* @__PURE__ */ (() => `\
   const HARNESSES = dict(${JSON.stringify(HARNESS_NAMES)});
-  const harnessName = (h) => (h ? HARNESSES[h] || String(h) : '');
+  const agentKey = (s) => { const k = String(s).trim().toLowerCase().replace(/[\\s._-]+/g, '-'); return k === 'claude' ? 'claude-code' : k; };
+  const harnessName = (h) => (h ? HARNESSES[agentKey(h)] || String(h) : '');
   const agentLine = (by) => (by ? [by.model, harnessName(by.harness)].filter(Boolean).join(' · ') : '');
   function sameAgent(a, b) {
-    const same = (x, y) => !x || !y || String(x).toLowerCase() === String(y).toLowerCase();
-    return !a || !b || (same(a.model, b.model) && same(harnessName(a.harness), harnessName(b.harness)));
+    const same = (x, y) => !x || !y || agentKey(x) === agentKey(y);
+    return !a || !b || (same(a.model, b.model) && same(a.harness, b.harness));
   }
 
 `)()

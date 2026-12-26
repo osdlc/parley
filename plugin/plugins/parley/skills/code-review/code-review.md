@@ -47,7 +47,7 @@ the fix is short and you are sure of it: the replacement code for the finding's 
 ## The document
 
 Write `docs/parley/review-<short name>.json`. The document `id` is the file name without `.json`. Set its
-`author` to your model and harness. Set the document `repo` to the GitHub remote
+`author` to your model id and harness. Set the document `repo` to the GitHub remote
 and the head commit. `examples/code/review-diff.json` in the parley skill folder shows a whole
 `diff` block.
 

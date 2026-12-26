@@ -330,11 +330,15 @@ describe('the author of a document', () => {
       await written(['--harness', 'house-runner'], { PARLEY_MODEL: 'x', CODEX_THREAD_ID: '1' }),
     ).toEqual({ model: 'x', harness: 'house-runner' })
     expect(await written([], {})).toBeUndefined()
+    // Stored by id, however it is spelled; the library's own id for one is `claude`.
+    for (const said of ['claude', 'Claude Code', 'claude-code'])
+      expect(await written(['--harness', said], {})).toEqual({ harness: 'claude-code' })
   })
 
   test('a model is shown as given, a known harness by its name', () => {
     expect(agentLine({ model: 'sample-1', harness: 'codex' })).toBe('sample-1 · Codex')
     expect(agentLine({ harness: 'constructor' })).toBe('constructor')
+    expect(agentLine({ harness: 'claude' })).toBe(agentLine({ harness: 'claude-code' }))
     expect(agentLine({ model: 'sample-1' })).toBe('sample-1')
     expect(agentLine(undefined)).toBe('')
     // Documents from before `model` give only `agent`; it may repeat the model.

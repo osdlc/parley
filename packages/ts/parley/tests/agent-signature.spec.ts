@@ -107,6 +107,25 @@ test('a message is signed by the model and harness that wrote it, with a note wh
   await page.close()
 })
 
+test('another spelling of the same model or harness is the same agent', async () => {
+  // The library's id for a harness, and a name that reads as the model's id.
+  const page = await open({ model: 'Sample Model 1.5', harness: 'claude' }, [
+    reply('r1', { model: 'sample-model-1-5', harness: 'claude-code' }),
+    reply('r2', { model: 'sample-model-1.5', harness: 'Claude Code' }),
+    reply('r3', { model: 'sample-model-1', harness: 'claude-code' }),
+    reply('r4', { model: 'sample-model-1-5', harness: 'codex' }),
+  ])
+  await expect(page.locator('.byline')).toContainText('By Sample Model 1.5 · Claude Code')
+  await openThread(page, 'c1')
+  expect(await signatures(page)).toEqual([
+    ['sample-model-1-5 · Claude Code', false],
+    ['sample-model-1.5 · Claude Code', false],
+    ['sample-model-1 · Claude Code', true],
+    ['sample-model-1-5 · Codex', true],
+  ])
+  await page.close()
+})
+
 test('the author is over the title, in the status and in Settings, and follows a rewrite', async () => {
   const page = await open({ model: 'sample-1', harness: 'codex' }, [])
   await expect(page.locator('.byline')).toContainText('By sample-1 · Codex')

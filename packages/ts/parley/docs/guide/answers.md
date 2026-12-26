@@ -95,7 +95,9 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   harness it ran in (`author.model`, `author.harness`). The status and **Settings**, under About,
   name them too.
 - An agent's message is signed with the model and the harness that wrote it (`by`), or "Agent" when
-  it gave neither. One from another model or harness than the document's says "Not the author".
+  it gave neither. One from another model or harness than the document's says
+  "Not the author". Capitals, spaces and dots make no difference, so a model's id and a name that
+  reads the same are one model; any other name for it is another one, so give the id in both.
 - The status island says "Agent listening" while `answers --wait` or `--notify` runs on the
   document, and "No agent listening" otherwise. With none listening, a send, a reopening and the
   verdict say the agent gets it when it listens again. A thread waiting on the agent says "Waiting
