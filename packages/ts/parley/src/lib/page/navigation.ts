@@ -111,7 +111,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     const p = PANES[k], had = !on && p.el.contains(document.activeElement);
     body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
-    if (on && phoneMq.matches) openPane(k === 'nav' ? 'right' : 'nav', false);
+    // A phone, or a canvas the two would leave too narrow, has room for one.
+    if (on && (phoneMq.matches || cvCrowded())) openPane(k === 'nav' ? 'right' : 'nav', false);
     if (remember && beside(k)) store(k, on ? '1' : '0');
     syncToggles(); marksSoon();
     if (had) focusBack(p.from, p.btn);

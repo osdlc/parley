@@ -1,5 +1,6 @@
 import type { BlockOut } from '../lib/doc.ts'
 import { escapeHtml, prose } from '../lib/doc.ts'
+import { proseWords } from '../lib/prose-kit.ts'
 import type { ShapeOf } from '../lib/guard.ts'
 import { mdText, para } from '../lib/md-kit.ts'
 import type { BlockBase, ProseBlock, ProseTone } from './types.ts'
@@ -54,7 +55,7 @@ export function render(b: ProseBlock): BlockOut {
     const { label, icon } = TONES[t]
     left = `<div class="prose-block callout-${t}" data-tone="${t}" role="note" data-node="${id}"><p class="callout-label"><span aria-hidden="true">${icon}</span> ${label}</p>${prose(b.text)}</div>`
   }
-  const title = b.title ?? b.text.split(/\s+/).slice(0, 6).join(' ')
+  const title = b.title ?? proseWords(b.text).split(' ').slice(0, 6).join(' ')
   return {
     left,
     sections: [{ id: b.id, title, html: '', source: b.source }],

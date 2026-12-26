@@ -18,6 +18,8 @@ const CV_U = 440,
   CV_G = 56,
   CV_P = 72,
   CV_MAX = 2
+/** The narrowest and the shortest the plane is taken to be: two open panels that leave less keep one. */
+const CV_FLOOR = 200
 /** What the chrome takes over the plane, top and bottom, in Islands and in Bars. */
 const CV_ROOM = { islands: [62, 52], bars: [12, 12] }
 
@@ -174,7 +176,7 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     else {
       const hs = cards.map((c) => c.offsetHeight), area = cards.reduce((n, c, i) => n + (hs[i] + cvGap(c)) * cvWide(c), 0);
       // As many columns as make the plane about the shape of the screen.
-      const room = Math.max(200, left.clientHeight - cvTop() - cvBottom());
+      const room = Math.max(${CV_FLOOR}, left.clientHeight - cvTop() - cvBottom());
       cvCols = Math.max(2, Math.min(12, Math.round(Math.sqrt((left.clientWidth / room) * area / (CV_U + CV_G)))));
       // The block after a heading goes right under it, on the same card.
       const tops = Array(cvCols).fill(0); let held = -1;
@@ -196,7 +198,7 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     cvW = 2 * CV_P + cvCols * CV_U + (cvCols - 1) * CV_G; cvH = Math.max(...tops) - CV_G + CV_P;
     cvSize();
   }
-  const cvMin = () => Math.min(0.1, cvFitZoom());
+  const cvMin = () => Math.max(0.02, Math.min(0.1, cvFitZoom()));
   /** Apply the zoom: the plane is centred while it is smaller than the view, and clears the chrome above and below. */
   function cvSize() {
     if (!cvOn()) return;
@@ -209,8 +211,10 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     cvDraw();
   }
   /** The zoom that frames every card. */
-  function cvFitZoom() { return Math.min(1, (left.clientWidth - 24) / (cvW || 1), (left.clientHeight - cvTop() - cvBottom()) / (cvH || 1)); }
+  function cvFitZoom() { return Math.min(1, (Math.max(${CV_FLOOR}, left.clientWidth) - 24) / (cvW || 1), Math.max(${CV_FLOOR}, left.clientHeight - cvTop() - cvBottom()) / (cvH || 1)); }
   function cvFitNow() { cvZ = cvFitZoom(); cvSize(); left.scrollLeft = 0; left.scrollTop = 0; }
+  /** Both panels are open and leave the plane too narrow to read: one of them closes, as on a phone. */
+  function cvCrowded() { return cvOn() && isOpen('nav') && isOpen('right') && left.clientWidth < ${CV_FLOOR}; }
   /** The view on screen, clear of the chrome. An open panel is a margin, so it is never over the view. */
   function cvBounds() {
     const v = left.getBoundingClientRect();
@@ -351,6 +355,8 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     if (!cvOn()) return;
     cancelAnimationFrame(cvT);
     cvT = requestAnimationFrame(() => {
+      // A narrower window with both panels open closes the contents, else a conversation that closes by itself.
+      if (cvCrowded()) openPane(loose('nav') || !loose('right') ? 'nav' : 'right', false);
       // A saved place holds while the cards settle, and is the reader's no more once they scroll away from it.
       if (cvWant && cvPlaced && (Math.abs(left.scrollLeft - cvPlaced[0]) > 1 || Math.abs(left.scrollTop - cvPlaced[1]) > 1)) cvWant = null;
       cvLayout(!cvTouched);

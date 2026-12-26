@@ -77,9 +77,28 @@ test.beforeAll(async () => {
     join(base, 'docs', `${NAMES}.json`),
     JSON.stringify(
       board(NAMES, 'canvas', [
-        { type: 'prose', id: 'note', text: 'Read the plan through before the rollout starts.' },
+        {
+          type: 'prose',
+          id: 'note',
+          text: 'Read **the plan** through before the [rollout](#rollout) starts.',
+        },
       ]),
     ),
+  )
+  // Many threads on one item.
+  writeFileSync(
+    join(base, 'docs', `${NAMES}.answers.json`),
+    JSON.stringify({
+      ...emptyAnswers(NAMES),
+      settings: { intro: AT },
+      comments: Array.from({ length: 24 }, (_, i) => ({
+        id: `c${i}`,
+        node: 'scope',
+        text: `Thread ${i} on what ships.`,
+        at: AT,
+        sent: AT,
+      })),
+    }),
   )
   server = startServer({ dir: join(base, 'docs'), port: 0, root: base })
   port = await server.ready
@@ -299,11 +318,12 @@ test('the zoom keys are listed only on a canvas', async () => {
   await flat.context().close()
 })
 
-// An open panel is a margin of the plane in every mode, so no card is ever under it: Islands floats
-// the conversation below 1000 px and on Rail and Hover, Bars floats it up to 1100 px and on Rail
-// and Hover. A floating conversation is as tall as what it holds.
+// An open panel is a margin of the plane in every mode, so no card is ever under it. Either style
+// floats a pinned conversation below 1000 px, and a Rail or Hover one at any width. A floating
+// conversation is as tall as what it holds.
 for (const [style, width, mode] of [
   ['islands', 900, 'pinned'],
+  ['bars', 900, 'pinned'],
   ['islands', 1000, 'hover'],
   ['islands', 1280, 'rail'],
   ['bars', 1000, 'hover'],
@@ -340,11 +360,12 @@ for (const [style, width, mode] of [
     // An item with no threads: a short card, and nothing in it cut off.
     expect(r.h).toBeLessThan(r.room / 2)
     expect(r.over).toBeLessThanOrEqual(1)
-    // Every card can still be brought into view: the plane scrolls over all of them.
-    const far = await page.evaluate<boolean>(
-      `(() => { const l = document.querySelector('#left'), v = l.getBoundingClientRect(); return Array.from(document.querySelectorAll('.left-inner > [id]')).every((c) => c.getBoundingClientRect().right - v.left + l.scrollLeft <= l.scrollWidth + 1) })()`,
+    // Scrolled all the way right, the last card is in view, clear of the card.
+    const far = await page.evaluate<{ last: number; edge: number }>(
+      `(() => { const l = document.querySelector('#left'); l.scrollLeft = l.scrollWidth; const v = l.getBoundingClientRect(); return { last: Math.max(...Array.from(document.querySelectorAll('.left-inner > [id]')).map((c) => c.getBoundingClientRect().right)), edge: v.left + l.clientWidth } })()`,
     )
-    expect(far).toBe(true)
+    expect(far.last).toBeLessThanOrEqual(far.edge + 1)
+    expect(far.last).toBeLessThanOrEqual(r.conv + 1)
     await page.context().close()
   })
 }
@@ -392,7 +413,6 @@ test('an untitled block is named by its first words, in the item line and the co
   await page.click('#left [data-node="note"]')
   await showTab(page, 'threads')
   const name = await page.locator('#here-name b').textContent()
-  expect(name).not.toBe('prose')
   expect(name).toBe('Read the plan through before the')
   // The contents give it one row under that name, not a fold named for its type.
   const rows = await page.evaluate<string[]>(
@@ -400,6 +420,95 @@ test('an untitled block is named by its first words, in the item line and the co
   )
   expect(rows).not.toContain('prose')
   expect(rows).toContain(name)
+  // A figure with no title goes by its words for the eye, not by "figure".
+  await page.click('#left [data-node="shot"]')
+  await expect(page.locator('#here-name b')).toHaveText('a grey box')
+  await page.context().close()
+})
+
+test("a floating conversation with many threads stops at the plane's bottom edge and scrolls inside", async () => {
+  const page = await open(NAMES, {
+    width: 900,
+    height: 760,
+    init: `localStorage.setItem('parley:pane:right:mode', 'pinned')`,
+  })
+  await page.click('#left [data-node="scope"]')
+  await showTab(page, 'threads')
+  await settle(page)
+  const r = await page.evaluate<{ bottom: number; foot: number; inner: number; held: number }>(
+    `(() => { const c = document.querySelector('#conv').getBoundingClientRect(), p = document.querySelector('#right'); return { bottom: c.bottom, foot: document.querySelector('#cv-foot').getBoundingClientRect().top, inner: p.scrollHeight, held: p.clientHeight } })()`,
+  )
+  expect(r.bottom).toBeLessThanOrEqual(r.foot + 1)
+  expect(r.inner).toBeGreaterThan(r.held + 100)
+  await page.context().close()
+})
+
+test('opening and closing a panel after the reader moved the plane keeps the place', async () => {
+  const page = await open(DOC, {
+    width: 1280,
+    init: `localStorage.setItem('parley:pane:right:mode', 'hover')`,
+  })
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await settle(page)
+  await page.evaluate(`document.querySelector('#left').scrollTo(300, 200)`)
+  await settle(page)
+  const at = async () => ({
+    z: await zoom(page),
+    x: await scrolled(page),
+    card: (await cards(page))['block-db-ops'],
+  })
+  const was = await at()
+  await page.keyboard.press(']')
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  await settle(page)
+  expect(await at()).toEqual(was)
+  await page.keyboard.press(']')
+  await page.waitForFunction(`!document.body.classList.contains('right-open')`, undefined, WAIT)
+  await settle(page)
+  expect(await at()).toEqual(was)
+  await page.context().close()
+})
+
+for (const width of [820, 900]) {
+  test(`at ${width} px a pinned conversation and the contents on Hover leave the plane room to read`, async () => {
+    const page = await open(DOC, {
+      width,
+      init: `localStorage.setItem('parley:pane:right:mode', 'pinned'); localStorage.setItem('parley:pane:nav:mode', 'hover')`,
+    })
+    await page.keyboard.press(']')
+    await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+    await page.keyboard.press('[')
+    await page.waitForFunction(`document.body.classList.contains('nav-open')`, undefined, WAIT)
+    await settle(page)
+    const room = () =>
+      page.evaluate<{ w: number; both: boolean }>(
+        `({ w: document.querySelector('#left').clientWidth, both: document.body.classList.contains('nav-open') && document.body.classList.contains('right-open') })`,
+      )
+    // The contents opened last stay; the conversation closes, as on a phone.
+    expect(await room()).toEqual({ w: expect.any(Number), both: false })
+    expect((await room()).w).toBeGreaterThanOrEqual(200)
+    expect(await zoom(page)).toBeGreaterThan(0)
+    await page.context().close()
+  })
+}
+
+test('a window that narrows with both panels open closes the contents and keeps the plane readable', async () => {
+  const page = await open(DOC, {
+    width: 1280,
+    init: `localStorage.setItem('parley:pane:right:mode', 'pinned'); localStorage.setItem('parley:pane:nav:mode', 'hover')`,
+  })
+  await page.keyboard.press(']')
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  await page.keyboard.press('[')
+  await page.waitForFunction(`document.body.classList.contains('nav-open')`, undefined, WAIT)
+  await page.setViewportSize({ width: 900, height: 900 })
+  await page.waitForFunction(`!document.body.classList.contains('nav-open')`, undefined, WAIT)
+  await settle(page)
+  expect(
+    await page.evaluate<number>(`document.querySelector('#left').clientWidth`),
+  ).toBeGreaterThanOrEqual(200)
+  expect(await zoom(page)).toBeGreaterThan(0)
   await page.context().close()
 })
 

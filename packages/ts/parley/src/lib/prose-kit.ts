@@ -172,6 +172,17 @@ function table(lines: string[]): string {
  * such as `| --- | :-: |`, then rows; `\|` is a literal pipe). Headings, italics, numbered and
  * nested lists and code fences show as typed. `keepBreaks` keeps a line break inside a paragraph.
  */
+/** The words of `prose` text without its marks (code spans, links, bold, list dashes), on one line. */
+export const proseWords = (text: string): string =>
+  text
+    .replace(/`([^`]+)`/g, '$1')
+    .replace(/\[\[([^\]]+)\]\]/g, (_m, n: string) => n.split('|').pop()!.trim())
+    .replace(/\[([^\]]+)\]\([^)\s]+\)/g, '$1')
+    .replace(/\*\*([^*]+)\*\*/g, '$1')
+    .replace(/^- /gm, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+
 export function prose(text: string | undefined, keepBreaks?: boolean): string {
   if (!text) return ''
   return String(text)
