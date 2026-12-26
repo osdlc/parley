@@ -493,6 +493,42 @@ for (const width of [820, 900]) {
   })
 }
 
+test('a pinned conversation the contents crowd out comes back when they close', async () => {
+  const page = await open(DOC, {
+    width: 900,
+    init: `localStorage.setItem('parley:pane:right:mode', 'pinned')`,
+  })
+  await page.keyboard.press(']')
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  const opens = (k: string) =>
+    page.waitForFunction(`document.body.classList.contains('${k}-open')`, undefined, WAIT)
+  const shuts = (k: string) =>
+    page.waitForFunction(`!document.body.classList.contains('${k}-open')`, undefined, WAIT)
+  // The pointer passes over the thumb: the contents open and close again.
+  const t = (await page.locator('#thumb').boundingBox())!
+  await page.mouse.move(t.x + t.width / 2, t.y + t.height / 2)
+  await opens('nav')
+  await shuts('right')
+  await page.mouse.move(450, 500)
+  await shuts('nav')
+  await opens('right')
+  // The same from the keyboard.
+  await page.keyboard.press('[')
+  await opens('nav')
+  await shuts('right')
+  await page.keyboard.press('Escape')
+  await shuts('nav')
+  await opens('right')
+  await page.context().close()
+})
+
+test('a window too short for the plane still zooms above 0', async () => {
+  const page = await open(DOC, { width: 1280, height: 100 })
+  await settle(page)
+  expect(await zoom(page)).toBeGreaterThan(0)
+  await page.context().close()
+})
+
 test('a window that narrows with both panels open closes the contents and keeps the plane readable', async () => {
   const page = await open(DOC, {
     width: 1280,

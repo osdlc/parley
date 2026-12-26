@@ -355,8 +355,8 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     if (!cvOn()) return;
     cancelAnimationFrame(cvT);
     cvT = requestAnimationFrame(() => {
-      // A narrower window with both panels open closes the contents, else a conversation that closes by itself.
-      if (cvCrowded()) openPane(loose('nav') || !loose('right') ? 'nav' : 'right', false);
+      // A narrower window with both panels open closes the contents: below 1100 px, where two can crowd, they close by themselves.
+      if (cvCrowded()) openPane('nav', false);
       // A saved place holds while the cards settle, and is the reader's no more once they scroll away from it.
       if (cvWant && cvPlaced && (Math.abs(left.scrollLeft - cvPlaced[0]) > 1 || Math.abs(left.scrollTop - cvPlaced[1]) > 1)) cvWant = null;
       cvLayout(!cvTouched);

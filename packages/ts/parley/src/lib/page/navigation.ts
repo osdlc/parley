@@ -108,15 +108,17 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
    * else to its button.
    */
   function openPane(k, on, remember) {
-    const p = PANES[k], had = !on && p.el.contains(document.activeElement);
+    const p = PANES[k], o = k === 'nav' ? 'right' : 'nav', had = !on && p.el.contains(document.activeElement);
     body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
-    // A phone, or a canvas the two would leave too narrow, has room for one.
-    if (on && (phoneMq.matches || cvCrowded())) openPane(k === 'nav' ? 'right' : 'nav', false);
+    // A phone has room for one pane. So has a canvas the two would leave too narrow: a pinned
+    // panel the other crowds out (p.back) comes back when that one closes, and nothing is stored.
+    if (on && phoneMq.matches) openPane(o, false);
+    else if (on && isOpen(o) && cvCrowded()) { openPane(o, false); if (!loose(o)) p.back = o; }
     if (remember && beside(k)) store(k, on ? '1' : '0');
     syncToggles(); marksSoon();
     if (had) focusBack(p.from, p.btn);
-    if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
+    if (!on) { const back = p.back; p.back = null; p.from = null; if (k === 'right') body.classList.remove('peek'); if (back && !isOpen(back)) openPane(back, true); }
   }
   /** Move the focus into a floating pane the keyboard opened: it comes after the whole reading. */
   function enterPane(k) {
