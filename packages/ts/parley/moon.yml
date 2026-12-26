@@ -88,9 +88,9 @@ tasks:
     options:
       cache: false
 
-  # Playwright's Chromium, for the browser tests and the gate. A no-op once installed.
+  # Playwright's Chromium and WebKit, for the browser tests and the gate. A no-op once installed.
   browsers:
-    command: 'pnpm exec playwright install chromium'
+    command: 'pnpm exec playwright install chromium webkit'
     toolchains: 'system'
     deps:
       - 'root:install'
