@@ -146,7 +146,7 @@ export const MARKS_JS = `\
     // A mark with no place (a question about nothing, a thread whose item is gone) sits at the end.
     for (const m of marks) { m.rects = markRects(m); m.frac = m.rects.length ? fracAt(m.rects[0].top) : 1; }
     marks.sort((a, b) => a.frac - b.frac);
-    drawLine(); drawPins(); drawFigurePins();
+    drawLine(); drawPins(); drawFigurePins(); placePop();
   }
   function drawLine() {
     lineH = lineEl.clientHeight; lineBox.textContent = '';
@@ -224,14 +224,25 @@ export const MARKS_JS = `\
    */
   function showInPage(kind, id) {
     const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats() && !roomMq.matches);
-    if (part) { peek(); showInFigure(part); return; }
-    const p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
+    if (part) { peek(); popFor(part); showInFigure(part); return; }
+    let p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
+    // A part of a drawing shows with its callout; words in its detail are found again where the callout holds them.
+    if (!file && popFor(at.closest('.at-node') || (p.range ? null : at)) && p.range) { p = placeOf(kind, id); at = p.range.startContainer.parentElement; }
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     revealNode(at); peek();
+    if (pop && !file && (pop.at === at || pop.el.contains(at))) { at.scrollIntoView({ block: 'nearest', inline: 'center' }); placePop(); showPop(); if (!p.range) { flashPlace(at); return; } }
+    else {
     const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
     at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
     flashPlace(at);
+  }
+  /** Open the callout of a part, or of a fold in a drawing's index, and select its item. True when it is open. */
+  function popFor(el) {
+    const id = el && (el.dataset.more || el.dataset.node || el.dataset.select); if (!id || !popAt(id)) return false;
+    if (selected === id || DATA.sectionOf[selected] === id) openMore(selected); else select(id, { from: 'none' });
+    return true;
   }
   function flashPlace(at) { at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash'); setTimeout(() => at.classList.remove('goto-flash'), 1700); }
   // Capture: a thread's row does not also open under its control.

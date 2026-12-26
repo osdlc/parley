@@ -602,6 +602,8 @@ export const SWAP_JS = `\
     if (nd.doc !== DATA.doc || !nd.shell || nd.shell !== DATA.shell) return false;
     const olds = $$('[data-live]'); const news = new Map([...next.querySelectorAll('[data-live]')].map((e) => [e.dataset.live, e]));
     if (olds.length !== news.size || olds.some((e) => !news.has(e.dataset.live))) return false;
+    // The callout gives its detail back to the page being replaced, and opens again on the new one.
+    const popId = pop && pop.id, inPop = pop && pop.el.contains(document.activeElement); closePop(true);
     const ui = captureUi();
     // A focused item is replaced by the swap; its new copy takes the focus.
     const focusedItem = document.activeElement && document.activeElement.closest('#left [data-node]');
@@ -614,12 +616,13 @@ export const SWAP_JS = `\
     swapping = true;
     try { for (const e of olds) e.innerHTML = news.get(e.dataset.live).innerHTML; } finally { swapping = false; }
     hideAnno();
-    resolveWikilinks(document); if (editorSel) applyEditor(); addExpand(); initSteps(); initFindings(); localTimes(); itemKeys(); checkChips(); keepToggles();
+    resolveWikilinks(document); if (editorSel) applyEditor(); addExpand(); initSteps(); initFindings(); localTimes(); itemKeys(); initPops(); checkChips(); keepToggles();
     if (fitter) fitter.disconnect();
     $$('.stage-fit').forEach((s) => { fit(s); if (fitter) fitter.observe(s); });
     seenTimers.forEach(clearTimeout); seenTimers.clear();
     if (seenIo) { seenIo.disconnect(); $$('article.question').forEach((q) => seenIo.observe(q)); }
     restoreUi(ui);
+    const popped = popId && popAt(popId); if (popped) { openPop(popped); if (inPop) enterPop(); } else closePop();
     if (focusedRow) { const li = threadRow(focusedRow.dataset.openThread); focusBack(li && $('.thread-open', li), $('#tab-threads')); }
     if (focusedItem && !focusedItem.isConnected) { const c = itemControl(focusedItem.dataset.node); if (c) c.focus({ preventScroll: true }); }
     renderIntro();

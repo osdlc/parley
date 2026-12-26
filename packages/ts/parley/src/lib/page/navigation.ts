@@ -302,11 +302,11 @@ export const SELECTION_JS = `\
     // Another item was picked: the list, with that item first. A click inside the conversation leaves the thread open.
     if (opts.from !== 'right' && opts.from !== 'none') closeThread();
     const section = id && DATA.sectionOf[id];
-    openMore(id, opts.fold !== false);
     // A selected item inside a closed fold (a tree folder) or a hidden steps frame is brought into view.
     if (id) $$('#left [data-node="' + CSS.escape(id) + '"]').forEach(revealNode);
+    openMore(id, opts.fold !== false);
     $$('[data-node]').forEach((el) => el.classList.toggle('on', el.dataset.node === id || (el.classList.contains('node') && el.dataset.node === section)));
-    markLightbox(); sideDetail();
+    markLightbox();
     $$('.sql .seg').forEach((el) => {
       const steps = (el.dataset.steps || '').split(' ').filter(Boolean);
       el.classList.toggle('on', !!id && steps.includes(id));
@@ -318,7 +318,8 @@ export const SELECTION_JS = `\
     // The selected section moves to the head of the Threads list.
     if (section !== before) right.scrollTop = 0;
     if (opts.show || opts.from === 'nav') showInPage('n', id);
-    else if (opts.from !== 'left') { const target = placeEl(id); if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else showPop(true);
     const navItem = $('#nav [data-node="' + CSS.escape(section) + '"]');
     if (navItem) { unfoldTo(navItem); navItem.scrollIntoView({ block: 'nearest' }); }
     try { history.replaceState(history.state, '', '#' + id); } catch {}
@@ -331,16 +332,17 @@ export const SELECTION_JS = `\
     const e = DATA.nav.find((x) => x.id === el.dataset.node); const title = DATA.nodeTitles[el.dataset.node] || el.textContent.trim();
     return e && e.n != null ? e.n + '. ' + title : title;
   }
+  // A lane in a drawing's legend is one too.
   function itemKeys() {
     $$('#left [data-node]').forEach((el) => {
       if (el.hasAttribute('tabindex') || el.matches('button, a[href]') || el.querySelector('.node-btn')) return;
       el.tabIndex = 0;
       // A step is a button. Any other item keeps its own role, so a row stays a row; one shared hint says Enter does something.
-      if (el instanceof SVGElement) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', stepName(el)); }
+      if (el instanceof SVGElement || el.matches('.chip')) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', stepName(el)); }
       else el.setAttribute('aria-describedby', 'item-hint');
     });
   }
-  itemKeys();
+  itemKeys(); initPops();
   /** The control that stands for an item: itself, its own button, a button that selects it, else its Threads section. */
   function itemControl(id) {
     const q = CSS.escape(id);
@@ -365,7 +367,8 @@ export const SELECTION_JS = `\
     if (e.target.closest('#viewer, button[type=submit], textarea, input, select, a:not([data-select]):not(.nav-item)')) return;
     // A fold's summary opens or closes it natively; the item is selected and its fold left alone.
     const sum = e.target.closest('#left .more > summary');
-    if (sum) { select(sum.parentElement.dataset.more, { from: 'left', fold: false }); return; }
+    // One in a drawing's index goes to its part, and the detail opens there.
+    if (sum) { const at = sum.closest('.at-node'); if (at) e.preventDefault(); select(sum.parentElement.dataset.more, { from: 'left', fold: !!at, show: !!at }); if (at && !e.detail) enterPop(); return; }
     const sel = e.target.closest('[data-select]');
     if (sel) { e.preventDefault(); select(sel.dataset.select, { show: lightbox.hidden }); return; }
     if (e.target.closest('.thread-on')) return;
@@ -375,6 +378,8 @@ export const SELECTION_JS = `\
     if (node.closest('#nav')) { e.preventDefault(); if (phoneMq.matches) openPane('nav', false); }
     const from = node.closest('#right') ? 'right' : node.closest('#nav') ? 'nav' : 'left';
     select(node.dataset.node, { from });
+    // A press from the keyboard goes on into the callout it opened.
+    if (!e.detail && pop && pop.at === node) enterPop();
   });
   // Hovering a step on either side gives the SQL it explains a faint wash.
   const hoverable = (e) => e.target.closest('#left [data-node], #nav [data-node], #right .node[data-node]');
@@ -383,16 +388,16 @@ export const SELECTION_JS = `\
   window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== selected && (DATA.sectionOf[id] || id === DATA.doc)) select(id); });
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || body.classList.contains('viewing')) return;
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select); enterPop(); return; }
     // j k n p move the page behind an expanded figure; Tab moves between its steps instead.
     const lb = body.classList.contains('lb-open');
     // A sheet over the page takes no single key; Esc in a question's words still leaves the question.
     if ((isTyping(e) && !(e.key === 'Escape' && e.target.closest('#qpane'))) || (sheetOpen() && e.key !== 'Escape')) return;
     if (!lb && (e.key === 'n' || e.key === 'p' || e.key === 'N' || e.key === 'P')) { e.preventDefault(); stepQuestion(e.key.toLowerCase() === 'n' ? 1 : -1, e.shiftKey); return; }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); return; }
-    // Esc takes one step at a time: the new-thread form, the open thread, the question, the item's fold, the selection, a floating conversation. What
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); if (pop && pop.at === e.target) enterPop(); return; }
+    // Esc takes one step at a time: the callout, the new-thread form, the open thread, the question, the item's fold, the selection, a floating conversation. What
     // lies over the page closes first: a sheet, the meter's legend, the button on selected words.
-    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !leaveForm() && !(right.getClientRects().length && closeThread()) && !leaveQuestion() && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
+    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !closePop() && !leaveForm() && !(right.getClientRects().length && closeThread()) && !leaveQuestion() && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
     if (!lb && (e.key === 'j' || e.key === 'k')) {
       const i = ORDER.indexOf(DATA.sectionOf[selected] || selected);
       const next = e.key === 'j' ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);

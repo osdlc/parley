@@ -161,8 +161,7 @@ export const COMMENTS_JS = `\
   function renderHere() {
     const sec = selected && DATA.sectionOf[selected]; const on = !!sec && sec !== DATA.doc;
     $('#here').hidden = !on; $('#comment-here').dataset.commentOn = on ? sec : ''; if (on) showsPlace($('#show-here'), 'n:' + selected, DATA.nodeTitles[selected] || DATA.nodeTitles[sec] || sec);
-    // A rewrite of the Threads sections drops the detail copied into the selected one.
-    if (on && !$('#right .side-detail')) sideDetail();
+    popCounts();
     const others = $$('#right > .node.has:not(.on)').length;
     const el = $('#right > .elsewhere'); if (el) el.hidden = !on || !others;
     const em = $('#right > .empty'); if (em) em.hidden = on || others > 0;

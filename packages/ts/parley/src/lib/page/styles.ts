@@ -3,6 +3,7 @@ import { ANNO_CSS } from './annotations.ts'
 import { BLOCK_CSS, DIFF_CSS, FIGURE_CSS, NUMBERS_CSS } from './block-styles.ts'
 import { THREAD_VIEW_CSS } from './thread-view.ts'
 import { THREAD_CSS, TOP_COMMENT_CSS, DETAILS_CSS } from './comments.ts'
+import { CALLOUT_CSS } from './callout.ts'
 import { DETAIL_CSS } from './detail.ts'
 import { EXPORT_CSS } from './export-sheet.ts'
 import { NAME_CSS } from './identity.ts'
@@ -301,6 +302,7 @@ const PARTS = [
   FIGURE_CSS,
   DETAILS_CSS,
   DETAIL_CSS,
+  CALLOUT_CSS,
   DIFF_CSS,
   NUMBERS_CSS,
   THREAD_CSS,

@@ -55,7 +55,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   let lbOpener = null, zv = null;
   // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works beside it: its marks take no Tab.
   const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center');
-  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.x-btn', lightbox).focus(); }
+  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.x-btn', lightbox).focus(); }
   const lbReset = () => { const st = $('.lb-stage', lightbox); if (st) marksRo.unobserve(st); lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {
     lbReset();
@@ -105,10 +105,10 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   lightbox.addEventListener('pointerover', (e) => hotPin(e, true));
   lightbox.addEventListener('pointerout', (e) => hotPin(e, false));
   lightbox.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
-  function closeLightbox() { lightbox.hidden = true; hideTip(); lbReset(); sideDetail(); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; }
+  function closeLightbox() { popAside(() => { lightbox.hidden = true; hideTip(); lbReset(); }); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; }
   document.addEventListener('click', (e) => {
     const down = lbDown; lbDown = null;
-    const x = e.target.closest('.expand'); if (x) { e.preventDefault(); e.stopPropagation(); openLightbox(x.closest('.fig, .diagram-wrap')); return; }
+    const x = e.target.closest('.expand'); if (x) { e.preventDefault(); e.stopPropagation(); popAside(() => openLightbox(x.closest('.fig, .diagram-wrap'))); return; }
     const fx = e.target.closest('.frame-expand');
     if (fx) { e.preventDefault(); e.stopPropagation(); const f = $('iframe', fx.closest('.frame')); lbReset(); const big = document.createElement('iframe'); big.className = 'lb-frame'; big.src = f.src || f.dataset.src; big.title = f.title; lbBody.appendChild(big); showLightbox($('.frame-expand', fx.closest('.frame'))); return; }
     // A drag that panned is not a click; the backdrop closes only on a press and release both on it.
@@ -119,8 +119,8 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   }, true);
   document.addEventListener('keydown', (e) => {
     if (lightbox.hidden) return;
-    // Escape in the conversation pane is the pane's (a comment box closes itself); the figure closes from anywhere else.
-    if (e.key === 'Escape') { if (!e.target.closest('#conv')) { e.stopPropagation(); closeLightbox(); } return; }
+    // Escape in the conversation pane is the pane's (a comment box closes itself); from anywhere else the callout closes, then the figure.
+    if (e.key === 'Escape') { if (!e.target.closest('#conv')) { e.stopPropagation(); if (!closePop()) closeLightbox(); } return; }
     // Zoom keys act on an expanded diagram, not while typing and not with a modifier (browser zoom and shortcuts stay). A choice keeps its arrow keys.
     const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e) && !(e.target.matches('input') && e.key.startsWith('Arrow')) && ZOOM_KEYS[e.key];
     if (zk) { e.preventDefault(); e.stopPropagation(); zKey(zk); return; }
@@ -142,7 +142,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
     const f = zv.fit, v = zv.vb, z = f.w / v.w;
     zv.svg.setAttribute('viewBox', z <= 1 ? zv.attr : [v.x, v.y, v.w, v.h].join(' '));
     zv.stage.classList.toggle('zoomed', z > 1); const out = $('.lb-zoom', lightbox); if (out) out.textContent = z > 1 ? Math.round(z * 100) + '%' : 'Fitted';
-    hideTip(); drawFigurePins();
+    hideTip(); drawFigurePins(); placePop();
   }
   // Set the view, clamped: zoom from fit to 8x fit, and the view keeps at least 10% of each axis on the diagram.
   function zSet(v) {

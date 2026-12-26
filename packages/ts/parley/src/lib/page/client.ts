@@ -4,6 +4,7 @@
  */
 import { AGENT_LINE_JS } from '../agent-line.ts'
 import { ANNOTATIONS_JS, QUOTED_WORDS_JS } from './annotations.ts'
+import { CALLOUT_JS } from './callout.ts'
 import { COMMENT_FORMS_JS, COMMENTS_JS, THREADS_JS } from './comments.ts'
 import { DETAIL_JS } from './detail.ts'
 import { EXPORT_JS } from './export-sheet.ts'
@@ -112,6 +113,7 @@ const PARTS = [
   CHROME_JS,
   SYNC_JS,
   DETAIL_JS,
+  CALLOUT_JS,
   SELECTION_JS,
   COMMENTS_JS,
   ANNOTATIONS_JS,
