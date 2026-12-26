@@ -32,9 +32,8 @@ person.
   in, so the published package has none.
 - The `parley` skill's hand-written notes are in `plugin/plugins/parley/skills/parley/`, with one
   folder per workflow skill beside it. They use bare frontmatter keys and no `kind` or `plugin`:
-  the folder sets both. The plugin packs at the repository root (`.claude-plugin/`, `.agents/`,
-  `.cursor-plugin/`, `.pi/`) and `THIRD-PARTY-NOTICES` are built from the notes and the package by
-  a release, with Skillwright. Never edit them by hand.
+  the folder sets both. The plugin packs in `packs/` and `THIRD-PARTY-NOTICES` are built from the
+  notes and the package by a release, with Skillwright. Never edit them by hand.
 - The site lives in `site/`. Its workflow publishes it on every merge to `main`.
 
 ## Commits

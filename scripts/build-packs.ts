@@ -1,7 +1,7 @@
 /**
- * Rebuilds the plugin packs at the repository root from the plugin notes and the built skill
- * folder. osdlc/marketplace copies the packs from here and lists them
- * as `parley@osdlc`.
+ * Rebuilds the plugin packs in packs/ from the plugin notes and the built skill folder.
+ * osdlc/marketplace copies the packs from there and lists them as `parley@osdlc`. They are not at
+ * the repository root, where the manifests would make this repository a marketplace too.
  *
  *   node scripts/build-packs.ts
  *
@@ -16,8 +16,8 @@
  * 3. Assemble the Skillwright vault in build/plugin-vault/: plugin/ (skillwright.md and the notes)
  *    with the skill folder in plugins/parley/skills/parley/. Run `scripts/skillwright build` on it
  *    with `--out build/packs/`.
- * 4. Replace the pack folders at the root (.claude-plugin, .agents, .cursor-plugin, .pi) with the
- *    output, and THIRD-PARTY-NOTICES with the skill folder's, the licenses of the packages
+ * 4. Replace packs/ (.claude-plugin, .agents, .cursor-plugin and .pi in it) with the output, and
+ *    THIRD-PARTY-NOTICES at the root with the skill folder's, the licenses of the packages
  *    `parley.mjs` bundles. No pack file is left executable: the Version Packages pull request is
  *    committed through the GitHub API, and the commit step refuses any changed file with an
  *    executable mode. The skill runs `parley.mjs` as `node parley.mjs`.
@@ -49,6 +49,8 @@ const PLUGIN_NOTE = join(ROOT, 'plugin', 'plugins', 'parley', 'parley.md')
 const SKILL = join(PACKAGE, 'build', 'skill', 'parley')
 const VAULT = join(ROOT, 'build', 'plugin-vault')
 const OUT = join(ROOT, 'build', 'packs')
+/** The committed packs. osdlc/marketplace's plugins.json names this folder as parley's `path`. */
+const DEST = join(ROOT, 'packs')
 const NOTICES = 'THIRD-PARTY-NOTICES'
 
 /** The folders Skillwright builds, one per harness, and the manifest in each that holds the version. */
@@ -172,20 +174,16 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   const unexpected = built.filter((name) => !PACKS.some((p) => p.root === name))
   if (unexpected.length)
     throw new Error(`skillwright built ${unexpected.join(', ')}, which no pack owns`)
-  for (const pack of PACKS) {
-    rmSync(join(ROOT, pack.root), { recursive: true, force: true })
-    cpSync(join(OUT, pack.root), join(ROOT, pack.root), { recursive: true })
-    dropExecutable(join(ROOT, pack.root))
-  }
+  rmSync(DEST, { recursive: true, force: true })
+  cpSync(OUT, DEST, { recursive: true })
+  dropExecutable(DEST)
   cpSync(join(SKILL, NOTICES), join(ROOT, NOTICES))
 
   const bundle = readFileSync(join(SKILL, 'parley.mjs'))
   const problems = [
-    ...packProblems(ROOT, version, bundle, readOrUndefined),
+    ...packProblems(DEST, version, bundle, readOrUndefined),
     ...stampProblems(bundle.toString('utf8'), head),
-    ...PACKS.flatMap((pack) =>
-      executableFiles(join(ROOT, pack.root)).map((path) => `${path} is executable`),
-    ),
+    ...executableFiles(DEST).map((path) => `${path} is executable`),
   ]
   if (problems.length) {
     process.stderr.write(`build-packs: ${problems.join('\n  ')}\n`)

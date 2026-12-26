@@ -24,10 +24,7 @@ const SKIP = new Set([
   'test-results',
   '.moon',
   'site',
-  '.claude-plugin',
-  '.agents',
-  '.cursor-plugin',
-  '.pi',
+  'packs',
 ])
 
 function markdownFiles(dir: string): string[] {

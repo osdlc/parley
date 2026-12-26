@@ -71,14 +71,16 @@ of the marketplaces on your account.
 
 ### Pi
 
-Pi installs a package from a folder. Clone this repository, then install the pack in it:
+Pi installs a package from a folder. Clone the marketplace, then install the parley pack in it:
 
 ```sh
-git clone https://github.com/osdlc/parley
-pi install ./parley/.pi/packs/parley
+git clone https://github.com/osdlc/marketplace
+pi install ./marketplace/.pi/packs/parley
 ```
 
-`pi install` records the clone's path, and `pi list` shows it, so keep the clone where it is.
+`pi install` records the clone's path, and `pi list` shows it, so keep the clone where it is. If
+you installed from a clone of this repository, install from the marketplace's clone instead: the
+pack at `.pi/packs/parley` here is gone.
 
 ### Claude: the skill alone
 
@@ -133,10 +135,7 @@ library's reference.
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `packages/ts/parley/`    | The source of `@osdlc/parley`: the CLI, the local server, the page and the block types, with their tests, docs and examples |
 | `plugin/plugins/parley/` | The hand-written skill notes and the plugin note. The plugin packs are built from them and the package                   |
-| `.claude-plugin/`        | The Claude Code pack and its manifest (generated)                                                                          |
-| `.agents/`               | The Codex pack and its manifest (generated)                                                                                |
-| `.cursor-plugin/`        | The Cursor pack and its manifest (generated)                                                                               |
-| `.pi/`                   | The Pi package (generated)                                                                                                |
+| `packs/`                 | The plugin packs for Claude Code, Codex, Cursor and Pi, which osdlc/marketplace copies (generated)                        |
 | `THIRD-PARTY-NOTICES`    | The licenses of the packages `parley.mjs` bundles; each pack has a copy                                                   |
 | `site/`                  | The site, published from `main`                                                                                           |
 | `.github/`               | The gate that runs on every pull request, the release workflow, and the issue and pull request templates                 |
@@ -149,8 +148,9 @@ holds its changelog section. The plugin packs carry the same version. Releases a
 with [Changesets](https://changesets.dev), and the package goes to npm with provenance.
 The `marketplace` workflow then opens a pull request that lists the release in
 [osdlc/marketplace](https://github.com/osdlc/marketplace), which holds all the osdlc plugins and
-copies the packs from this repository. The marketplace manifests here stay as its input, and so
-that `parley@parley` installs made before then keep working.
+copies the packs, and parley's entry in each marketplace manifest, from `packs/` here. This
+repository is not a marketplace itself: `parley@parley`, which it used to serve, gets no more
+updates.
 
 ## Contributing
 

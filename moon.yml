@@ -60,7 +60,7 @@ tasks:
     options:
       cache: false
 
-  # Rebuilds the plugin packs at the repository root from plugin/ and the built skill folder:
+  # Rebuilds the plugin packs in packs/ from plugin/ and the built skill folder:
   #   moon run :build-packs
   # The Version Packages pull request runs it (`pnpm run version-packages`), so the packs on main
   # carry the released version. Run it by hand to try the packs locally.

@@ -16,7 +16,7 @@ direction is agreed before you spend time on it.
 | Path                     | What                                                                         |
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `packages/ts/parley/`    | The npm package `@osdlc/parley`: the CLI, the local server and the page     |
-| `plugin/plugins/parley/` | The hand-written skill notes. The plugin packs at the root are built from them |
+| `plugin/plugins/parley/` | The hand-written skill notes. The plugin packs in `packs/` are built from them |
 | `site/`                  | The site                                                                     |
 
 The package has its own

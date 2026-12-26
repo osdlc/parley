@@ -375,8 +375,8 @@ codex plugin add parley@osdlc
 cursor-agent plugin marketplace add https://github.com/osdlc/marketplace
 
 # Pi: install from a clone, and keep the clone where it is
-git clone https://github.com/osdlc/parley
-pi install ./parley/.pi/packs/parley
+git clone https://github.com/osdlc/marketplace
+pi install ./marketplace/.pi/packs/parley
 ```
 
 <p class="small">One marketplace for all four. Node 22+, Bun or Deno; nothing else to install.</p>

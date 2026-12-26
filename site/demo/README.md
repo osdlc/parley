@@ -12,7 +12,7 @@ node <the parley skill folder>/parley.mjs serve site/demo --port 4371
 ```
 
 The skill folder is in the installed plugin, or in this repository at
-`.claude-plugin/packs/parley/skills/parley/`.
+`packs/.claude-plugin/packs/parley/skills/parley/`.
 
 Open `http://127.0.0.1:4371/d/ship-email-plan` in a 1440 by 900 window at 2x. Each slide's image
 is a crop of one view: the whole page, the Questions tab, the thread on the finding, the diff, and

@@ -9,5 +9,10 @@ author:
   name: osdlc
 ---
 
-The parley marketplace. Its one plugin is `parley`, so the plugin id is `parley@parley`. The id
-does not change when the repository moves to another org; the owner here does.
+The root file for the parley plugin's vault. `scripts/build-packs.ts` builds it into `packs/`.
+osdlc/marketplace copies the packs and parley's entry in each manifest from there, and people install
+`parley@osdlc` from it.
+
+The name here is only for trying local packs: `claude plugin marketplace add ./packs`, then
+`parley@parley`. It is not `osdlc`, because Claude Code keeps one marketplace per name, and adding
+the local one would replace the real one and break every other osdlc plugin.

@@ -10,7 +10,7 @@ On a push to `main` with changesets here, the `packages-publish` workflow opens 
 Version Packages pull request. It runs `pnpm run version-packages`: `changeset version` bumps the
 package's version and writes the changelog entry, which `scripts/changeset-version.ts` rewrites in
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) form, then the lockfile is refreshed and
-the plugin packs at the repository root are rebuilt for the new version. Merging that pull request
+the plugin packs in `packs/` are rebuilt for the new version. Merging that pull request
 publishes the package to npm and makes the git tag and the GitHub release.
 
 Do not edit `packages/ts/parley/package.json`'s version or `CHANGELOG.md` by hand.

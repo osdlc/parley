@@ -60,6 +60,6 @@ The hand-written skill notes are in `plugin/plugins/parley/skills/parley/` at th
 with one folder per workflow skill beside it. Nothing generated is committed in this package:
 `pnpm run bundle` builds the skill into `build/skill/`, which the tests, `size` and the plugin
 packs read, and `pnpm run claude-skill` builds the Claude skill bundle
-(`build/claude-skill/parley-skill.zip`) from it. The packs at the repository root are built by a
-release; never edit them by hand. See
+(`build/claude-skill/parley-skill.zip`) from it. The packs in `packs/` at the repository root are built
+by a release; never edit them by hand. See
 [docs/planning/development.md](docs/planning/development.md#the-skill-bundle).

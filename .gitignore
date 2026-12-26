@@ -5,7 +5,7 @@ node_modules/
 packages/ts/parley/build/
 packages/ts/parley/dist/
 # The pack build's assembled vault and output (`pnpm run build-packs`); the packs themselves are
-# committed at the root.
+# committed in packs/.
 /build/
 test-results/
 playwright-report/

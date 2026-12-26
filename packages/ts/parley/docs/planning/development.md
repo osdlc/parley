@@ -50,11 +50,11 @@ the skill folder into `build/skill/parley/` in this package, for the tests, `siz
 the plugin packs. `moon run parley:bundle-check` fails when the field reference is stale or a note
 is malformed.
 
-The parley plugin reaches users from its marketplace, the root of the osdlc/parley repository. The
-Version Packages pull request builds the packs with Skillwright from `plugin/` and
-`build/skill/parley/` (`scripts/build-packs.ts` at the repository root) and checks that every
-pack's manifest names the new version and holds the built `parley.mjs`. The packs are never edited
-by hand.
+The parley plugin reaches users from osdlc/marketplace, which copies the packs from `packs/` at the
+root of this repository. The Version Packages pull request builds them with Skillwright from
+`plugin/` and `build/skill/parley/` (`scripts/build-packs.ts` at the repository root) and checks
+that every pack's manifest names the new version and holds the built `parley.mjs`. The packs are
+never edited by hand.
 
 The skill also ships on its own as a Claude skill bundle, in the Agent Skills format
 (<https://agentskills.io/specification>), for an upload to claude.ai or an unzip into Claude Code's

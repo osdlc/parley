@@ -107,10 +107,11 @@ test('dropExecutable clears the executable bits under a folder and names what it
 
 test('no committed pack file is executable', () => {
   const root = resolve(import.meta.dirname, '..')
-  const listed = execFileSync('git', ['ls-files', '-s', '--', ...PACKS.map((p) => p.root)], {
+  const listed = execFileSync('git', ['ls-files', '-s', '--', 'packs'], {
     cwd: root,
     encoding: 'utf8',
   })
+  for (const pack of PACKS) assert.ok(listed.includes(`\tpacks/${pack.manifest}\n`))
   const executable = listed
     .split('\n')
     .filter((line) => line.startsWith('100755 '))
