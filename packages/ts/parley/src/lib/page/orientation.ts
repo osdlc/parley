@@ -135,12 +135,16 @@ export const ORIENTATION_JS = `\
   }
   placeExport();
 
-  // ---- the first-visit card: shown until closed, which the answers file keeps (settings.intro).
-  // renderComments draws it once the answers are in.
+  // ---- the first-visit card: shown until closed. The answers file keeps the close
+  // (settings.intro), so another browser has it, and this browser keeps it too (INTRO_CLOSED), so a
+  // new document from the same server does not show the card again. renderComments draws it once
+  // the answers are in.
   const intro = $('#intro'), introCtl = $('#intro-on');
+  const INTRO_CLOSED = 'parley:intro-closed';
+  function introClosedHere() { try { return !!localStorage.getItem(INTRO_CLOSED); } catch { return false; } }
   if (body.classList.contains('static')) $('#set-doc-where').textContent = 'Kept with your answers: in this browser, and in the file you export.';
   function renderIntro() {
-    const on = !(answers.settings && answers.settings.intro);
+    const on = !(answers.settings && answers.settings.intro) && !introClosedHere();
     intro.hidden = !on; introCtl.checked = on; if (!on) return;
     const n = qCounts().total, wide = beside('right'), then = body.classList.contains('static') ? ', and Export your answers.' : '.';
     // Where the conversation starts closed the card is a strip over the reading.
@@ -153,6 +157,7 @@ export const ORIENTATION_JS = `\
   function setIntro(on) {
     const s = { ...answers.settings };
     if (on) delete s.intro; else s.intro = new Date().toISOString();
+    try { if (on) localStorage.removeItem(INTRO_CLOSED); else localStorage.setItem(INTRO_CLOSED, s.intro); } catch {}
     if (Object.keys(s).length) answers.settings = s; else delete answers.settings;
     renderIntro(); save();
   }
