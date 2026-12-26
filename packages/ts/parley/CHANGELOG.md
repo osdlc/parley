@@ -9,6 +9,33 @@ Versions 0.1.0 to 0.2.2 shipped only as plugin packs and have no git tag.
 
 ## [Unreleased]
 
+## [0.9.0] - 2026-12-26
+
+### Added
+
+- 07bcb02: the canvas layout. A document with `layout: "canvas"` now shows its blocks as cards on a dotted plane, laid out in reading order from left to right and top to bottom: a heading shares a card with the block after it, prose takes a narrow card, figures, diagrams, tables and listings a wide one, and each card shows its block as the reading does. Drag the empty plane, hold Space and drag, or scroll to pan; Ctrl or Cmd with the wheel, a pinch, `+` and `-`, or the zoom control at the bottom right zoom, and Fit (`0`) frames every card. A line along the bottom shows the cards, the questions and threads, and the view, which drags to pan. Selection, `j` and `k`, the pins, the line, threads and questions, comments on selected words, the expanded figure and Show in page work on the cards; Show in page pans and zooms to the place and flashes it, and a drawing's part opens its callout under it in the card. A pinned panel makes room beside the plane; on Rail or Hover it opens over it. The zoom keys are listed in Settings and the command palette only on a canvas. A new Layout setting, in the corner's fold-out and in Settings, picks Linear or Canvas for one document in this browser; the document's `layout` is the default, so a linear document can be read as a canvas too. On a phone and in print the page reads as one column. The answers file does not change.
+- fc52947: a part of a drawing opens its detail in a callout under it, in the reading and in the expanded figure, and the list under the drawing is a numbered index. Each side panel has a button that keeps it pinned beside the reading, as a strip of icons at the edge, or hidden until its button is hovered or focused; the browser keeps the choice for each panel. The Threads tab names the selected item in one line instead of repeating its detail, and the new-thread form opens at the foot of the tab, under the threads. The answers file does not change.
+
+  Fixed: the words of a selected condition in SQL can be read on its highlight, in light and dark.
+
+### Changed
+
+- 69c73f9: every shortened text on the page is cut the same way, up to its limit and with no space before the "…".
+
+  Fixed: selecting an item, going to a question and going to a comment in the file viewer scroll at once for a reader who asked for reduced motion, as the page's other scrolls do.
+
+### Fixed
+
+- 7a9fc24: in an expanded figure with the panel open, Shift+Tab now walks back over the same stops Tab walks forward. Before, Shift+Tab from the panel could land on a comment pin that Tab never reaches, and skipped the section heading.
+- 22e644a: long inline code no longer reaches a few pixels past its column, or makes a thread scroll sideways, where a line of it breaks.
+
+  Fixed: when a document is left half written and cut before its blocks, the open page keeps its last version and says it cannot load the new one. Before, the server treated the file as something other than a document and the page said nothing.
+- 7ced81a: in Safari, the comment button for words selected inside a drawing showed at the top of the page, under the status island, not beside the words. The button now also moves below the words when above them it would sit under the top bar.
+- 8def9b2: two `parley serve` commands started for one folder at the same moment no longer start two servers now and then. The second prints the link of the first, as it does when the first already runs.
+- 086ee2a: in a table, a click on any cell selects the row, as a click on its first cell did: the outline covers the row, and the conversation names it with Comment. Tab stops once on each row. Words selected in a cell still make a comment on that cell.
+
+  Fixed: a comment on a table's cell, on a chart's mark, line or band, or on a matrix's column shows in the Threads tab, and a new reply to it counts in the index and in `status`. Before, neither showed it.
+
 ## [0.8.0] - 2026-12-26
 
 ### Added
