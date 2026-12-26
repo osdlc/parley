@@ -133,7 +133,7 @@ dependencies; `moon run :check` runs every check from a fresh clone.
 
 `pnpm run size` prints the size of the built `parley.mjs` (`build/skill/parley/`) and of the
 largest rendered page among the `examples/**/*.json` documents (it names which), with the headroom
-to each limit, and exits 1 when either is over. The limits are 832 KB for `parley.mjs` and 400 KB
+to each limit, and exits 1 when either is over. The limits are 832 KB for `parley.mjs` and 448 KB
 for the page, set at the top of `scripts/size-budget.ts`. The moon task `parley:size` builds the
 bundle first. Code a page loads from a CDN at run time (pdf.js) is not counted.
 `moon run parley:check` runs it.
