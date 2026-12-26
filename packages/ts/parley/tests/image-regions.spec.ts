@@ -151,13 +151,14 @@ test.describe('regions on a figure', () => {
     await page.close()
   })
 
-  test('a click selects the region, lights its row, and a comment goes to it', async () => {
+  test('a click selects the region, opens its detail there, and a comment goes to it', async () => {
     const page = await open('checkout-regions')
     await page.locator('.rg[data-node="mockup.address"]').click()
     await expect(page.locator('body')).toHaveClass(/right-open/)
     await expect(page.locator('.rg[data-node="mockup.address"]')).toHaveClass(/\bon\b/)
-    // The selection opens the figure's detail in the reading, with the region's row lit.
-    await expect(page.locator('#more-mockup')).toHaveAttribute('open', '')
+    // Its detail opens in a callout under it; the figure's own fold stays shut, with the region's row lit.
+    await expect(page.locator('.node-pop')).toBeVisible()
+    await expect(page.locator('#more-mockup')).not.toHaveAttribute('open')
     await expect(page.locator('#more-mockup tr[data-node="mockup.address"]')).toHaveClass(/\bon\b/)
     await shoot(page, 'selected')
     await page.locator('#comment-here').click()
