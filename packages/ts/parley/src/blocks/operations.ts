@@ -50,7 +50,7 @@ export const shape = {
 function opHtml(op: Operation, n: number, language?: string): string {
   const code = (s: string) => `<pre class="code">${tint(escapeHtml(s), language)}</pre>`
   return `<h2>${n}. ${escapeHtml(op.title)}</h2>
-<div class="kicker"><span class="chips"><span class="chip">${escapeHtml(op.kind)}</span><span class="chip ${oneOf(op.risk, RISKS, '')}">${escapeHtml(op.risk)} risk</span><span class="chip">${op.reversible ? 'reversible' : 'not reversible'}</span></span>${op.target ? ` · <code>${escapeHtml(op.target)}</code>` : ''}</div>
+<div class="kicker"><span class="chips"><span class="chip kind-op">${escapeHtml(op.kind)}</span><span class="chip ${oneOf(op.risk, RISKS, '')}">${escapeHtml(op.risk)} risk</span><span class="chip">${op.reversible ? 'reversible' : 'not reversible'}</span></span>${op.target ? ` · <code>${escapeHtml(op.target)}</code>` : ''}</div>
 ${prose(op.detail)}
 ${op.code ? `<section><h3 class="sub">Code</h3>${code(op.code)}</section>` : ''}
 ${op.before || op.after ? `<section><div class="diff"><div><h3 class="sub">Before</h3>${code(op.before ?? '—')}</div><div><h3 class="sub">After</h3>${code(op.after ?? '—')}</div></div></section>` : ''}

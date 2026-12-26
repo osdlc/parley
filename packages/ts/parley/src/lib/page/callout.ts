@@ -32,7 +32,7 @@ export const CALLOUT_CSS = `\
 .node-pop > .more-body { padding: 2px 14px 10px; max-height: min(46vh, 22rem); overflow: auto; font-size: 13px; }
 .node-pop > .more-body:empty { display: none; }
 /* A region's detail stands for the region too, and its box in the figure has the mark. */
-#left .node-pop > .more-body.on { outline: 0; background: none; }
+#left .node-pop > .more-body[data-node].on { outline: 0; background: none; }
 .pop-foot { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 8px 10px 8px 14px; border-top: 1px solid var(--line); font-size: 12px; color: var(--muted); }
 @media (max-width: 760px) { .node-pop { width: 100%; } }
 @media print { .node-pop { display: none; } }

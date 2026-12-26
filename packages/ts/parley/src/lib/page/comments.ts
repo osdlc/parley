@@ -37,7 +37,6 @@ export const DETAILS_CSS = `\
 .node.on { order: -1; }
 .node:not(.on) > .node-questions { display: none; }
 .node-title { font-size: 12px; font-weight: 500; color: var(--muted); margin: 0 0 6px; cursor: pointer; }
-.node.on > .node-title { color: var(--fg); font-size: 13px; }
 #right > .elsewhere { order: 0; margin: 8px 0 0; }
 #right > .empty { order: 2; margin: 4px 0; font-size: 13px; }
 #docpane .node { display: block; }
@@ -123,7 +122,11 @@ export const TOP_COMMENT_CSS = `\
 .show-in { color: var(--accent); }
 .thread > .show-in { margin: 4px 0 0 24px; }
 .here { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
-.here .eyebrow { flex: 1; }
+.here-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; }
+.here-name b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.here-name :is(.more-n, .chip) { flex: none; }
+/* The line above names the item already. */
+.node.on > .node-title { display: none; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .filter { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--pane); color: var(--muted); font-size: 12px; cursor: pointer; }
 .filter[aria-pressed="true"] { background: var(--fg); color: var(--pane); border-color: var(--fg); }
@@ -157,11 +160,19 @@ export const COMMENTS_JS = `\
   }
   /** Point a Show in page control at a place, and name the place. */
   function showsPlace(b, of, name, words = 'Show in page') { b.dataset.show = of; b.title = words + ': ' + name; b.setAttribute('aria-label', b.title); }
+  /** The selected item in one line: its number, its title and its kind. */
+  function nameHere() {
+    const t = DATA.nodeTitles[selected] || selected, rg = $('#left .rg[data-node="' + CSS.escape(selected) + '"]'), h = $('#node-' + CSS.escape(selected) + ' > .node-title');
+    // A section's hidden title is "2. Its title".
+    const n = rg ? rg.dataset.n : h && h.textContent.endsWith('. ' + t) ? h.textContent.slice(0, -t.length - 2) : '';
+    const m = pop && pop.id === selected ? pop.el : moreOf(selected), kind = m && $('.kicker [class*="kind-"]', m);
+    $('#here-name').innerHTML = (n ? '<span class="more-n">' + esc(n) + '</span>' : '') + '<b title="' + esc(t) + '">' + esc(t) + '</b>' + (kind ? kind.outerHTML : '');
+  }
   /** The Threads tab's rows around the sections: On this item, Elsewhere, and the empty line. */
   function renderHere() {
     const sec = selected && DATA.sectionOf[selected]; const on = !!sec && sec !== DATA.doc;
     $('#here').hidden = !on; $('#comment-here').dataset.commentOn = on ? sec : ''; if (on) showsPlace($('#show-here'), 'n:' + selected, DATA.nodeTitles[selected] || DATA.nodeTitles[sec] || sec);
-    popCounts();
+    if (on) nameHere(); popCounts();
     const others = $$('#right > .node.has:not(.on)').length;
     const el = $('#right > .elsewhere'); if (el) el.hidden = !on || !others;
     const em = $('#right > .empty'); if (em) em.hidden = on || others > 0;
