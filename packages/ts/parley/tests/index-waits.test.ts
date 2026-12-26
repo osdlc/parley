@@ -64,6 +64,28 @@ describe('waitsOn', () => {
     expect(waitsOn(DOC, on('p'), false).unread).toBe(1)
     expect(waitsOn(DOC, on('x'), false).unread).toBe(1)
   })
+  test('counts a new reply on a table cell, whose thread shows with its row', () => {
+    const doc = {
+      ...DOC,
+      blocks: [
+        {
+          id: 't',
+          type: 'table',
+          columns: [
+            { id: 'a', title: 'A' },
+            { id: 'b', title: 'B' },
+          ],
+          rows: [{ id: 'r', cells: { a: 'One', b: 'Two' } }],
+        },
+      ],
+    } as unknown as ParleyDoc
+    const on = (node: string) =>
+      answers({
+        comments: [{ id: 'c', node, text: 'C', at: AT, sent: AT, replies: [agent('a1')] }],
+      })
+    expect(waitsOn(doc, on('r.b'), false).unread).toBe(1)
+    expect(waitsOn(doc, on('r.gone'), false).unread).toBe(0)
+  })
   test('skips a malformed comment, reply list or choice, as the index did before', () => {
     const odd = {
       ...answers(),

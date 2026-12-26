@@ -69,6 +69,8 @@ export interface Page {
   nav: Section[]
   /** Titles for selectable nodes that live inside a section (e.g. columns inside a table). */
   titles?: Record<string, string>
+  /** For a node inside a block that no section's HTML holds (a table's cell), the section that lists it. */
+  within?: Record<string, string>
   /** Optional links to sibling pages. */
   links?: { href: string; label: string }[] | undefined
   /**
@@ -98,8 +100,9 @@ export interface PlacedQuestion {
 
 /**
  * Map every selectable node id to the Threads section that shows its comments; a block maps to its
- * first section, the document id to the whole-document section. A comment on any other node has no
- * section, so the page does not show it.
+ * first section, a node its block places (`within`: a table's cell, a chart's mark) to that section,
+ * the document id to the whole-document section. A comment on any other node has no section, so the
+ * page does not show it.
  */
 export function sectionOf(page: Page): Record<string, string> {
   const out: Record<string, string> = Object.create(null)
@@ -109,6 +112,8 @@ export function sectionOf(page: Page): Record<string, string> {
     if (e.blockId) out[e.blockId] ??= e.id
     for (const m of e.html.matchAll(/data-node="([^"]+)"/g)) if (m[1]) out[m[1]] ??= e.id
   }
+  for (const [id, section] of Object.entries(page.within ?? {}))
+    if (out[section]) out[id] ??= out[section]
   return out
 }
 

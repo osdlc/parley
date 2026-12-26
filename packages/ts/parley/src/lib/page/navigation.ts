@@ -329,9 +329,11 @@ export const SELECTION_JS = `\
     const e = DATA.nav.find((x) => x.id === el.dataset.node); const title = DATA.nodeTitles[el.dataset.node] || el.textContent.trim();
     return e && e.n != null ? e.n + '. ' + title : title;
   }
+  // A table row is one item: its cells have ids for comments, but a click on one, or Tab, goes to the row.
+  const CELL = '.dt td, .dt-fields dd';
   function itemKeys() {
     $$('#left [data-node]').forEach((el) => {
-      if (el.hasAttribute('tabindex') || el.matches('button, a[href]') || el.querySelector('.node-btn')) return;
+      if (el.matches(CELL) || el.hasAttribute('tabindex') || el.matches('button, a[href]') || el.querySelector('.node-btn')) return;
       el.tabIndex = 0;
       // A step is a button. Any other item keeps its own role, so a row stays a row; one shared hint says Enter does something.
       // A lane in a drawing's legend is a button too.
@@ -369,7 +371,7 @@ export const SELECTION_JS = `\
     const sel = e.target.closest('[data-select]');
     if (sel) { e.preventDefault(); select(sel.dataset.select, { show: lightbox.hidden }); return; }
     if (e.target.closest('.thread-on')) return;
-    const node = e.target.closest('[data-node]');
+    const at = e.target.closest('[data-node]'), node = at && at.matches(CELL) ? at.parentElement : at;
     if (!node || (node.closest('#left') && pickedWords(e))) return;
     // On a phone the contents cover the reading, so a row picked there closes them.
     if (node.closest('#nav')) { e.preventDefault(); if (phoneMq.matches) openPane('nav', false); }
