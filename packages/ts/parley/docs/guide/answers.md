@@ -87,7 +87,7 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   Agent chat tab with the focus in its message box.
   `Esc` takes one step at a time: it closes a callout, closes the new-thread form with its words
   kept, goes back from the open thread or the question to its tab, closes the item's fold, then clears the selection, then closes
-  a floating conversation. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
+  a conversation that lies over the reading. A pinned one stays open and gives the focus back. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
   a dialog, the lightbox or the file viewer is open.
 - `⌘K` on a Mac, `Ctrl+K` elsewhere (or **Search** in the corner island), opens the command palette: one
   list of commands (every key above, every Settings choice, Send, Export, Finish review), the

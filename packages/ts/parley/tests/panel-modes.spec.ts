@@ -275,6 +275,61 @@ test('a rail stands clear of a banner over the reading', async () => {
   }
 })
 
+test('a picked mode holds on the page when the browser stores nothing', async () => {
+  const context = await browser.newContext({ viewport: { width: 1280, height: 844 } })
+  const page = cspSafe(await context.newPage()) as Page
+  await page.addInitScript(
+    `Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('no storage', 'SecurityError') } })`,
+  )
+  await page.goto(`http://127.0.0.1:${port}/d/${ID}`)
+  await page.waitForFunction(
+    `document.querySelector('#persist')?.textContent === 'saved to server'`,
+  )
+  await pick(page, 'right', 'rail')
+  await expect(page.locator('[data-rail="right"]')).toBeVisible()
+  await pick(page, 'right', 'hover')
+  await expect(page.locator('[data-rail="right"]')).toBeHidden()
+  await expect(page.locator(PANEL.right)).toBeHidden()
+  await pick(page, 'nav', 'pinned')
+  await expect(page.locator(PANEL.nav)).toBeVisible()
+  await expect(page.locator('body')).toHaveClass(/nav-aside/)
+  await context.close()
+})
+
+for (const style of STYLES)
+  test(`${style}: Esc leaves a pinned conversation open, and closes one that lies over the reading`, async () => {
+    for (const [width, mode, stays] of [
+      [1400, 'pinned', true],
+      [900, 'pinned', false],
+      [1400, 'hover', false],
+      [1400, 'rail', false],
+      [390, 'pinned', false],
+    ] as const) {
+      const page = await open(style, { right: mode }, width)
+      await setOpen(page, 'right', true)
+      await page.keyboard.press('Escape')
+      expect(await isOpen(page, 'right'), `${width} px, ${mode}`).toBe(stays)
+      await page.context().close()
+    }
+  })
+
+test('the reading moves over for a pinned conversation from 1000 px', async () => {
+  for (const [width, moves] of [
+    [999, false],
+    [1000, true],
+  ] as const) {
+    const page = await open('islands', { right: 'pinned' }, width)
+    await setOpen(page, 'right', true)
+    expect(
+      await page.evaluate(`document.body.classList.contains('right-aside')`),
+      `${width} px`,
+    ).toBe(moves)
+    const box = (await page.locator(PANEL.right).boundingBox())!
+    expect((await words(page))[1] <= box.x, `${width} px`).toBe(moves)
+    await page.context().close()
+  }
+})
+
 test('a phone keeps its sheets: no panel button and no rail, whatever is stored', async () => {
   const page = await open('islands', { nav: 'rail', right: 'hover' }, 390)
   await expect(page.locator('.rail:visible')).toHaveCount(0)

@@ -107,7 +107,7 @@ parley; this file is for people changing it.
 - What closes gives the focus back. A pane gives it to where the keyboard opened it from, else to
   its button; a sheet to what opened it, or to the button of the fold-out that now hides that.
 - Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then a callout, the new-thread form, the open thread, the
-  item's fold, the selection, then a floating conversation.
+  item's fold, the selection, then a conversation over the reading. A pinned one stays open and gives the focus back.
 - A click on an item opens a pinned conversation on a screen wider than 1100px, in both styles; in
   Islands the reading moves aside for it. Anywhere else the conversation would cover the reading, so
   it stays closed.

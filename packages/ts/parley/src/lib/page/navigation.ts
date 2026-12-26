@@ -98,7 +98,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   const store = (k, v) => { try { localStorage.setItem('parley:pane:' + k, v); } catch {} };
   const stored = (k) => { try { return localStorage.getItem('parley:pane:' + k); } catch { return null; } };
   // Where each pane sits (SITS_JS), as the script before the first paint has it.
-  const { narrowMq, phoneMq, roomMq, modeOf, loose, floats, aside, startsOpen, sitClasses } = parleySits;
+  const { narrowMq, phoneMq, roomMq, picked, modeOf, loose, floats, aside, beside, startsOpen, sitClasses } = parleySits;
   const isOpen = (k) => body.classList.contains(k + '-open');
   let tab = 'threads';
   function syncToggles() { $$('[data-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(isOpen(b.dataset.toggle)))); }
@@ -113,7 +113,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
     if (on && phoneMq.matches) openPane(k === 'nav' ? 'right' : 'nav', false);
-    if (remember && (aside(k) || !floats(k))) store(k, on ? '1' : '0');
+    if (remember && beside(k)) store(k, on ? '1' : '0');
     syncToggles(); marksSoon();
     if (had) focusBack(p.from, p.btn);
     if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
@@ -124,6 +124,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     const to = k === 'nav' ? $$('.nav-item.on, .nav-item, .nav-block', p.el).filter((x) => x.getClientRects().length).sort((a, b) => b.matches('.on') - a.matches('.on'))[0] : $('[data-tab][aria-selected="true"]', p.el);
     if (to) to.focus({ preventScroll: true });
   }
+  /** Give the focus back as closing does, and leave the pane open. */
+  function leavePane(k) { const p = PANES[k]; if (p.el.contains(document.activeElement)) { focusBack(p.from, p.btn); p.from = null; } }
   function openRight(on) { openPane('right', on); }
   /** The style, the width or a mode changed. A pane that sits another way now starts as that way does; an open conversation stays when it becomes a column. */
   function placePanes() {
@@ -328,12 +330,12 @@ export const SELECTION_JS = `\
     const e = DATA.nav.find((x) => x.id === el.dataset.node); const title = DATA.nodeTitles[el.dataset.node] || el.textContent.trim();
     return e && e.n != null ? e.n + '. ' + title : title;
   }
-  // A lane in a drawing's legend is one too.
   function itemKeys() {
     $$('#left [data-node]').forEach((el) => {
       if (el.hasAttribute('tabindex') || el.matches('button, a[href]') || el.querySelector('.node-btn')) return;
       el.tabIndex = 0;
       // A step is a button. Any other item keeps its own role, so a row stays a row; one shared hint says Enter does something.
+      // A lane in a drawing's legend is a button too.
       if (el instanceof SVGElement || el.matches('.chip')) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', stepName(el)); }
       else el.setAttribute('aria-describedby', 'item-hint');
     });
@@ -391,9 +393,9 @@ export const SELECTION_JS = `\
     if ((isTyping(e) && !(e.key === 'Escape' && e.target.closest('#qpane'))) || (sheetOpen() && e.key !== 'Escape')) return;
     if (!lb && (e.key === 'n' || e.key === 'p' || e.key === 'N' || e.key === 'P')) { e.preventDefault(); stepQuestion(e.key.toLowerCase() === 'n' ? 1 : -1, e.shiftKey); return; }
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); if (pop && pop.at === e.target) enterPop(); return; }
-    // Esc takes one step at a time: the callout, the new-thread form, the open thread, the question, the item's fold, the selection, a floating conversation. What
+    // Esc takes one step at a time: the callout, the new-thread form, the open thread, the question, the item's fold, the selection, a conversation over the reading (a pinned one stays, and gives the focus back). What
     // lies over the page closes first: a sheet, the meter's legend, the button on selected words.
-    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !closePop() && !leaveForm() && !(right.getClientRects().length && closeThread()) && !leaveQuestion() && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
+    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !closePop() && !leaveForm() && !(right.getClientRects().length && closeThread()) && !leaveQuestion() && !closeMore()) { if (selected) select(null); else if (!beside('right')) openRight(false); else leavePane('right'); }
     if (!lb && (e.key === 'j' || e.key === 'k')) {
       const i = ORDER.indexOf(DATA.sectionOf[selected] || selected);
       const next = e.key === 'j' ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);

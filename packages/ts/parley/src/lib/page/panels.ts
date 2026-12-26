@@ -73,24 +73,28 @@ body.right-aside.right-open { --from-conv: calc(var(--conv-w) / 2 + 11px); }
  * What decides where a panel sits. The script before the first paint holds it as `parleySits`
  * (`PANES_BOOT_JS`), and the page's own script takes it from there. It uses `root` and `stored`.
  *
+ * - `picked`: the modes picked on this page, which hold where the browser stores nothing.
  * - `modeOf`: the mode the reader picked for a panel, else the style's own.
  * - `loose`: the panel closes by itself, like the fold-outs: Rail, Hover, and the contents where
  *   there is no room to pin them.
  * - `floats`: it is a card over the page, not a column of it.
  * - `aside`: a card the reading moves over for.
+ * - `beside`: it sits beside the reading, as a column or as such a card.
  * - `startsOpen`: a pinned panel starts as the reader left it. At first a column is open (the
  *   conversation when the page has questions or findings) and a card is closed.
  */
 export const SITS_JS = `\
   const narrowMq = matchMedia('(max-width: 1100px)'), phoneMq = matchMedia('(max-width: 760px)'), roomMq = matchMedia('(min-width: 1000px)');
   const bars = () => root.dataset.style === 'bars';
-  const modeOf = (k) => { const m = phoneMq.matches ? '' : stored(k + ':mode'); return ['pinned', 'rail', 'hover'].includes(m) ? m : k === 'nav' && (phoneMq.matches || !bars()) ? 'hover' : 'pinned'; };
+  const picked = {};
+  const modeOf = (k) => { const m = phoneMq.matches ? '' : picked[k] || stored(k + ':mode'); return ['pinned', 'rail', 'hover'].includes(m) ? m : k === 'nav' && (phoneMq.matches || !bars()) ? 'hover' : 'pinned'; };
   const loose = (k) => modeOf(k) !== 'pinned' || (k === 'nav' && narrowMq.matches);
   const floats = (k) => !bars() || narrowMq.matches || loose(k);
   const aside = (k) => floats(k) && !loose(k) && (k === 'nav' || roomMq.matches);
-  const startsOpen = (k) => { const s = stored(k); return !loose(k) && (s === '1' ? aside(k) || !floats(k) : s === null && !floats(k) && (k === 'nav' || document.body.hasAttribute('data-details'))); };
+  const beside = (k) => aside(k) || !floats(k);
+  const startsOpen = (k) => { const s = stored(k); return !loose(k) && (s === '1' ? beside(k) : s === null && !floats(k) && (k === 'nav' || document.body.hasAttribute('data-details'))); };
   const sitClasses = (k) => { const c = document.body.classList; c.toggle(k + '-float', floats(k)); c.toggle(k + '-aside', aside(k)); c.toggle(k + '-rail', modeOf(k) === 'rail'); };
-  return { narrowMq, phoneMq, roomMq, modeOf, loose, floats, aside, startsOpen, sitClasses };`
+  return { narrowMq, phoneMq, roomMq, picked, modeOf, loose, floats, aside, beside, startsOpen, sitClasses };`
 
 /** The menu and the rails. `placePanes` (DOCKS_JS) puts a mode into effect. */
 export const PANELS_JS = `\
@@ -103,10 +107,10 @@ export const PANELS_JS = `\
     at.addEventListener('keydown', (e) => {
       if (menu.hidden) return;
       if (e.key === 'Escape') { e.stopPropagation(); btn.focus(); show(false); return; }
-      const step = { ArrowDown: 1, ArrowUp: 2 }[e.key]; if (step) { e.preventDefault(); items[(items.indexOf(document.activeElement) + step) % 3].focus(); }
+      const step = { ArrowDown: 1, ArrowUp: items.length - 1 }[e.key]; if (step) { e.preventDefault(); items[(items.indexOf(document.activeElement) + step) % items.length].focus(); }
     });
     // Pinned opens the panel for good; the other two close it to its strip or its button.
-    menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const m = b.dataset.panelMode; btn.focus(); show(false); store(k + ':mode', m); placePanes(); openPane(k, m === 'pinned', m === 'pinned'); renderIntro(); });
+    menu.addEventListener('click', (e) => { const b = e.target.closest('button'); if (!b) return; const m = b.dataset.panelMode; btn.focus(); show(false); picked[k] = m; store(k + ':mode', m); placePanes(); openPane(k, m === 'pinned', m === 'pinned'); renderIntro(); });
   }
   $$('[data-rail] button').forEach((b) => b.addEventListener('click', (e) => { const k = b.parentElement.dataset.rail; if (b.dataset.railTab) setTab(b.dataset.railTab, true); togglePane(k, !e.detail); }));
 

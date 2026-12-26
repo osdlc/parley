@@ -29,8 +29,8 @@ export const ANNOTATIONS_JS = `\
   function scopesFor(id) {
     const out = $$('[data-node="' + CSS.escape(id) + '"], [data-block="' + CSS.escape(id) + '"]').filter((el) => !el.closest('#nav')).map((root) => ({ root }));
     for (const pre of new Set($$('.seg[data-steps~="' + CSS.escape(id) + '"]').map((seg) => seg.closest('pre')))) out.push(stepScope(pre, id));
-    const m = moreOf(id), body = pop && pop.id === id ? $('.more-body', pop.el) : m && $('.more-body', m);
-    if (body && !out.some((s) => s.root.contains(body))) out.push({ root: body });
+    const m = moreOf(id), detail = pop && pop.id === id ? $('.more-body', pop.el) : m && $('.more-body', m);
+    if (detail && !out.some((s) => s.root.contains(detail))) out.push({ root: detail });
     return out;
   }
   function textNodesOf(scope) {

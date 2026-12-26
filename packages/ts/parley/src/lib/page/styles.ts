@@ -96,7 +96,7 @@ body:not(.nav-open) .nav-pane, body:not(.right-open) .conv, body:not(.nav-open) 
 .gutter:hover::after, .gutter:focus-visible::after { left: calc(50% - 1px); width: 3px; background: var(--accent); }
 .gutter:focus-visible { outline: none; }
 body.resizing { cursor: col-resize; user-select: none; }
-/* Floating (the Islands style, and either style up to 1100 px): a pane is a card over the reading.
+/* Floating (Islands, either style up to 1100 px, and Rail and Hover at any width): a pane is a card, not a column.
    The contents open under the thumb, whose place and the title's the card's head keeps clear. */
 body.nav-float .nav-pane, body.right-float .conv { position: fixed; grid-column: auto; box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 body.nav-float .nav-pane { z-index: 11; top: 8px; left: 8px; width: min(var(--nav-card), calc(100vw - 16px)); max-height: min(640px, calc(100vh - 16px)); padding-top: var(--clear); border-radius: 18px; transform-origin: 26px 26px; animation: card-in .2s var(--ease); }

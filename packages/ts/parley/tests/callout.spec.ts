@@ -234,6 +234,37 @@ test('it follows its step when the window changes size, and fills the width on a
   await page.close()
 })
 
+for (const width of [390, 1280])
+  test(`it follows its step when the drawing scrolls sideways, ${width} px`, async () => {
+    const page = await open(width)
+    // No drawing here is wide enough to scroll by itself.
+    await page.evaluate(
+      `document.querySelector('#left svg.diagram').style.cssText = 'min-width: 2400px; max-width: none'`,
+    )
+    await node(page, 's2').click()
+    await page.waitForFunction(SETTLED)
+    const at = () =>
+      page.evaluate<{ mid: number; tip: number }>(`(() => {
+        const a = document.querySelector(${JSON.stringify(NODE('s2'))}).getBoundingClientRect()
+        const p = document.querySelector('.node-pop'), b = p.getBoundingClientRect()
+        return { mid: (a.left + a.right) / 2, tip: b.left + parseFloat(p.style.getPropertyValue('--tip')) }
+      })()`)
+    const before = await at()
+    expect(Math.abs(before.tip - before.mid)).toBeLessThan(3)
+    // Measured two frames after the scroll: the callout moves with the step, not on a later redraw.
+    await page.evaluate(`(async () => {
+      document.querySelector('#left .diagram-wrap').scrollLeft += 60
+      for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r))
+      const a = document.querySelector(${JSON.stringify(NODE('s2'))}).getBoundingClientRect()
+      const p = document.querySelector('.node-pop')
+      window.after = { mid: (a.left + a.right) / 2, tip: p.getBoundingClientRect().left + parseFloat(p.style.getPropertyValue('--tip')) }
+    })()`)
+    const after = await page.evaluate<{ mid: number; tip: number }>('window.after')
+    expect(Math.round(before.mid - after.mid)).toBe(60)
+    expect(Math.abs(after.tip - after.mid)).toBeLessThan(3)
+    await page.close()
+  })
+
 test('printing puts every detail back in its fold, and the callout returns after', async () => {
   const page = await open()
   await node(page, 's2').click()

@@ -37,7 +37,7 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lb-stage.zoomed { cursor: grab; }
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
-/* layout while a figure is expanded: the overlay stops at a conversation column; a floating conversation covers it from below the corner island, so the close button above the pane stays reachable */
+/* layout while a figure is expanded: the overlay stops at a pinned conversation, a column or a card; one that floats over the reading covers it from below the corner island, so the close button above the pane stays reachable */
 body.lb-open.right-open:not(.right-float) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
 body.lb-open.right-open.right-aside .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); }
 body.lb-open.right-open .conv { z-index: 51; }
