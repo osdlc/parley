@@ -141,7 +141,7 @@ export const ORIENTATION_JS = `\
   function renderIntro() {
     const on = !(answers.settings && answers.settings.intro);
     intro.hidden = !on; introCtl.checked = on; if (!on) return;
-    const n = qCounts().total, wide = roomMq.matches, then = body.classList.contains('static') ? ', and Export your answers.' : '.';
+    const n = qCounts().total, wide = aside('right') || !floats('right'), then = body.classList.contains('static') ? ', and Export your answers.' : '.';
     // Where the conversation starts closed the card is a strip over the reading.
     if (wide) $('.conv-head').after(intro); else $('.banners').append(intro);
     // A page with no numbered items (a markdown file in document mode) is commented by words or section.
@@ -164,7 +164,7 @@ export const ORIENTATION_JS = `\
   function showIntro() {
     // A reader who picked a tab while the answers were loading stays on it.
     if (!tabPicked && !stored('tab') && qCounts().done < qCounts().total && !answers.comments.some((c) => DATA.sectionOf[c.node] && DATA.sectionOf[c.node] !== DATA.doc)) setTab('questions');
-    if (tabPicked || intro.hidden || !roomMq.matches) return;
+    if (tabPicked || intro.hidden || !(aside('right') || !floats('right'))) return;
     // In place at once: the page is still arriving, and a slide would move the words being read.
     // The next change to a pane takes the class away.
     openRight(true); body.classList.add('still');

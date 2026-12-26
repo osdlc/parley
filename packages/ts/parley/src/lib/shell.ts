@@ -33,6 +33,7 @@ import { closeBtn, ctl, showBtn, SPRITE_HTML } from './page/icons.ts'
 import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
+import { panelBtn, RAILS_HTML } from './page/panels.ts'
 import { INTRO_HTML, type ServerInfo, SETTINGS_HTML, STALE_SERVER } from './page/orientation.ts'
 import { PALETTE_BTN_HTML, PALETTE_HTML } from './page/palette.ts'
 import { questionLink, renderQuestionBar, SEND_RULE_HTML } from './page/questions.ts'
@@ -241,7 +242,7 @@ ${NAME_SHEET_HTML}
 ${KEYS_SHEET_HTML}
 <main class="split" id="split">
   <div class="pane nav-pane" id="nav-pane">
-    <div class="pane-head nav-top"><span class="eyebrow">Contents</span>${FOLD_CLOSE}</div>
+    <div class="pane-head nav-top"><span class="eyebrow">Contents</span>${panelBtn('nav')}${FOLD_CLOSE}</div>
     <nav class="nav" id="nav" aria-label="Contents" data-live="nav">
       ${renderNav(page.nav)}
     </nav>
@@ -263,7 +264,7 @@ ${KEYS_SHEET_HTML}
     <button type="button" class="conv-grab" title="Bring the conversation back up" aria-label="Bring the conversation back up"></button>
     <div class="conv-head"><div class="tabs" role="tablist" aria-label="Conversation">
       <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true" title="Threads">${ctl('comment', 'Threads')}<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1" title="Questions">${ctl('question', 'Questions')}<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1" title="Agent chat">${ctl('chat', 'Agent chat')}<span class="tab-n" id="n-doc"></span></button>
-    </div>${closeBtn('data-conv-close aria-label="Close the conversation"', 'Close', 'Close the conversation (])')}</div>
+    </div>${panelBtn('right')}${closeBtn('data-conv-close aria-label="Close the conversation"', 'Close', 'Close the conversation (])')}</div>
     ${INTRO_HTML}
     <div class="panel" id="panel-threads" role="tabpanel" aria-labelledby="tab-threads">
       <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="filter" data-filter="" aria-pressed="true">All</button><button type="button" class="filter" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="filter" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="filter" data-filter="draft" aria-pressed="false">Drafts</button></div>
@@ -290,6 +291,7 @@ ${KEYS_SHEET_HTML}
       ${CHAT_HTML}
     </div>
   </aside>
+  ${RAILS_HTML}
 </main>
 ${LINE_HTML}
 ${NOTICE_HTML}

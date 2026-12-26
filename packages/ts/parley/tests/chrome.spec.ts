@@ -135,7 +135,7 @@ test.describe('the contents button and the floating contents', () => {
   test('Islands is the default: both panes float and start closed', async () => {
     const page = await open()
     expect(await style(page)).toBe('islands')
-    expect(await has(page, 'floating')).toBe(true)
+    expect(await has(page, 'right-float')).toBe(true)
     expect(await has(page, 'nav-open')).toBe(false)
     expect(await has(page, 'right-open')).toBe(false)
     expect(await attr(page, '#thumb', 'aria-expanded')).toBe('false')
@@ -402,7 +402,7 @@ test.describe('the Style setting', () => {
     expect(await style(page)).toBe('bars')
     expect(await stored(page, 'style')).toBe('bars')
     expect(await attr(page, '#style [data-style-choice="bars"]', 'aria-checked')).toBe('true')
-    expect(await has(page, 'floating')).toBe(false)
+    expect(await has(page, 'right-float')).toBe(false)
     // The contents open as a column; the conversation too, since the page has questions.
     expect(await has(page, 'nav-open')).toBe(true)
     expect(await has(page, 'right-open')).toBe(true)
@@ -443,13 +443,13 @@ test.describe('the Style setting', () => {
     expect(await attr(page, '#thumb', 'aria-expanded')).toBe('true')
     // Up to 1100 px the panes float and start closed; wide again, the columns come back.
     await page.setViewportSize({ width: 1000, height: 900 })
-    await page.waitForFunction(`document.body.classList.contains('floating')`, undefined, WAIT)
+    await page.waitForFunction(`document.body.classList.contains('right-float')`, undefined, WAIT)
     expect(await has(page, 'nav-open')).toBe(false)
     await page.click('#thumb')
     expect(await has(page, 'nav-open')).toBe(true)
     expect((await box(page, '.bar')).height).toBe(48)
     await page.setViewportSize({ width: 1440, height: 900 })
-    await page.waitForFunction(`!document.body.classList.contains('floating')`, undefined, WAIT)
+    await page.waitForFunction(`!document.body.classList.contains('right-float')`, undefined, WAIT)
     expect(await has(page, 'nav-open')).toBe(true)
     expect(await has(page, 'right-open')).toBe(false)
     await page.close()
@@ -465,7 +465,7 @@ test.describe('the Style setting', () => {
     // Islands has fixed widths: no gutter shows.
     await page.click('#corner-btn')
     await page.click('#corner-more [data-style-choice="islands"]')
-    expect(await has(page, 'floating')).toBe(true)
+    expect(await has(page, 'right-float')).toBe(true)
     expect(await shown(page, '.gutter')).toBe(false)
     expect(await has(page, 'nav-open')).toBe(false)
     await page.close()
@@ -684,7 +684,7 @@ test.describe('a phone', () => {
     test(`one pane at a time, as wide as the screen${init ? ', in Bars' : ''}`, async () => {
       test.setTimeout(60_000)
       const page = await open(init, 390, true)
-      expect(await has(page, 'floating')).toBe(true)
+      expect(await has(page, 'right-float')).toBe(true)
       // Nothing is wider than the screen.
       expect(await page.evaluate<number>(`document.documentElement.scrollWidth`)).toBe(390)
       for (const sel of ['#thumb', '#island-bar', '#talk', '#corner-btn']) {

@@ -179,7 +179,7 @@ export const MARKS_JS = `\
     const ib = inner.getBoundingClientRect(), phone = phoneMq.matches, conv = $('#conv');
     // A pin sits in the margin and opens to the right, as far as the reading goes and no further
     // than a floating conversation. It never passes the reading's edge, which would let it scroll sideways.
-    const edge = Math.min(left.getBoundingClientRect().right, floats() && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
+    const edge = Math.min(left.getBoundingClientRect().right, floats('right') && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
     const x = Math.min(ib.width + (phone ? 2 : 16), edge - ib.left - 18);
     const max = Math.max(18, Math.min(240, edge - ib.left - x));
     layer.style.setProperty('--pin-max', max + 'px'); layer.classList.toggle('tight', max < 160);
@@ -223,7 +223,7 @@ export const MARKS_JS = `\
    * the expanded figure shows there; for any other the figure closes.
    */
   function showInPage(kind, id) {
-    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats() && !roomMq.matches);
+    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats('right') && !aside('right'));
     if (part) { peek(); popFor(part); showInFigure(part); return; }
     let p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
     // A part of a drawing shows with its callout; words in its detail are found again where the callout holds them.

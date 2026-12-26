@@ -4,7 +4,6 @@
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
 import { closeBtn, ctl } from './icons.ts'
-import { ROOM_MQ } from './navigation.ts'
 
 /** The overlay. */
 export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden>${closeBtn('data-lb-close')}<div class="lb-body"></div></div>`
@@ -39,8 +38,8 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
 /* layout while a figure is expanded: the overlay stops at a conversation column; a floating conversation covers it from below the corner island, so the close button above the pane stays reachable */
-body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
-@media ${ROOM_MQ} { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); } }
+body.lb-open.right-open:not(.right-float) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
+body.lb-open.right-open.right-aside .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .anno { z-index: 52; }
 body.lb-open .line { z-index: 50; } body.lb-open .line-tip { z-index: 53; }

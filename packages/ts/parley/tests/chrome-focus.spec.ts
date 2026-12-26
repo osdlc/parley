@@ -426,7 +426,7 @@ test.describe('stored values', () => {
     expect(await page.evaluate(`({ ...document.documentElement.dataset })`)).toEqual({})
     for (const sel of ['#style', '#corner-more [data-pref="style"]'])
       expect(await page.locator(`${sel} [aria-checked="true"]`).textContent()).toBe('Islands')
-    expect(await has(page, 'floating')).toBe(true)
+    expect(await has(page, 'right-float')).toBe(true)
     await page.context().close()
   })
 
