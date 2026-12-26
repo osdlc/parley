@@ -7,6 +7,7 @@
  */
 import { ctl } from './page/icons.ts'
 import { escapeHtml } from './doc.ts'
+import { cut } from './prose-kit.ts'
 
 export interface SeqParticipant {
   id: string
@@ -23,8 +24,6 @@ export interface SeqMessage {
   note?: string | undefined
 }
 
-const ell = (s: string, max: number) => (s.length > max ? s.slice(0, max - 1) + '…' : s)
-
 function svgText(x: number, y: number, text: string, cls: string, anchor = 'middle'): string {
   return `<text x="${x}" y="${y}" class="${cls}" text-anchor="${anchor}">${escapeHtml(text)}</text>`
 }
@@ -35,7 +34,7 @@ function twoLines(s: string, max: number): string[] {
   const space = s.lastIndexOf(' ', max)
   // A first line under a third full reads worse than a word broken across the two.
   const at = space > max / 3 ? space : max
-  return [s.slice(0, at), ell(s.slice(at).trimStart(), max)]
+  return [s.slice(0, at), cut(s.slice(at).trimStart(), max)]
 }
 
 /** What the page shows over a drawn part whose words were cut (`data-tip`); '' when they all show. */
@@ -60,7 +59,7 @@ export function sequenceSvg(
   const parts = participants
     .map((p) => {
       const cx = x.get(p.id)!
-      const shown = ell(p.label, Math.floor((colW - 30) / 7))
+      const shown = cut(p.label, Math.floor((colW - 30) / 7))
       return `<g class="seq-part"${tipOf(p.label, shown)}><line x1="${cx}" y1="${top + headH}" x2="${cx}" y2="${height - 10}" class="lifeline"/><rect x="${cx - colW / 2 + 12}" y="${top}" width="${colW - 24}" height="${headH}" rx="6" class="part"/>${svgText(cx, top + headH / 2 + 4, shown, 'part-label')}</g>`
     })
     .join('')
@@ -74,20 +73,20 @@ export function sequenceSvg(
       if (m.kind === 'branch') {
         const bx = Math.min(x1, x2) - 60
         const full = `${label}${m.note ? ' · ' + m.note : ''}`
-        const shown = ell(full, Math.floor((Math.abs(x2 - x1) + 100) / 6.4))
+        const shown = cut(full, Math.floor((Math.abs(x2 - x1) + 100) / 6.4))
         return `<g class="seq-msg ${m.kind}" data-node="${escapeHtml(m.id)}"${tipOf(full, shown)}>${band}<rect x="${bx}" y="${y - 15}" width="${Math.abs(x2 - x1) + 120}" height="30" rx="4" class="alt"/>${svgText(bx + 8, y - 2, 'alt', 'alt-tag', 'start')}${svgText(bx + 8, y + 11, shown, 'alt-text', 'start')}</g>`
       }
       if (x1 === x2) {
         // self message: a small loop to the right
         const d = `M ${x1} ${y - 10} h 28 v 20 h -28`
-        const shown = ell(label, 44)
+        const shown = cut(label, 44)
         return `<g class="seq-msg ${m.kind}" data-node="${escapeHtml(m.id)}"${tipOf(label, shown)}>${band}<path d="${d}" class="arrow ${m.kind}" marker-end="url(#${m.kind === 'return' ? 'open' : m.kind === 'emit' ? 'open' : 'head'})"/>${svgText(x1 + 34, y + 4, shown, 'msg', 'start')}</g>`
       }
       const dir = x2 > x1 ? 1 : -1
       const mid = (x1 + x2) / 2
       const marker =
         m.kind === 'return' || m.kind === 'emit' ? 'open' : m.kind === 'error' ? 'cross' : 'head'
-      const shown = ell(label, Math.floor(Math.abs(x2 - x1) / 6.4))
+      const shown = cut(label, Math.floor(Math.abs(x2 - x1) / 6.4))
       return `<g class="seq-msg ${m.kind}" data-node="${escapeHtml(m.id)}"${tipOf(label, shown)}>${band}<line x1="${x1}" y1="${y}" x2="${x2 - dir * 6}" y2="${y}" class="arrow ${m.kind}" marker-end="url(#${marker})"/>${svgText(mid, y - 6, shown, 'msg')}</g>`
     })
     .join('')
@@ -151,7 +150,7 @@ export function flowchartSvg(
       else
         shape = `<rect x="${cx - w / 2}" y="${y - h / 2}" width="${w}" height="${h}" rx="6" class="shape"/>`
       const text = texts[i]!
-      const sub = n.sub ? ell(n.sub, n.shape === 'diamond' && text.length > 1 ? 18 : 40) : ''
+      const sub = n.sub ? cut(n.sub, n.shape === 'diamond' && text.length > 1 ? 18 : 40) : ''
       // The lines are centred on the shape as one group.
       const first = y + (sub ? 0 : 4) - ((text.length - 1) * lineH) / 2
       const words = text.map((t, j) => svgText(cx, first + j * lineH, t, 'node-label')).join('')

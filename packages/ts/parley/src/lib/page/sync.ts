@@ -716,7 +716,7 @@ export const SWAP_JS = `\
     if (c) return at(DATA.sectionOf[c.node] || c.node);
     if (!ask) return null;
     const p = QBY[ask] ? QBY[ask].prompt : ask;
-    return { id: ask, text: 'the question “' + (p.length > 60 ? p.slice(0, 57) + '…' : p) + '”' };
+    return { id: ask, text: 'the question “' + cut(p, 60) + '”' };
   }
   /**
    * Reply drafts whose thread or question the rewrite removed, and an open comment box whose item

@@ -19,6 +19,7 @@ import {
   mdText,
   parts,
 } from '../lib/md-kit.ts'
+import { cut } from '../lib/prose-kit.ts'
 import type {
   Anchor,
   AnnotatedTextBlock,
@@ -200,9 +201,8 @@ function stepHtml(step: Step, n: number): string {
     step.anchor.type === 'TextQuoteSelector'
       ? step.anchor.exact
       : `${step.anchor.start}-${step.anchor.end}`
-  const anchor = quoted.length > 60 ? quoted.slice(0, 57) + '…' : quoted
   return `<h2>${n}. ${escapeHtml(step.title)}</h2>
-<div class="kicker">anchored to <code>${escapeHtml(anchor)}</code></div>
+<div class="kicker">anchored to <code>${escapeHtml(cut(quoted, 60))}</code></div>
 ${prose(step.detail)}
 ${touches ? `<section><h3 class="sub">Touches</h3><p>${touches}</p></section>` : ''}
 ${step.cost ? `<section><h3 class="sub">Cost</h3><dl class="dl">${step.cost.rows != null ? `<dt>Rows</dt><dd>${numberText(step.cost.rows)}</dd>` : ''}${step.cost.detail ? `<dt>Detail</dt><dd>${escapeHtml(step.cost.detail)}</dd>` : ''}</dl></section>` : ''}

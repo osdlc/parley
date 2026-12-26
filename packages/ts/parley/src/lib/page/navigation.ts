@@ -82,7 +82,7 @@ function navItem(s: Section): string {
  * page does not jump when the script starts.
  */
 export const PANES_BOOT_JS = /* @__PURE__ */ (() =>
-  `self.parleySits=(()=>{const root=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}},stored=(k)=>g('pane:'+k);for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))root.dataset[k]=v}for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(stored(k+':w'));if(w)root.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}
+  `self.parleySits=(()=>{const root=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}},stored=(k)=>g('pane:'+k);const store=(k,v)=>{try{localStorage.setItem('parley:pane:'+k,v)}catch{}};for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))root.dataset[k]=v}for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(stored(k+':w'));if(w)root.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}
 ${SITS_JS}
 })();for(const k of['nav','right']){parleySits.sitClasses(k);document.body.classList.toggle(k+'-open',parleySits.startsOpen(k))}`)()
 
@@ -95,10 +95,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   // column (Bars) or a card the reading moves over for (Islands), and this browser remembers whether
   // it is open. Else it is a card over the reading that closes by itself. Up to 760 px one shows at a time.
   const body = document.body, root = document.documentElement;
-  const store = (k, v) => { try { localStorage.setItem('parley:pane:' + k, v); } catch {} };
-  const stored = (k) => { try { return localStorage.getItem('parley:pane:' + k); } catch { return null; } };
-  // Where each pane sits (SITS_JS), as the script before the first paint has it.
-  const { narrowMq, phoneMq, roomMq, picked, modeOf, loose, floats, aside, beside, startsOpen, sitClasses } = parleySits;
+  // What this browser keeps of the panes, and where each sits (SITS_JS), as the script before the first paint has them.
+  const { store, stored, narrowMq, phoneMq, roomMq, picked, modeOf, loose, floats, aside, beside, startsOpen, sitClasses } = parleySits;
   const isOpen = (k) => body.classList.contains(k + '-open');
   let tab = 'threads';
   function syncToggles() { $$('[data-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(isOpen(b.dataset.toggle)))); }
@@ -146,7 +144,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     tab = t; if (remember) { tabPicked = true; store('tab', t); }
     $$('[data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !on; });
   }
-  try { const t = localStorage.getItem('parley:pane:tab'); if (t && $('#tab-' + t)) setTab(t); } catch {}
+  try { const t = stored('tab'); if (t && $('#tab-' + t)) setTab(t); } catch {}
   /** Open the conversation on the tab that holds el. */
   function reveal(el) { const p = el.closest('.panel'); if (p) { setTab(p.id.slice(6)); openRight(true); } }
   /** A tab's count, beside its name; the threads' also on the conversation button. */
@@ -253,7 +251,7 @@ ${PANELS_JS}  // ---- resizing: as columns, drag a gutter, or focus it and use t
   });
   // ---- the counts on each row of the tree: unanswered questions and threads, over everything under it
   // The count is an image named in words, so a row reads "… 2 unanswered questions", not "… 2".
-  function tally(el, n, one) { if (!el) return; el.hidden = !n; el.textContent = String(n); el.title = n + one + (n === 1 ? '' : 's'); el.setAttribute('role', 'img'); el.setAttribute('aria-label', el.title); }
+  function tally(el, n, one) { if (!el) return; el.hidden = !n; el.textContent = String(n); el.title = plural(n, one); el.setAttribute('role', 'img'); el.setAttribute('aria-label', el.title); }
   // Answers and questions redraw many times in one task; the tree counts once after them.
   let treeDue = false;
   function renderTree() { if (!treeDue) { treeDue = true; queueMicrotask(drawTree); } }
@@ -265,12 +263,12 @@ ${PANELS_JS}  // ---- resizing: as columns, drag a gutter, or focus it and use t
     $$('#nav .nav-item, #nav .nav-block').forEach((row) => {
       const g = headed(row); const ids = g ? $$('.nav-item[data-node]', g).map((n) => n.dataset.node) : [row.dataset.node];
       const sum = (m) => ids.reduce((n, id) => n + (m[id] || 0), 0);
-      const nq = $(':scope > .nav-q', row); tally(nq, sum(q), ' unanswered question');
+      const nq = $(':scope > .nav-q', row); tally(nq, sum(q), 'unanswered question');
       if (nq) { const b = sum(qb), h = sum(qh); nq.classList.toggle('pri-high', b + h > 0); if (b) nq.title += ', ' + b + ' blocking'; if (h) nq.title += ', ' + h + ' high priority'; if (b + h) nq.setAttribute('aria-label', nq.title); }
-      tally($(':scope > .nav-c', row), sum(c), ' thread');
+      tally($(':scope > .nav-c', row), sum(c), 'thread');
     });
     const rail = $('[data-rail="nav"]'), all = (m) => Object.values(m).reduce((a, b) => a + b, 0);
-    tally($('.nav-q', rail), all(q), ' unanswered question'); tally($('.nav-c', rail), all(c), ' thread');
+    tally($('.nav-q', rail), all(q), 'unanswered question'); tally($('.nav-c', rail), all(c), 'thread');
     drawIsland(); marksSoon();
   }
 
@@ -316,7 +314,7 @@ export const SELECTION_JS = `\
     // The selected section moves to the head of the Threads list.
     if (section !== before) right.scrollTop = 0;
     if (opts.show || opts.from === 'nav') showInPage('n', id);
-    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target) target.scrollIntoView({ block: 'nearest', behavior: glide() }); }
     else showPop(true);
     const navItem = $('#nav [data-node="' + CSS.escape(section) + '"]');
     if (navItem) { unfoldTo(navItem); navItem.scrollIntoView({ block: 'nearest' }); }

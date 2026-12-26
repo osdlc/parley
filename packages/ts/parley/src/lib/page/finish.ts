@@ -64,12 +64,12 @@ export const FINISH_JS = `\
     // An out-of-date answer does not: the agent edited the question after the verdict.
     // Shown only: opening a page is not a reviewer action, so nothing is saved here. The next save
     // (the reviewer's next action) carries the fallback.
-    if (answers.verdict === 'approved' && o.questions.length) { answers.verdict = 'reviewing'; delete answers.finished; delete answers.blocking; notice(o.questions.length + ' question' + (o.questions.length === 1 ? '' : 's') + ' reopened; back to reviewing'); }
+    if (answers.verdict === 'approved' && o.questions.length) { answers.verdict = 'reviewing'; delete answers.finished; delete answers.blocking; notice(plural(o.questions.length, 'question') + ' reopened; back to reviewing'); }
     const finished = answers.verdict !== 'reviewing' && answers.finished;
     const prog = $('#review-progress'); prog.textContent = o.awaiting ? o.awaiting + ' waiting for a reply' : ''; prog.hidden = !o.awaiting || !!finished;
     btn.hidden = !!finished; $('#verdict-note').hidden = !finished;
     // The foot of the Questions tab: what is left before finishing.
-    const left = [o.questions.length ? o.questions.length + ' open' : '', o.outOfDate.length ? o.outOfDate.length + ' out of date' : '', o.unsent ? o.unsent + (o.unsent === 1 ? ' draft' : ' drafts') : '', o.awaiting ? o.awaiting + ' waiting for a reply' : ''].filter(Boolean);
+    const left = [o.questions.length ? o.questions.length + ' open' : '', o.outOfDate.length ? o.outOfDate.length + ' out of date' : '', o.unsent ? plural(o.unsent, 'draft') : '', o.awaiting ? o.awaiting + ' waiting for a reply' : ''].filter(Boolean);
     $('#q-finish-text').textContent = finished ? verdictWord() : left.length ? left.join(' · ') : 'Nothing left open';
     const fb = $('[data-finish]'); setCtl(fb, finished ? 'Change verdict' : 'Finish review', finished ? 'undo' : 'flag'); fb.title = fb.textContent; fb.classList.toggle('primary', !finished); fb.classList.toggle('quiet', !!finished);
     const chip = $('#verdict-chip'); chip.hidden = !finished;
@@ -81,8 +81,7 @@ export const FINISH_JS = `\
   /** The sheet's list of open items and the Approve state; rerun when a revision lands while it is open. */
   function renderSheet() {
     const o = openItems(); const rows = [];
-    const row = (q, cls, why) => '<li class="' + cls + '"><a href="#" data-go-question="' + esc(q.id) + '">' + esc(q.prompt.length > 90 ? q.prompt.slice(0, 87) + '…' : q.prompt) + '</a>' + why + '</li>';
-    const plural = (n, one, many) => n + ' ' + (n === 1 ? one : many);
+    const row = (q, cls, why) => '<li class="' + cls + '"><a href="#" data-go-question="' + esc(q.id) + '">' + esc(cut(q.prompt, 90)) + '</a>' + why + '</li>';
     // A blocking question with no current answer is named in the warning, all of them, and not again below.
     const blocking = (q) => q.priority === 'blocking';
     const bl = openBlockingQuestions();
@@ -93,9 +92,9 @@ export const FINISH_JS = `\
     if (qs.length > 6) rows.push('<li class="q">… and ' + (qs.length - 6) + ' more</li>');
     for (const q of ood.slice(0, 6)) rows.push(row(q, 'q out-of-date', '<span class="why">out of date</span>'));
     if (ood.length > 6) rows.push('<li class="q out-of-date">… and ' + (ood.length - 6) + ' more out of date</li>');
-    if (o.awaiting) rows.push('<li>' + o.awaiting + ' thread' + (o.awaiting === 1 ? '' : 's') + ' waiting for a reply</li>');
-    if (o.unsent) rows.push('<li>' + o.unsent + ' draft' + (o.unsent === 1 ? '' : 's') + '; finishing sends ' + (o.unsent === 1 ? 'it' : 'them') + '</li>');
-    const head = [o.questions.length ? plural(o.questions.length, 'question', 'questions') + ' still open' : '', o.outOfDate.length ? plural(o.outOfDate.length, 'answer needs', 'answers need') + ' a look' : ''].filter(Boolean).join(' · ');
+    if (o.awaiting) rows.push('<li>' + plural(o.awaiting, 'thread') + ' waiting for a reply</li>');
+    if (o.unsent) rows.push('<li>' + plural(o.unsent, 'draft') + '; finishing sends ' + (o.unsent === 1 ? 'it' : 'them') + '</li>');
+    const head = [o.questions.length ? plural(o.questions.length, 'question') + ' still open' : '', o.outOfDate.length ? plural(o.outOfDate.length, 'answer needs', 'answers need') + ' a look' : ''].filter(Boolean).join(' · ');
     $('#finish-open-head').textContent = head || (DATA.questions.length ? 'Every question is answered' : rows.length ? 'Still open' : '');
     $('#finish-open').innerHTML = rows.join('');
     const blocked = o.questions.length + o.outOfDate.length;

@@ -71,7 +71,8 @@ body.right-aside.right-open { --from-conv: calc(var(--conv-w) / 2 + 11px); }
 
 /**
  * What decides where a panel sits. The script before the first paint holds it as `parleySits`
- * (`PANES_BOOT_JS`), and the page's own script takes it from there. It uses `root` and `stored`.
+ * (`PANES_BOOT_JS`), and the page's own script takes it from there. It uses `root`, and passes on `store` and
+ * `stored`, what this browser keeps of the panes.
  *
  * - `picked`: the modes picked on this page, which hold where the browser stores nothing.
  * - `modeOf`: the mode the reader picked for a panel, else the style's own.
@@ -94,7 +95,7 @@ export const SITS_JS = `\
   const beside = (k) => aside(k) || !floats(k);
   const startsOpen = (k) => { const s = stored(k); return !loose(k) && (s === '1' ? beside(k) : s === null && !floats(k) && (k === 'nav' || document.body.hasAttribute('data-details'))); };
   const sitClasses = (k) => { const c = document.body.classList; c.toggle(k + '-float', floats(k)); c.toggle(k + '-aside', aside(k)); c.toggle(k + '-rail', modeOf(k) === 'rail'); };
-  return { narrowMq, phoneMq, roomMq, picked, modeOf, loose, floats, aside, beside, startsOpen, sitClasses };`
+  return { store, stored, narrowMq, phoneMq, roomMq, picked, modeOf, loose, floats, aside, beside, startsOpen, sitClasses };`
 
 /** The menu and the rails. `placePanes` (DOCKS_JS) puts a mode into effect. */
 export const PANELS_JS = `\

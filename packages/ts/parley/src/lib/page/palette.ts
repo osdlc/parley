@@ -104,7 +104,7 @@ export const PALETTE_JS = `\
     palAt = Math.min(palAt, Math.max(0, palShown.length - 1));
     palList.innerHTML = palShown.length ? palShown.map((e, i) => '<li role="option" id="pal-' + i + '" aria-selected="' + (i === palAt) + '"><span class="pal-kind">' + e.kind + '</span><span class="pal-label">' + esc(e.label) + '</span>' + (e.show ? '<span class="pal-hint">' + esc(e.show) + '</span>' : '') + '</li>').join('') : '<li class="pal-empty" role="option" aria-disabled="true" aria-selected="false">Nothing matches</li>';
     if (palShown.length) palIn.setAttribute('aria-activedescendant', 'pal-' + palAt); else palIn.removeAttribute('aria-activedescendant');
-    $('#palette-n').textContent = palShown.length === 1 ? '1 result' : palShown.length + ' results';
+    $('#palette-n').textContent = plural(palShown.length, 'result');
   }
   function palMove(i) {
     if (!palShown.length) return;

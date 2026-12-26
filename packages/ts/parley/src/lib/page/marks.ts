@@ -108,9 +108,10 @@ export const MARKS_JS = `\
     }
     return out;
   }
-  const cutTo = (t, n) => { t = t.replace(/\\s+/g, ' ').trim(); return t.length > n ? t.slice(0, n - 1).trimEnd() + '…' : t; };
-  const messages = (m) => m.n + (m.n === 1 ? ' message' : ' messages');
-  const markName = (m) => (m.kind === 'q' ? 'Question, ' + (m.state === 'open' ? 'needs your answer' : m.state === 'asked' ? 'asked back' : 'answered') + (m.more.includes('blocking') ? ', blocking' : '') : 'Thread, ' + messages(m)) + (m.more.includes('new') ? ', new reply' : '') + ': ' + cutTo(m.text, 80);
+  /** A mark's words on one line, cut to n characters. */
+  const markText = (m, n) => cut(m.text.replace(/\\s+/g, ' ').trim(), n);
+  const messages = (m) => plural(m.n, 'message');
+  const markName = (m) => (m.kind === 'q' ? 'Question, ' + (m.state === 'open' ? 'needs your answer' : m.state === 'asked' ? 'asked back' : 'answered') + (m.more.includes('blocking') ? ', blocking' : '') : 'Thread, ' + messages(m)) + (m.more.includes('new') ? ', new reply' : '') + ': ' + markText(m, 80);
   /**
    * Where a mark is on screen: a box for each line of its words, else one around its element. Words
    * inside a closed fold have no place of their own, so the nearest element that shows stands in.
@@ -139,7 +140,7 @@ export const MARKS_JS = `\
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
   function fracAt(y) { return Math.max(0, Math.min(1, (y - left.getBoundingClientRect().top + left.scrollTop) / (left.scrollHeight || 1))); }
   /** Move the reading so the point at frac along it is mid-screen. */
-  function scrub(frac, smooth) { left.scrollTo({ top: frac * left.scrollHeight - left.clientHeight / 2, behavior: smooth && !matchMedia('(prefers-reduced-motion: reduce)').matches ? 'smooth' : 'auto' }); }
+  function scrub(frac, smooth) { left.scrollTo({ top: frac * left.scrollHeight - left.clientHeight / 2, behavior: smooth ? glide() : 'auto' }); }
   function drawMarks() {
     clearTimeout(marksT);
     marks = readMarks();
@@ -170,7 +171,7 @@ export const MARKS_JS = `\
   left.addEventListener('scroll', () => { drawView(); if (!press) hideTip(); }, { passive: true });
   function pinEl(m, i) {
     const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.more;
-    pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + cutTo(m.text, 90); pin.setAttribute('aria-label', markName(m)); return pin;
+    pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + markText(m, 90); pin.setAttribute('aria-label', markName(m)); return pin;
   }
   function drawPins() {
     const inner = $('.left-inner'); let layer = $(':scope > .pins', inner);
@@ -233,7 +234,7 @@ export const MARKS_JS = `\
     if (pop && !file && (pop.at === at || pop.el.contains(at))) { at.scrollIntoView({ block: 'nearest', inline: 'center' }); placePop(); showPop(); if (!p.range) { flashPlace(at); return; } }
     else {
     const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
-    at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: glide() });
     }
     if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
     flashPlace(at);

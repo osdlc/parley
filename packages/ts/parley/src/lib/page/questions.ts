@@ -264,7 +264,7 @@ export const QUESTIONS_JS = `\
       hist.hidden = !past.length;
       if (past.length) {
         const label = (h) => { const names = (h.selected || []).map((id) => { const o = (q.options || []).find((x) => x.id === id); return o ? o.title : id; }); return [names.join(', '), h.ask ? 'asked: ' + h.ask : h.note].filter(Boolean).join(' · ') || '(empty)'; };
-        $('summary', hist).textContent = past.length + ' earlier answer' + (past.length === 1 ? '' : 's');
+        $('summary', hist).textContent = plural(past.length, 'earlier answer');
         $('ul', hist).innerHTML = past.slice().reverse().map((h) => '<li>' + esc(label(h)) + ' <span class="muted">' + timeText(h.at) + (h.revision ? ' · revision ' + esc(h.revision) : '') + '</span></li>').join('');
       }
     }
@@ -321,7 +321,7 @@ export const QUESTIONS_JS = `\
     setTab('questions'); openRight(true);
     const pane = $('#qpane');
     const top = q.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 8;
-    pane.scrollTo({ top, behavior: wasOpen && Math.abs(top - pane.scrollTop) < 1500 ? 'smooth' : 'auto' });
+    pane.scrollTo({ top, behavior: wasOpen && Math.abs(top - pane.scrollTop) < 1500 ? glide() : 'auto' });
     q.classList.add('flash'); setTimeout(() => q.classList.remove('flash'), 900);
     setCurrentQ(qid);
     // Opened to be read: the focus goes to the card, and Tab from there to its first field.
