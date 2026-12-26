@@ -23,9 +23,17 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
 - **Style** has two choices, kept per browser. **Islands**, the default, floats those pieces and
   both panes over the reading; the panes start closed. **Bars** sets the pieces in one top bar,
   and on a screen wider than 1100 px keeps the contents and the conversation open as columns that
-  resize by their gutters; the browser keeps which are open and how wide. `[` and `]` open and
-  close the panes in both. A floating pane opened from the keyboard takes the focus, and gives it
-  back when it closes. Up to 760 px one pane shows at a time, as wide as the screen.
+  resize by their gutters; the browser keeps how wide.
+- The **Panel** button at the head of each pane says where that pane sits. **Pinned** keeps it
+  beside the reading, which moves over; the browser keeps whether it is open. **Rail** leaves a
+  strip of icons and counts at its edge, and a press on one opens the pane over the reading.
+  **Hover** hides it behind its button, which opens it over the reading under the pointer or with
+  the focus. The choice is kept per browser for each pane and holds in both styles. Until the reader
+  picks, Style decides: in Islands the contents are on Hover and the conversation is Pinned, and in
+  Bars both are Pinned. Pinned needs room beside the reading: 1000 px for the conversation, more than
+  1100 px for the contents; on a narrower screen the pane opens over it. `[` and `]` open and close
+  the panes in every mode. A pane over the page opened from the keyboard takes the focus, and gives
+  it back when it closes. Up to 760 px there are no modes: one pane shows at a time, as wide as the screen.
 - A line down the right edge is the whole reading end to end. It marks every question (a ring, filled
   once answered) and every thread (a dash) at its place, blue when it has a new reply, and the
   span now in view. A click on a mark opens it, a click elsewhere goes there, and a drag scrubs
@@ -37,8 +45,15 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   diagram and goes to its place.
 - **Show in page** is the one control from the conversation to a place in the reading: on a
   thread's row, an open thread, the new-thread form, a question and the selected item. It opens the folds around the
-  place, brings it to the middle and flashes it. On a screen narrower than 1000 px the conversation
+  place, brings it to the middle and flashes it; for a part of a drawing it opens the part's callout.
+  Where the conversation covers the reading it
   drops to the lower half, and a press on its head brings it back up.
+- A part of a drawing (a diagram's step, a badge in code, a metric, a lane, a figure's region) opens
+  its detail in a callout under it, in the reading and in the expanded figure: its number and title,
+  the detail with its links to other steps, how many threads and questions it has, and **Comment**.
+  The items under the drawing are a numbered index of it, and each opens the same callout. `Enter`
+  on a part goes into its callout and `Esc` comes back. A table, schema or operations row opens its
+  detail under the row.
 - The reading shows the blocks in order, with every item numbered. The contents is a tree: each
   block with its items under it, and a comment count on every item that has one.
 - The conversation pane is the one place for talk, in three tabs that stay at its top. **Threads**
@@ -60,8 +75,9 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   several). A comment that quotes words is not part of it. The agent reads it in `answers`,
   marked "(the whole document)" (`whole: true` in JSON), and answers with `--reply <thread id>`;
   `--wait` wakes on each new message. The Finish review summary ends the conversation as the
-  reviewer's message with the verdict. One form starts every other thread: it
-  opens at the top of the Threads tab, headed by the item and the quoted words, and once sent the
+  reviewer's message with the verdict. The selected item is one line in the Threads tab, with its
+  number, title and kind, over its threads. One form starts every other thread: it
+  opens at the foot of the Threads tab, headed by the item and the quoted words, and once sent the
   new thread shows open there. In the file viewer the form opens beside the file. Text typed
   and not sent stays with the item, the words or the file it was typed for, and comes back there.
 - Click or hover any pane and the others highlight. `j` and `k` step through items. `Tab` also
@@ -69,7 +85,7 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   ones only. `u` steps to new replies. `c` comments on the selected words, or on the selected item
   when no words are selected. The keys work wherever the focus is not in a text field. `m` opens the
   Agent chat tab with the focus in its message box.
-  `Esc` takes one step at a time: it closes the new-thread form with its words
+  `Esc` takes one step at a time: it closes a callout, closes the new-thread form with its words
   kept, goes back from the open thread or the question to its tab, closes the item's fold, then clears the selection, then closes
   a floating conversation. `?` shows every key. The URL hash links to an item. `c` and `m` do nothing while
   a dialog, the lightbox or the file viewer is open.
