@@ -8,6 +8,7 @@ import { unreadReply } from './ack.ts'
 import { allQuestions, pendingSends, reviewProgress } from './answers.ts'
 import { compose, type ParleyDoc } from './compose.ts'
 import { entry, type Answers, type Message, type Question, type Verdict } from './doc.ts'
+import { plural } from './prose-kit.ts'
 import { sectionOf } from './shell.ts'
 
 export interface Waits {
@@ -25,8 +26,6 @@ export interface Waits {
   /** The state as one phrase. */
   detail: string
 }
-
-const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function waitsOn(doc: ParleyDoc, read: Answers, listening: boolean): Waits {
   const a = wellFormed(read)

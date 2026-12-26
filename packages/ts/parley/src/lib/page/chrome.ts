@@ -146,13 +146,13 @@ export const CHROME_JS = /* @__PURE__ */ (() => `\
    */
   function drawIsland() {
     const { total, done } = qCounts(), open = DATA.questions.filter((q) => !isAnswered(q.id)), verdict = verdictWord();
-    const fresh = unreadReplies().length, replies = fresh + (fresh === 1 ? ' new reply' : ' new replies');
+    const fresh = unreadReplies().length, replies = plural(fresh, 'new reply', 'new replies');
     const threads = answers.comments.filter((c) => (DATA.sectionOf[c.node] || c.node) !== DATA.doc).length;
     // A phone's bar has room for the count alone, or the verdict alone.
     $('#island-n').innerHTML = (total ? '<span class="n' + (verdict ? ' wide' : '') + '"><b>' + done + '</b>/' + total + '</span>' : verdict ? '' : 'Review') + (verdict ? (total ? '<span class="wide"> · </span>' : '') + '<b>' + verdict + '</b>' : total ? '<span class="wide"> answered</span>' : '');
     $('#island-new').textContent = fresh ? fresh + ' new' : '';
     islandBtn.setAttribute('aria-label', 'Review status: ' + (verdict ? verdict + ', ' : '') + (total ? done + ' of ' + total + ' questions answered' : 'no questions') + (fresh ? ', ' + replies : ''));
-    $('#island-talk').textContent = threads + (threads === 1 ? ' thread' : ' threads') + (fresh ? ', ' + replies : '');
+    $('#island-talk').textContent = plural(threads, 'thread') + (fresh ? ', ' + replies : '');
     const links = open.slice(0, 4).map((q) => '<li><a class="island-q" href="#q-' + esc(q.id) + '" data-go-question="' + esc(q.id) + '">' + esc(String(q.prompt).replace(/\\x60/g, '')) + '</a></li>').join('') + (open.length > 4 ? '<li class="more">' + (open.length - 4) + ' more</li>' : '');
     // This runs on every redraw. The links change only with the open questions, and the one with the focus keeps it.
     if (links !== islandLinks) {

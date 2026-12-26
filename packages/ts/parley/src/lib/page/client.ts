@@ -72,16 +72,18 @@ export const STATE_JS = `\
   // Agent messages already on screen, so one that arrives later fades in rather than popping.
   // Seeded on the first render (nothing animates on load) and carried across a full reload.
   const seen = new Map(); let primed = false;
-  // esc and md (text to HTML) are the server's own code, src/lib/prose-kit.ts, put in at build.
+  // esc and md (text to HTML), cut and plural are the server's own code, src/lib/prose-kit.ts, put in at build.
   /*PROSE_KIT*/
   /*ACK_KIT*/
-  const esc = proseKit.escapeHtml;
+  const { escapeHtml: esc, cut, plural } = proseKit;
   const md = (text, keepBreaks) => proseKit.withBase(BASE, () => proseKit.prose(text, keepBreaks));
   const { acked, agentReplied, later, unreadReply, onWholeDoc } = ackKit;
   const $ = (s, el = document) => el.querySelector(s);
   const $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
   const right = $('#right');
   const left = $('#left');
+  /** How a scroll the page makes moves: at once for a reader who asked for less motion. */
+  const glide = () => (matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth');
   /** The key goes into a field. A radio or a checkbox takes no letters, so the page's single keys work on it. */
   function isTyping(e) { return e.target.matches('textarea, select, input:not([type=radio], [type=checkbox])'); }
   // A page opened from a file, or rendered static, has no server; load() settles it for any other.

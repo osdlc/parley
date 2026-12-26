@@ -118,13 +118,12 @@ export const NOTICE_JS = `\
     const changed = after.questions.filter((q) => was.has(q.id) && was.get(q.id) !== q.hash);
     const added = after.questions.filter((q) => !was.has(q.id));
     const removed = before.questions.filter((q) => !now.has(q.id)).length;
-    const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
     // The first part names the noun; the rest lean on it: "1 question changed, 1 new, 2 removed".
     const parts = [];
-    if (changed.length) parts.push(n(changed.length, 'question changed', 'questions changed'));
-    if (added.length) parts.push(parts.length ? added.length + ' new' : n(added.length, 'new question', 'new questions'));
-    if (removed) parts.push(parts.length ? removed + ' removed' : n(removed, 'question removed', 'questions removed'));
-    const link = (q) => '<a href="#" data-go-question="' + esc(q.id) + '">' + esc(q.prompt.length > 60 ? q.prompt.slice(0, 57) + '…' : q.prompt) + '</a>';
+    if (changed.length) parts.push(plural(changed.length, 'question changed', 'questions changed'));
+    if (added.length) parts.push(parts.length ? added.length + ' new' : plural(added.length, 'new question', 'new questions'));
+    if (removed) parts.push(parts.length ? removed + ' removed' : plural(removed, 'question removed', 'questions removed'));
+    const link = (q) => '<a href="#" data-go-question="' + esc(q.id) + '">' + esc(cut(q.prompt, 60)) + '</a>';
     const links = [...changed, ...added].slice(0, 5).map(link).join(' · ');
     $('.changes-text', $('#changes')).innerHTML = 'Updated by the agent' + (parts.length ? ': ' + esc(parts.join(', ')) + '.' : '.') + (links ? ' ' + links : '');
     $('#changes').hidden = false;

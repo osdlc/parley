@@ -264,7 +264,7 @@ export const QUESTIONS_JS = `\
       hist.hidden = !past.length;
       if (past.length) {
         const label = (h) => { const names = (h.selected || []).map((id) => { const o = (q.options || []).find((x) => x.id === id); return o ? o.title : id; }); return [names.join(', '), h.ask ? 'asked: ' + h.ask : h.note].filter(Boolean).join(' · ') || '(empty)'; };
-        $('summary', hist).textContent = past.length + ' earlier answer' + (past.length === 1 ? '' : 's');
+        $('summary', hist).textContent = plural(past.length, 'earlier answer');
         $('ul', hist).innerHTML = past.slice().reverse().map((h) => '<li>' + esc(label(h)) + ' <span class="muted">' + timeText(h.at) + (h.revision ? ' · revision ' + esc(h.revision) : '') + '</span></li>').join('');
       }
     }

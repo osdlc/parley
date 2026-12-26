@@ -1,6 +1,6 @@
 /**
- * The text-to-HTML kit shared by the server and the page script: `escapeHtml`, the link rules and
- * `prose`. The page script draws comments and replies in the browser, so it gets a bundled copy of
+ * The text kit shared by the server and the page script: `escapeHtml`, the link rules, `prose`, and
+ * the small helpers `cut` and `plural`. The page script draws comments and replies in the browser, so it gets a bundled copy of
  * this module (`proseKitJs` in `page/minify.ts`). It imports nothing, so the copy stays small.
  */
 
@@ -25,6 +25,14 @@ const UNESCAPES: Record<string, string> = {
  */
 export const escapeHtml = (text: unknown): string =>
   String(text ?? '').replace(/[&<>"']/g, (c) => ESCAPES[c]!)
+
+/** `text` in at most `max` characters: a longer one ends in "…", with no space before it. */
+export const cut = (text: string, max: number): string =>
+  text.length > max ? text.slice(0, max - 1).trimEnd() + '…' : text
+
+/** A count and its noun: `plural(2, 'thread')` is "2 threads". `many` is for a plural that is not `one` and an s. */
+export const plural = (n: number, one: string, many = one + 's'): string =>
+  `${n} ${n === 1 ? one : many}`
 
 /** Undo `escapeHtml` for the characters it rewrites. */
 const unescapeHtml = (text: string): string =>

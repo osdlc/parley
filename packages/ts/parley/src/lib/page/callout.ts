@@ -91,9 +91,9 @@ export const CALLOUT_JS = /* @__PURE__ */ (() => `\
   function enterPop() { if (pop) pop.el.focus({ preventScroll: true }); }
   function popCounts() {
     if (!pop) return;
-    const on = (x) => x === pop.id || DATA.sectionOf[x] === pop.id, some = (n, w) => n + ' ' + w + (n === 1 ? '' : 's');
+    const on = (x) => x === pop.id || DATA.sectionOf[x] === pop.id;
     const q = DATA.questions.filter((x) => on(x.about) || on(DATA.qAt[x.id])).length;
-    $('.pop-n', pop.el).textContent = some(answers.comments.filter((c) => on(c.node)).length, 'thread') + (q ? ' · ' + some(q, 'question') : '');
+    $('.pop-n', pop.el).textContent = plural(answers.comments.filter((c) => on(c.node)).length, 'thread') + (q ? ' · ' + plural(q, 'question') : '');
   }
   /** Under its part, centred on it and inside the drawing. In the expanded figure, which does not scroll, over the part when there is no room under it. */
   function placePop() {
@@ -114,7 +114,7 @@ export const CALLOUT_JS = /* @__PURE__ */ (() => `\
     const cs = getComputedStyle(left), lr = left.getBoundingClientRect(), top = lr.top + (parseFloat(cs.scrollPaddingTop) || 0) + 8, end = lr.bottom - (parseFloat(cs.scrollPaddingBottom) || 0) - 8;
     const a = pop.at.getBoundingClientRect().top - 8, b = pop.el.getBoundingClientRect().bottom, room = end - top;
     if (near && a >= top && b <= end) return;
-    left.scrollBy({ top: a - top - Math.max(0, (room - (b - a)) / 2), behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    left.scrollBy({ top: a - top - Math.max(0, (room - (b - a)) / 2), behavior: glide() });
   }
   addEventListener('resize', placePop);
   // A drawing that scrolls sideways moves the part under its callout.

@@ -72,7 +72,7 @@ export const UNREAD_JS = `\
     $('#tab-threads').classList.toggle('unread', [...secs].some((s) => s !== DATA.doc));
     $('#tab-doc').classList.toggle('unread', secs.has(DATA.doc));
     $('#talk').classList.toggle('unread', list.length > 0); $('#talk-new').textContent = list.length ? ', new replies' : '';
-    const b = $('#unread'); b.hidden = !list.length; setCtl(b, list.length + (list.length === 1 ? ' new reply' : ' new replies'));
+    const b = $('#unread'); b.hidden = !list.length; setCtl(b, plural(list.length, 'new reply', 'new replies'));
     watchUnread(list); renderUnseen(); drawIsland(); marksSoon();
   }
   // A new reply shown for a second is seen. The observer finds the ones at least partly on screen; a closed pane is

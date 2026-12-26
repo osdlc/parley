@@ -58,9 +58,9 @@ function kitJs(file: string, exports: string[], name: string): string {
   return `const ${name} = (() => {\n${body}\nreturn { ${list} };\n})();`
 }
 
-/** The text-to-HTML kit (`src/lib/prose-kit.ts`), as `proseKit`. */
+/** The text kit (`src/lib/prose-kit.ts`), as `proseKit`. */
 export const proseKitJs = (): string =>
-  kitJs('../prose-kit.ts', ['escapeHtml', 'prose', 'withBase'], 'proseKit')
+  kitJs('../prose-kit.ts', ['escapeHtml', 'cut', 'plural', 'prose', 'withBase'], 'proseKit')
 
 /** The Seen and new-reply rules (`src/lib/ack.ts`), as `ackKit`. */
 export const ackKitJs = (): string =>

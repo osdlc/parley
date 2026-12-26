@@ -251,7 +251,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
   }
   // The viewer's thread list and the regions drawn over the image or pages; called by renderComments.
   function renderViewer() {
-    $$('a.src-view').forEach((a) => { const f = fileOfHref(a.getAttribute('href')); const n = f ? answers.comments.filter((c) => c.node === fileNode(f.path)).length : 0; a.textContent = n ? 'View · ' + n : 'View'; a.title = n ? n + ' comment' + (n === 1 ? '' : 's') + ' on this file' : 'Open in the viewer'; });
+    $$('a.src-view').forEach((a) => { const f = fileOfHref(a.getAttribute('href')); const n = f ? answers.comments.filter((c) => c.node === fileNode(f.path)).length : 0; a.textContent = n ? 'View · ' + n : 'View'; a.title = n ? plural(n, 'comment') + ' on this file' : 'Open in the viewer'; });
     if (!vpath) return;
     const node = fileNode(vpath); const mine = answers.comments.filter((c) => c.node === node);
     const box = $('#viewer-comments');
