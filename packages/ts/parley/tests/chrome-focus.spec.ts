@@ -89,7 +89,8 @@ test.describe('a pane or a fold-out opened from the keyboard', () => {
   ] as const) {
     test(`takes the focus and gives it back: ${name}`, async () => {
       test.setTimeout(60_000)
-      const page = await open({ init, width: 1000 })
+      // Under 1000 px the conversation lies over the reading, so Esc closes it.
+      const page = await open({ init, width: 990 })
       await page.focus('#thumb')
       await page.keyboard.press('Enter')
       expect(await focusIn(page, '#nav')).toBe(true)
@@ -121,6 +122,18 @@ test.describe('a pane or a fold-out opened from the keyboard', () => {
       await page.context().close()
     })
   }
+
+  test('Esc gives the focus back from a pinned conversation, which stays open', async () => {
+    test.setTimeout(60_000)
+    const page = await open()
+    await page.focus('#left [data-node="op-backfill"]')
+    await page.keyboard.press(']')
+    expect(await focusIn(page, '#conv')).toBe(true)
+    await page.keyboard.press('Escape')
+    expect(await page.evaluate<string>(`document.activeElement.dataset.node`)).toBe('op-backfill')
+    expect(await has(page, 'right-open')).toBe(true)
+    await page.context().close()
+  })
 
   test('] from an item goes to the conversation, and ] again goes back to the item', async () => {
     test.setTimeout(60_000)
@@ -161,7 +174,7 @@ test.describe('a pane or a fold-out opened from the keyboard', () => {
 })
 
 test.describe('Esc takes one step at a time', () => {
-  test('the selection first, then the floating conversation', async () => {
+  test('the selection first, and a pinned conversation stays open', async () => {
     test.setTimeout(60_000)
     const page = await open()
     await page.click('#left [data-node="op-backfill"]')
@@ -173,7 +186,7 @@ test.describe('Esc takes one step at a time', () => {
     }
     expect(await selected(page)).toBe(0)
     await page.keyboard.press('Escape')
-    expect(await has(page, 'right-open')).toBe(false)
+    expect(await has(page, 'right-open')).toBe(true)
     await page.context().close()
   })
 
@@ -426,7 +439,7 @@ test.describe('stored values', () => {
     expect(await page.evaluate(`({ ...document.documentElement.dataset })`)).toEqual({})
     for (const sel of ['#style', '#corner-more [data-pref="style"]'])
       expect(await page.locator(`${sel} [aria-checked="true"]`).textContent()).toBe('Islands')
-    expect(await has(page, 'floating')).toBe(true)
+    expect(await has(page, 'right-float')).toBe(true)
     await page.context().close()
   })
 

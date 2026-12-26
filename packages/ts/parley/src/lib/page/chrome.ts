@@ -50,10 +50,10 @@ export const CHROME_CSS = `\
 .thumb-ring { position: absolute; inset: 0; transform: rotate(-90deg); fill: none; stroke: var(--line-strong); stroke-width: 2.5; }
 .thumb .thumb-fill { stroke: var(--fg); stroke-dasharray: var(--p, 0) 100; transition: stroke-dasharray .4s var(--ease); }
 /* The title heads the open contents, beside the thumb; with the contents closed it is for a screen reader only. */
-.top-title { position: fixed; z-index: 12; top: 14px; left: 64px; width: calc(min(20rem, 100vw - 16px) - 68px); height: 40px; display: flex; align-items: center; pointer-events: none; }
+.top-title { position: fixed; z-index: 12; top: 14px; left: 64px; width: calc(min(var(--nav-card), 100vw - 16px) - 68px); height: 40px; display: flex; align-items: center; pointer-events: none; }
 .top-title h1 { font-size: 14px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 body:not(.nav-open) .top-title { width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
-.island { z-index: 10; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 120px); transition: left .22s var(--ease); }
+.island { z-index: 10; left: calc(50% + var(--from-nav, 0px) - var(--from-conv, 0px)); transform: translateX(-50%); max-width: calc(100vw - 120px); transition: left .22s var(--ease); }
 .island.open { z-index: 14; max-width: calc(100vw - 16px); }
 .island-bar { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; margin: 0 auto; padding: 0 16px; overflow: hidden; border: 0; border-radius: 20px; background: transparent; color: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 /* Its words are redrawn as a field loses the focus to it; a press on a word would then be no click. */
@@ -116,7 +116,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
 /* With words on, the contents button is a pill, and a phone's status moves to a row of its own. */
 :root[data-buttons] .thumb { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 14px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); font-size: 13px; }
 :root[data-buttons] .thumb-ring { display: none; }
-:root[data-buttons] .top-title { left: 130px; width: calc(min(20rem, 100vw - 16px) - 134px); }
+:root[data-buttons] .top-title { left: 130px; width: calc(min(var(--nav-card), 100vw - 16px) - 134px); }
 @media (max-width: 760px) {
   :root[data-buttons] { --clear: 88px; --bar: 96px; }
   :root[data-buttons] .island { top: 52px; left: 50%; max-width: calc(100vw - 16px); }

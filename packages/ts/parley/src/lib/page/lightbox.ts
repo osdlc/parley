@@ -4,7 +4,6 @@
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
 import { closeBtn, ctl } from './icons.ts'
-import { ROOM_MQ } from './navigation.ts'
 
 /** The overlay. */
 export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden>${closeBtn('data-lb-close')}<div class="lb-body"></div></div>`
@@ -38,9 +37,9 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lb-stage.zoomed { cursor: grab; }
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
-/* layout while a figure is expanded: the overlay stops at a conversation column; a floating conversation covers it from below the corner island, so the close button above the pane stays reachable */
-body.lb-open.right-open:not(.floating) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
-@media ${ROOM_MQ} { body.lb-open.right-open.floating .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); } }
+/* layout while a figure is expanded: the overlay stops at a pinned conversation, a column or a card; one that floats over the reading covers it from below the corner island, so the close button above the pane stays reachable */
+body.lb-open.right-open:not(.right-float) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
+body.lb-open.right-open.right-aside .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .anno { z-index: 52; }
 body.lb-open .line { z-index: 50; } body.lb-open .line-tip { z-index: 53; }
@@ -55,7 +54,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   let lbOpener = null, zv = null;
   // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works beside it: its marks take no Tab.
   const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center');
-  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.x-btn', lightbox).focus(); }
+  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.x-btn', lightbox).focus(); }
   const lbReset = () => { const st = $('.lb-stage', lightbox); if (st) marksRo.unobserve(st); lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {
     lbReset();
@@ -105,10 +104,10 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   lightbox.addEventListener('pointerover', (e) => hotPin(e, true));
   lightbox.addEventListener('pointerout', (e) => hotPin(e, false));
   lightbox.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
-  function closeLightbox() { lightbox.hidden = true; hideTip(); lbReset(); sideDetail(); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; }
+  function closeLightbox() { popAside(() => { lightbox.hidden = true; hideTip(); lbReset(); }); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; }
   document.addEventListener('click', (e) => {
     const down = lbDown; lbDown = null;
-    const x = e.target.closest('.expand'); if (x) { e.preventDefault(); e.stopPropagation(); openLightbox(x.closest('.fig, .diagram-wrap')); return; }
+    const x = e.target.closest('.expand'); if (x) { e.preventDefault(); e.stopPropagation(); popAside(() => openLightbox(x.closest('.fig, .diagram-wrap'))); return; }
     const fx = e.target.closest('.frame-expand');
     if (fx) { e.preventDefault(); e.stopPropagation(); const f = $('iframe', fx.closest('.frame')); lbReset(); const big = document.createElement('iframe'); big.className = 'lb-frame'; big.src = f.src || f.dataset.src; big.title = f.title; lbBody.appendChild(big); showLightbox($('.frame-expand', fx.closest('.frame'))); return; }
     // A drag that panned is not a click; the backdrop closes only on a press and release both on it.
@@ -119,18 +118,19 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   }, true);
   document.addEventListener('keydown', (e) => {
     if (lightbox.hidden) return;
-    // Escape in the conversation pane is the pane's (a comment box closes itself); the figure closes from anywhere else.
-    if (e.key === 'Escape') { if (!e.target.closest('#conv')) { e.stopPropagation(); closeLightbox(); } return; }
+    // Escape in the conversation pane is the pane's (a comment box closes itself); from anywhere else the callout closes, then the figure.
+    if (e.key === 'Escape') { if (!e.target.closest('#conv')) { e.stopPropagation(); if (!closePop()) closeLightbox(); } return; }
     // Zoom keys act on an expanded diagram, not while typing and not with a modifier (browser zoom and shortcuts stay). A choice keeps its arrow keys.
     const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e) && !(e.target.matches('input') && e.key.startsWith('Arrow')) && ZOOM_KEYS[e.key];
     if (zk) { e.preventDefault(); e.stopPropagation(); zKey(zk); return; }
     if (e.key !== 'Tab') return;
-    // The panel stays usable beside the figure: Tab from the last item goes to the current section, then its first control;
+    // The panel stays usable beside the figure: Tab from the last item goes to the selected item's line (a tab
+    // without it: the current section), then its first control;
     // Shift+Tab walks the same stops back. Only items Tab reaches count, so a pin (tabindex -1) is never the last.
     const items = $$('button:not([tabindex="-1"]):not(:disabled), [tabindex="0"]', lightbox).filter((x) => x.getClientRects().length);
-    const sec = selected && $('#node-' + CSS.escape(DATA.sectionOf[selected] || selected));
+    const sec = selected && [$('#here'), $('#node-' + CSS.escape(DATA.sectionOf[selected] || selected))].find((x) => x && x.getClientRects().length);
     if (!sec || !body.classList.contains('right-open')) return;
-    const first = $('button, a[href], textarea, input, select, [tabindex="0"]', sec);
+    const first = $$('button, a[href], textarea, input, select, [tabindex="0"]', sec).find((x) => x.getClientRects().length);
     if (!e.shiftKey && e.target === items[items.length - 1]) { e.preventDefault(); if (!sec.hasAttribute('tabindex')) sec.tabIndex = -1; sec.focus({ preventScroll: true }); }
     else if (e.shiftKey && e.target === first) { e.preventDefault(); if (!sec.hasAttribute('tabindex')) sec.tabIndex = -1; sec.focus({ preventScroll: true }); }
     else if (e.shiftKey && e.target === sec && items.length) { e.preventDefault(); items[items.length - 1].focus(); }
@@ -142,7 +142,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
     const f = zv.fit, v = zv.vb, z = f.w / v.w;
     zv.svg.setAttribute('viewBox', z <= 1 ? zv.attr : [v.x, v.y, v.w, v.h].join(' '));
     zv.stage.classList.toggle('zoomed', z > 1); const out = $('.lb-zoom', lightbox); if (out) out.textContent = z > 1 ? Math.round(z * 100) + '%' : 'Fitted';
-    hideTip(); drawFigurePins();
+    hideTip(); drawFigurePins(); placePop();
   }
   // Set the view, clamped: zoom from fit to 8x fit, and the view keeps at least 10% of each axis on the diagram.
   function zSet(v) {

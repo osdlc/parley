@@ -109,7 +109,9 @@ test.describe('accessibility', () => {
    * Ways to show what axe skips while hidden: the Questions tab with Settings open, then an item
    * selected with j and the comment box opened on it with c, then the Agent chat tab, then
    * every item's details opened in the reading, then the status island, the corner island's
-   * fold-out and the floating contents, then the Bars style.
+   * fold-out and the floating contents, then the menu of where they sit, then the Bars style with
+   * the contents beside the reading, then their rail with a callout open on a drawing's part, then
+   * the same in Islands.
    */
   const key = (k: string) =>
     `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true }))`
@@ -121,40 +123,54 @@ test.describe('accessibility', () => {
     `document.querySelector('#island-bar').click()`,
     `document.querySelector('#corner-btn').click()`,
     `document.querySelector('#thumb').click()`,
+    `document.querySelector('#nav-pane [data-panel-btn]').click()`,
     `document.querySelector('#style [data-style-choice="bars"]').click()`,
+    `document.querySelector('#nav-pane [data-panel-mode="rail"]').click(); document.querySelector('.at-node > summary, .rg')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))`,
+    `document.querySelector('#style [data-style-choice="islands"]').click()`,
   ]
-  for (const scheme of ['light', 'dark'] as const) {
-    test(`AC-1: no serious or critical axe issue on any page, ${scheme}`, async () => {
-      test.setTimeout(420_000)
-      const bad: string[] = []
-      const counts: Record<string, Record<string, number>> = {}
-      for (const p of pages) {
-        const { page, errors } = await open(p.path, scheme)
-        const issues = await audit(page)
-        const seen = new Set(issues.flatMap((i) => i.nodes.map((n) => i.id + n)))
-        for (const state of p.path === '/' ? [] : STATES) {
-          await page.evaluate(state)
-          // Let the pane and dialog transitions end, so axe reads their final colours.
-          await sleep(400)
-          for (const i of await audit(page, false)) {
-            const fresh = i.nodes.filter((n) => !seen.has(i.id + n))
-            fresh.forEach((n) => seen.add(i.id + n))
-            if (fresh.length) issues.push({ ...i, count: fresh.length, nodes: fresh })
+  // Each theme's pages in four parts, which run side by side: one run of them all takes minutes.
+  const PARTS = 4
+  test.describe('every page', () => {
+    test.describe.configure({ mode: 'parallel' })
+    for (const scheme of ['light', 'dark'] as const)
+      for (let part = 0; part < PARTS; part++) {
+        test(`AC-1: no serious or critical axe issue on any page, ${scheme}, part ${part + 1} of ${PARTS}`, async () => {
+          test.setTimeout(420_000)
+          const bad: string[] = []
+          const counts: Record<string, Record<string, number>> = {}
+          for (const p of pages.filter((_, i) => i % PARTS === part)) {
+            const { page, errors } = await open(p.path, scheme)
+            const issues = await audit(page)
+            const seen = new Set(issues.flatMap((i) => i.nodes.map((n) => i.id + n)))
+            for (const state of p.path === '/' ? [] : STATES) {
+              await page.evaluate(state)
+              // Let the pane and dialog transitions end, so axe reads their final colours.
+              await sleep(400)
+              for (const i of await audit(page, false)) {
+                const fresh = i.nodes.filter((n) => !seen.has(i.id + n))
+                fresh.forEach((n) => seen.add(i.id + n))
+                if (fresh.length) issues.push({ ...i, count: fresh.length, nodes: fresh })
+              }
+            }
+            counts[p.id] = {}
+            for (const i of issues)
+              counts[p.id]![i.impact] = (counts[p.id]![i.impact] ?? 0) + i.count
+            for (const i of issues)
+              if (
+                i.impact === 'serious' ||
+                i.impact === 'critical' ||
+                process.env.PARLEY_AXE_REPORT
+              )
+                bad.push(`${p.id} ${i.impact} ${i.id}: ${i.nodes.slice(0, 4).join(', ')}`)
+            expect(errors).toEqual([])
+            await page.close()
           }
-        }
-        counts[p.id] = {}
-        for (const i of issues) counts[p.id]![i.impact] = (counts[p.id]![i.impact] ?? 0) + i.count
-        for (const i of issues)
-          if (i.impact === 'serious' || i.impact === 'critical' || process.env.PARLEY_AXE_REPORT)
-            bad.push(`${p.id} ${i.impact} ${i.id}: ${i.nodes.slice(0, 4).join(', ')}`)
-        expect(errors).toEqual([])
-        await page.close()
+          if (process.env.PARLEY_AXE_REPORT)
+            process.stdout.write(`${scheme} ${JSON.stringify(counts)}\n${bad.join('\n')}\n`)
+          expect(bad.filter((b) => / (serious|critical) /.test(b))).toEqual([])
+        })
       }
-      if (process.env.PARLEY_AXE_REPORT)
-        process.stdout.write(`${scheme} ${JSON.stringify(counts)}\n${bad.join('\n')}\n`)
-      expect(bad.filter((b) => / (serious|critical) /.test(b))).toEqual([])
-    })
-  }
+  })
 
   /** The item a focused element stands for: its own, the one its button selects, or its Threads section's. */
   const FOCUSED_ITEM = `(() => { const a = document.activeElement; const n = a.closest('[data-node]'); return a.dataset.select || (n && n.dataset.node) || ''; })()`

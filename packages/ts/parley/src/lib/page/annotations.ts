@@ -29,12 +29,18 @@ export const ANNOTATIONS_JS = `\
   function scopesFor(id) {
     const out = $$('[data-node="' + CSS.escape(id) + '"], [data-block="' + CSS.escape(id) + '"]').filter((el) => !el.closest('#nav')).map((root) => ({ root }));
     for (const pre of new Set($$('.seg[data-steps~="' + CSS.escape(id) + '"]').map((seg) => seg.closest('pre')))) out.push(stepScope(pre, id));
+    const m = moreOf(id), detail = pop && pop.id === id ? $('.more-body', pop.el) : m && $('.more-body', m);
+    if (detail && !out.some((s) => s.root.contains(detail))) out.push({ root: detail });
     return out;
   }
   function textNodesOf(scope) {
     const out = []; const w = document.createTreeWalker(scope.root, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.parentElement.closest('textarea, .comments, .sources, .badge, script, .ln') || (scope.pred && !scope.pred(n))) ? NodeFilter.FILTER_REJECT : NodeFilter.FILTER_ACCEPT });
     for (let n = w.nextNode(); n; n = w.nextNode()) out.push(n);
-    return out;
+    if (!pop || !pop.home || pop.el.contains(scope.root)) return out;
+    // A detail shown in a callout still reads at its fold, so the words around a quote stay the same.
+    const rest = out.filter((n) => !pop.el.contains(n));
+    if (scope.root.contains(pop.home)) rest.splice(rest.findLastIndex((n) => pop.home.contains(n)) + 1, 0, ...pop.nodes.flatMap((root) => textNodesOf({ root })));
+    return rest;
   }
   function flatten(scope) {
     const nodes = textNodesOf(scope); let text = ''; const spans = [];
@@ -97,7 +103,9 @@ export const ANNOTATIONS_JS = `\
     let el = range.commonAncestorContainer; if (el.nodeType !== 1) el = el.parentElement;
     if (!el || el.closest('#nav, textarea, input, .comments, .anno, .questions, .sources')) return null;
     const seg = el.closest('.seg[data-steps]'); if (seg) { const steps = seg.dataset.steps.split(' '); const id = steps[steps.length - 1]; return { id, scope: stepScope(seg.closest('pre'), id) }; }
-    const node = el.closest('[data-node]'); if (node) return { id: node.dataset.node, scope: { root: node } };
+    // Words in an item's detail are the item's, wherever the detail shows.
+    const node = el.closest('[data-node], .more-body, .node-pop'); if (node && !node.dataset.node) { const id = pop && pop.el.contains(node) ? pop.id : (node.closest('.more') || node).dataset.more; return node.matches('.node-pop') || !id ? null : { id, scope: { root: node } }; }
+    if (node) return { id: node.dataset.node, scope: { root: node } };
     const block = el.closest('[data-block]'); if (block) return { id: block.dataset.block, scope: { root: block } };
     return null;
   }

@@ -28,13 +28,16 @@ import { renderDoc, type ParleyDoc } from '../src/lib/compose.ts'
 // Raised to 684 KB for the checklist board and states readers set on the page, about 9.4 KB.
 // Owner, 2026-11-06: raised to 768 KB, about 85 KB of headroom, so each feature in alpha does not
 // need its own raise.
-const BUNDLE_LIMIT = 768 * 1024
+// Raised to 832 KB, 2026-12-26, for an item's detail in a callout at its place in the drawing and
+// the modes of the side panels, about 14 KB, with about 63 KB of headroom.
+const BUNDLE_LIMIT = 832 * 1024
 // Owner, 2026-11-21: raised to 400 KB for the finding block and reviewer keep choices; per-document
 // block code (load only the blocks a page uses) is a later experiment.
 const PAGE_LIMIT = 400 * 1024
 // The page library for the browser (`dist/page.js`): the renderer, the blocks and the page's own
 // script and styles, about 456 KB when it was added.
-const PAGE_LIB_LIMIT = 512 * 1024
+// Raised from 512 KB to 576 KB, 2026-12-26, for the same callout and panel modes.
+const PAGE_LIB_LIMIT = 576 * 1024
 
 const PKG = join(dirname(fileURLToPath(import.meta.url)), '..')
 const BUNDLE_REL = 'build/skill/parley/parley.mjs'

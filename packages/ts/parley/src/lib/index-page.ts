@@ -60,7 +60,7 @@ ${KEPT_JS}  for (const p of ${PREFS_JSON}) { const kept = keptChoice(p); if (kep
     const body = document.body;
     const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => Array.from(el.querySelectorAll(s));
     // The review page's parts ask about its sheets, its fields and its panes. The index has none.
-    const overlayOpen = () => false, isTyping = () => false, setFloat = () => {};
+    const overlayOpen = () => false, isTyping = () => false, placePanes = () => {};
     ${PREFS_JS}${FOLD_JS}${CORNER_JS}
   });
 })()`)

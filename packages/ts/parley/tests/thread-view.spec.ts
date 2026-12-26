@@ -338,7 +338,8 @@ test.describe('an open thread', () => {
       expect([await on(), await shown(page, '#conv')]).toEqual([0, true])
       expect(await focus(page)).toBe('row long')
       await page.keyboard.press('Escape')
-      expect(await shown(page, '#conv')).toBe(false)
+      // Pinned, it stays open.
+      expect(await shown(page, '#conv')).toBe(true)
       expect(await focus(page)).toBe('talk')
       await page.context().close()
     })

@@ -146,7 +146,7 @@ export const MARKS_JS = `\
     // A mark with no place (a question about nothing, a thread whose item is gone) sits at the end.
     for (const m of marks) { m.rects = markRects(m); m.frac = m.rects.length ? fracAt(m.rects[0].top) : 1; }
     marks.sort((a, b) => a.frac - b.frac);
-    drawLine(); drawPins(); drawFigurePins();
+    drawLine(); drawPins(); drawFigurePins(); placePop();
   }
   function drawLine() {
     lineH = lineEl.clientHeight; lineBox.textContent = '';
@@ -179,7 +179,7 @@ export const MARKS_JS = `\
     const ib = inner.getBoundingClientRect(), phone = phoneMq.matches, conv = $('#conv');
     // A pin sits in the margin and opens to the right, as far as the reading goes and no further
     // than a floating conversation. It never passes the reading's edge, which would let it scroll sideways.
-    const edge = Math.min(left.getBoundingClientRect().right, floats() && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
+    const edge = Math.min(left.getBoundingClientRect().right, floats('right') && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
     const x = Math.min(ib.width + (phone ? 2 : 16), edge - ib.left - 18);
     const max = Math.max(18, Math.min(240, edge - ib.left - x));
     layer.style.setProperty('--pin-max', max + 'px'); layer.classList.toggle('tight', max < 160);
@@ -223,15 +223,26 @@ export const MARKS_JS = `\
    * the expanded figure shows there; for any other the figure closes.
    */
   function showInPage(kind, id) {
-    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats() && !roomMq.matches);
-    if (part) { peek(); showInFigure(part); return; }
-    const p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
+    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats('right') && !aside('right'));
+    if (part) { peek(); popFor(part); showInFigure(part); return; }
+    let p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
+    // A part of a drawing shows with its callout; words in its detail are found again where the callout holds them.
+    if (!file && popFor(at.closest('.at-node') || (p.range ? null : at)) && p.range) { p = placeOf(kind, id); at = p.range.startContainer.parentElement; }
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     revealNode(at); peek();
+    if (pop && !file && (pop.at === at || pop.el.contains(at))) { at.scrollIntoView({ block: 'nearest', inline: 'center' }); placePop(); showPop(); if (!p.range) { flashPlace(at); return; } }
+    else {
     const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
     at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    }
     if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
     flashPlace(at);
+  }
+  /** Open the callout of a part, or of a fold in a drawing's index, and select its item. True when it is open. */
+  function popFor(el) {
+    const id = el && (el.dataset.more || el.dataset.node || el.dataset.select); if (!id || !popAt(id)) return false;
+    if (selected === id || DATA.sectionOf[selected] === id) openMore(selected); else select(id, { from: 'none' });
+    return true;
   }
   function flashPlace(at) { at.classList.remove('goto-flash'); void at.getBoundingClientRect(); at.classList.add('goto-flash'); setTimeout(() => at.classList.remove('goto-flash'), 1700); }
   // Capture: a thread's row does not also open under its control.

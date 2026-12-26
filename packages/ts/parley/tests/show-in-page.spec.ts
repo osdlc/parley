@@ -282,14 +282,15 @@ test('an opened question and thread are there to be read: the keys work at once'
   await page.keyboard.press(']')
   expect(await has(page, 'right-open')).toBe(false)
   await page.keyboard.press(']')
-  // Esc leaves the question for its tab, and only the next one closes the conversation.
+  // Esc leaves the question for its tab, and the next one leaves the pinned conversation, which stays.
   await page.keyboard.press('n')
   await page.locator('.question textarea').first().focus()
   await page.keyboard.press('Escape')
   expect(await focus(page)).toBe('tab-questions')
   expect(await has(page, 'right-open')).toBe(true)
   await page.keyboard.press('Escape')
-  expect(await has(page, 'right-open')).toBe(false)
+  expect(await has(page, 'right-open')).toBe(true)
+  expect(await focus(page)).toBe('talk')
   // A pin opens a thread at Back; c opens a form in its field.
   await page.click('.pin.t')
   expect(await focus(page)).toBe('thread-back')

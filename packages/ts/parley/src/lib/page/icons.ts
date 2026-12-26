@@ -37,6 +37,11 @@ const GLYPHS = {
   fit: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>',
   region: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5" stroke-dasharray="2.2 1.8"/>',
   eye: '<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/>',
+  panel: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M10 3v10"/>',
+  pinned: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M9 3v10M11 6h1M11 8.5h1"/>',
+  rail: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M11.5 3v10"/>',
+  hover:
+    '<rect x="2" y="3" width="12" height="10" rx="1.5" stroke-dasharray="2.2 1.8"/><path d="M7 6l4 2-1.8.7L8.5 10.5z"/>',
   pencil: '<path d="M3 13l1-3.5L10.5 3 13 5.5 6.5 12z"/>',
 } as const
 export type Glyph = keyof typeof GLYPHS

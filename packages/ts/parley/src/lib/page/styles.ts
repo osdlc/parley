@@ -3,6 +3,7 @@ import { ANNO_CSS } from './annotations.ts'
 import { BLOCK_CSS, DIFF_CSS, FIGURE_CSS, NUMBERS_CSS } from './block-styles.ts'
 import { THREAD_VIEW_CSS } from './thread-view.ts'
 import { THREAD_CSS, TOP_COMMENT_CSS, DETAILS_CSS } from './comments.ts'
+import { CALLOUT_CSS } from './callout.ts'
 import { DETAIL_CSS } from './detail.ts'
 import { EXPORT_CSS } from './export-sheet.ts'
 import { NAME_CSS } from './identity.ts'
@@ -17,7 +18,7 @@ import { STORYBOOK_CSS } from './storybook.ts'
 import { SHARED_CSS } from './corner.ts'
 import { CHROME_CSS } from './chrome.ts'
 import { MARKS_CSS } from './marks.ts'
-import { ROOM_MQ } from './navigation.ts'
+import { PANELS_CSS } from './panels.ts'
 import { minifyCss } from './minify.ts'
 import { KEEP_CSS } from './keep.ts'
 import { SHEET_CSS } from './sheet.ts'
@@ -85,44 +86,37 @@ export const PANES_CSS = /* @__PURE__ */ (() => `\
 .nav-pane { grid-column: 1; } [data-gutter="nav"] { grid-column: 2; } .center { grid-column: 3; } [data-gutter="right"] { grid-column: 4; } .conv { grid-column: 5; }
 .split > * { grid-row: 1; }
 /* Columns give way before the reading is under 320 px, whatever widths are stored. */
-body:not(.floating) { --c-mid: minmax(320px, 1fr); }
-body.nav-open:not(.floating) { --c-nav: minmax(0, var(--nav-w, 260px)); --c-gn: 6px; }
-body.right-open:not(.floating) { --c-right: minmax(0, var(--right-w, 400px)); --c-gr: 6px; }
-body:not(.nav-open) .nav-pane, body:not(.right-open) .conv, body:not(.nav-open) [data-gutter="nav"], body:not(.right-open) [data-gutter="right"], body.floating .gutter { display: none; }
+body:not(.nav-float), body:not(.right-float) { --c-mid: minmax(320px, 1fr); }
+body.nav-open:not(.nav-float) { --c-nav: minmax(0, var(--nav-w, 260px)); --c-gn: 6px; }
+body.right-open:not(.right-float) { --c-right: minmax(0, var(--right-w, 400px)); --c-gr: 6px; }
+body:not(.nav-open) .nav-pane, body:not(.right-open) .conv, body:not(.nav-open) [data-gutter="nav"], body:not(.right-open) [data-gutter="right"], body.nav-float [data-gutter="nav"], body.right-float [data-gutter="right"] { display: none; }
 .nav-pane, .conv { min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--pane); }
 .gutter { position: relative; cursor: col-resize; touch-action: none; }
 .gutter::after { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 1px; background: var(--line-strong); }
 .gutter:hover::after, .gutter:focus-visible::after { left: calc(50% - 1px); width: 3px; background: var(--accent); }
 .gutter:focus-visible { outline: none; }
 body.resizing { cursor: col-resize; user-select: none; }
-/* Floating (the Islands style, and either style up to 1100 px): a pane is a card over the reading.
+/* Floating (Islands, either style up to 1100 px, and Rail and Hover at any width): a pane is a card, not a column.
    The contents open under the thumb, whose place and the title's the card's head keeps clear. */
-body.floating .nav-pane, body.floating .conv { position: fixed; grid-column: auto; box-shadow: var(--shadow), 0 0 0 1px var(--line); }
-body.floating .nav-pane { z-index: 11; top: 8px; left: 8px; width: min(20rem, calc(100vw - 16px)); max-height: min(640px, calc(100vh - 16px)); padding-top: var(--clear); border-radius: 18px; transform-origin: 26px 26px; animation: card-in .2s var(--ease); }
-body.floating .conv { z-index: 9; top: 62px; right: calc(var(--line-w) + 6px); bottom: 14px; width: min(var(--conv-w), calc(100vw - 80px)); border-radius: 16px; overflow: hidden; animation: fold-in .2s var(--ease); }
+body.nav-float .nav-pane, body.right-float .conv { position: fixed; grid-column: auto; box-shadow: var(--shadow), 0 0 0 1px var(--line); }
+body.nav-float .nav-pane { z-index: 11; top: 8px; left: 8px; width: min(var(--nav-card), calc(100vw - 16px)); max-height: min(640px, calc(100vh - 16px)); padding-top: var(--clear); border-radius: 18px; transform-origin: 26px 26px; animation: card-in .2s var(--ease); }
+body.right-float .conv { z-index: 9; top: 62px; right: calc(var(--line-w) + 6px); bottom: 14px; width: min(var(--conv-w), calc(100vw - 80px)); border-radius: 16px; overflow: hidden; animation: fold-in .2s var(--ease); }
 @keyframes card-in { from { opacity: 0; transform: scale(.4); } }
 body.still .conv, body.still .left, body.still .island { animation: none; transition: none; }
 /* Bars floats its panes under the bar. */
-:root[data-style="bars"] body.floating .nav-pane { top: calc(var(--bar) + 8px); padding-top: 0; max-height: calc(100vh - var(--bar) - 16px); transform-origin: 18px 0; }
-/* Wide enough, the reading moves aside for a floating conversation, and the status island with it. */
-@media ${ROOM_MQ} {
-  body.floating.right-open .left { padding-right: var(--conv-room); }
-  body.floating.right-open .banners { padding-right: calc(var(--conv-room) - 36px); }
-  :root:not([data-style="bars"]) body.floating.right-open .island { left: calc(50% - var(--conv-w) / 2 - 11px); }
-}
-/* Too narrow for that: Show in page drops the conversation to the lower half, and the place shows above it. */
-@media not all and ${ROOM_MQ} {
-  :root body.floating.peek.right-open .conv { top: 56vh; transition: top .22s var(--ease); animation: none; }
-  body.floating.peek .conv-head { cursor: pointer; }
+:root[data-style="bars"] body.nav-float .nav-pane { top: calc(var(--bar) + 8px); padding-top: 0; max-height: calc(100vh - var(--bar) - 16px); transform-origin: 18px 0; }
+/* Where it covers the reading, Show in page drops the conversation to the lower half, and the place shows above it. */
+@media screen {
+  :root body.right-float.peek.right-open .conv { top: 56vh; transition: top .22s var(--ease); animation: none; }
+  body.right-float.peek .conv-head { cursor: pointer; }
   /* The strip that brings it back, clear of the tabs: a finger near a tab presses the tab. */
-  body.floating.peek .conv-grab { display: grid; place-items: center; }
-  body.floating.peek .left { scroll-padding-bottom: 44vh; padding-bottom: 70vh; }
+  body.right-float.peek .conv-grab { display: grid; place-items: center; }
+  body.right-float.peek .left { scroll-padding-bottom: 44vh; padding-bottom: 70vh; }
 }
 .conv-grab { display: none; flex: none; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
 .conv-grab::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
 .conv-head { flex: none; display: flex; align-items: center; padding-right: 8px; border-bottom: 1px solid var(--line); }
-.nav-top [data-fold-close] { margin-left: auto; }
-body:not(.floating) .nav-top [data-fold-close] { display: none; }
+body:not(.nav-float) .nav-top [data-fold-close] { display: none; }
 .nav { flex: 1; overflow: auto; padding: 0 8px 12px; font-size: 13px; }
 .nav-top { flex: none; margin: 0; padding: 12px 8px 6px 16px; }
 .nav-foot { padding: 8px 12px; border-top: 1px solid var(--line); }
@@ -163,7 +157,7 @@ body:not(.floating) .nav-top [data-fold-close] { display: none; }
 .center { min-width: 0; min-height: 0; display: flex; flex-direction: column; position: relative; }
 .banners { display: grid; gap: 4px; padding: 0 20px; }
 .banners:has(> :not([hidden])) { padding-block: 8px; }
-.left { flex: 1; overflow: auto; padding: 36px 56px 30vh; container-type: inline-size; scrollbar-width: none; transition: padding-right .22s var(--ease); }
+.left { flex: 1; overflow: auto; padding: 36px 56px 30vh; container-type: inline-size; scrollbar-width: none; transition: padding-left .22s var(--ease), padding-right .22s var(--ease); }
 .left::-webkit-scrollbar { display: none; }
 .left-inner { max-width: 860px; margin: 0 auto; }
 :root:not([data-style="bars"]) .left { padding-top: calc(var(--clear) + 22px); scroll-padding-top: calc(var(--clear) + 8px); }
@@ -195,9 +189,9 @@ body:not(.floating) .nav-top [data-fold-close] { display: none; }
 .hint { font-size: 12px; color: var(--muted); }
 @media (max-width: 760px) {
   /* One pane at a time, as wide as the screen. */
-  body.floating .nav-pane { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
-  body.floating .conv { top: calc(var(--clear) + 8px); left: 8px; right: 8px; bottom: 8px; width: auto; }
-  :root[data-style="bars"] body.floating .conv { top: calc(var(--bar) + 6px); }
+  body.nav-float .nav-pane { width: calc(100vw - 16px); max-height: calc(100vh - 16px); }
+  body.right-float .conv { top: calc(var(--clear) + 8px); left: 8px; right: 8px; bottom: 8px; width: auto; }
+  :root[data-style="bars"] body.right-float .conv { top: calc(var(--bar) + 6px); }
   .left { padding: 28px 18px 30vh; }
   .doc-title { font-size: 19px; }
   #verdict-note { display: none; }
@@ -294,6 +288,7 @@ const PARTS = [
   ORIENTATION_CSS,
   PANES_CSS,
   CHROME_CSS,
+  PANELS_CSS,
   MARKS_CSS,
   BLOCK_CSS,
   FINISH_CSS,
@@ -301,6 +296,7 @@ const PARTS = [
   FIGURE_CSS,
   DETAILS_CSS,
   DETAIL_CSS,
+  CALLOUT_CSS,
   DIFF_CSS,
   NUMBERS_CSS,
   THREAD_CSS,

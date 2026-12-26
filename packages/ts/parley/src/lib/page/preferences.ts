@@ -48,7 +48,7 @@ export const PREFS_JSON = /* @__PURE__ */ JSON.stringify(
   PREFS.map(({ pref, fallback, choices }) => ({ pref, fallback, choices })),
 )
 
-/** The rows of buttons, on a review page and on the index. It uses `root`, `$`, `$$`, `setFloat` and `keptChoice`. */
+/** The rows of buttons, on a review page and on the index. It uses `root`, `$`, `$$`, `placePanes` and `keptChoice`. */
 export const PREFS_JS = /* @__PURE__ */ (() => `\
   // ---- style, appearance, text size and density: each a radio group stored per browser, shown in
   // Settings and again in the corner island. System follows the OS; Light and Dark pin the page.
@@ -60,7 +60,7 @@ export const PREFS_JS = /* @__PURE__ */ (() => `\
     const show = (choice) => {
       if (choice === fallback) delete root.dataset[pref]; else root.dataset[pref] = choice;
       for (const ctl of ctls) $$('button', ctl).forEach((b) => { const on = b.dataset[key] === choice; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
-      if (pref === 'style') setFloat();
+      if (pref === 'style') placePanes();
     };
     const pick = prefs[pref] = (choice) => { show(choice); try { localStorage.setItem('parley:' + pref, choice); } catch {} };
     const read = () => show(keptChoice(p));

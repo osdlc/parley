@@ -107,23 +107,21 @@ test.describe('detail in the reading', () => {
     await context.close()
   })
 
-  test('every fold is closed on load, and a selection shows its detail in the reading and in the Threads tab', async () => {
+  test('every fold is closed on load, and a selection shows its detail in the reading, and the Threads tab holds no copy', async () => {
     const { page, context } = await open('orders-design-review')
     expect(
       await page.evaluate<number>(`document.querySelectorAll('#left .more').length`),
     ).toBeGreaterThan(15)
     expect(await page.evaluate<string[]>(openFolds)).toEqual([])
     await page.click('#left [data-node="op-backfill"]')
-    // The detail (its rollback) is in the reading, and a copy is in the item's Threads section.
+    // The detail (its rollback) is in the reading only; the panel holds the conversation.
     expect(await page.evaluate<boolean>(shown('#more-op-backfill .more-body'))).toBe(true)
     expect(
       await page.evaluate<string>(`document.querySelector('#more-op-backfill').textContent`),
     ).toContain('Rollback')
     expect(
-      await page.evaluate<string>(
-        `document.querySelector('#node-op-backfill .side-detail').textContent`,
-      ),
-    ).toContain('Rollback')
+      await page.evaluate<string>(`document.querySelector('#node-op-backfill').textContent`),
+    ).not.toContain('Rollback')
     expect(
       await page.evaluate<number>(
         `document.querySelectorAll('#right .more, #right .node-body').length`,

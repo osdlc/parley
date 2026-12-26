@@ -22,6 +22,8 @@ export const BLOCK_CSS = `\
 .sql .seg.peek { background: var(--hi); }
 .sql .seg.on { background: var(--hi); }
 .sql .seg.on.inner { background: var(--hi-strong); }
+/* The keyword colour is too faint on it; the weight still tells one. */
+.sql .seg.on.inner .kw { color: inherit; }
 .sql .kw { color: var(--kw); font-weight: 600; }
 .badge { display: inline-flex; align-items: center; justify-content: center; min-width: 17px; height: 17px; padding: 0 5px; margin: 0 5px 0 0; border: 0; border-radius: 999px; background: var(--badge); color: var(--pane); font: 600 11px/1 var(--sans); cursor: pointer; vertical-align: text-bottom; }
 .badge.on { background: var(--accent-fill); color: #fff; }

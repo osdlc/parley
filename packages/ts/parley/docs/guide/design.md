@@ -59,7 +59,13 @@ parley; this file is for people changing it.
   row, under a diff finding's last line, in a full-width row under a table row, in a schema table's
   card); an item with no slot gets a fold after its block that shows its title and one-line summary.
   A block whose item is fully shown in the reading returns an empty section html and gets no fold.
-  The Threads tab holds threads and links to questions only.
+  The conversation never holds an item's detail: the Threads tab names the selected item in one line.
+- The detail of a part of a drawing opens at the part (`src/lib/page/callout.ts`). The callout takes
+  the part's detail out of its fold and puts it back when it closes, so the words are in the page
+  once: words quoted in a detail belong to its item and are found with the callout open or closed, and print and a page with no script find them in the fold.
+  It stands after the drawing, so Tab and a screen reader reach it next, and it is placed from the
+  part's own rectangle whenever the marks are drawn, the figure is zoomed or the drawing scrolls.
+  It is closed before a rewrite replaces the page and opens again if the part is still there.
 - The Threads tab shows a list or one open thread (`src/lib/page/thread-view.ts`), named by
   `data-thread` on the pane. Every thread is whole in the page in both, and the stylesheet hides
   what a row leaves out, on a screen only. So the new-reply marks, the filters, a typed reply and
@@ -69,15 +75,22 @@ parley; this file is for people changing it.
 - The chrome is three pieces (`src/lib/page/chrome.ts`): the contents button, the status island and
   the corner island. One markup serves two styles, laid out by the stylesheet from the root's
   `data-style`, so a style change moves no element. Islands floats the pieces and both panes over
-  the reading, so a plain narrative reads as one clean column; the panes start closed. Bars sets
+  the reading, so a plain narrative reads as one clean column; the panes start closed, but for a pinned
+  one the reader left open. Bars sets
   the pieces in one top bar. Wider than 1100px in Bars the panes are columns that resize by their
   gutters: the contents open on load, the conversation does when the page has questions or a
-  diff's findings, and each browser keeps which are open and how wide.
+  diff's findings.
+- Style is how a pane looks, and its mode is where it sits: Pinned, Rail or Hover
+  (`src/lib/page/panels.ts`). Each style gives each pane a first mode, and one the reader picks holds
+  in both, so a change of style never undoes it. Every rule asks about one pane (`floats`, `aside`,
+  `loose`), since the two may sit differently. The script before the first paint decides, and the
+  page's own script takes the same functions from it.
 - The floating contents and each fold-out open after 70ms under a mouse pointer and close 260ms
   after it leaves. A press on the button holds one open until Esc, a second press, a press elsewhere
   or the focus moving elsewhere, so an open one never covers what has the focus. One is open at a
-  time, and a closed one is `hidden`, so nothing in it takes the focus. The floating conversation
-  does not open on hover: its button, `]`, a selection or the first-visit card opens it.
+  time, and a closed one is `hidden`, so nothing in it takes the focus. The conversation is one of
+  them only on Rail or Hover. A pointer that passes over a button does not close a pane someone is
+  typing in.
 - Every control holds an icon and a word (`ctl` in `src/lib/page/icons.ts`), and the Buttons setting
   picks which of the two shows. The word is the control's name in each mode, so nothing is lost
   with icons alone. An icon alone is for tools and navigation: a foot, a form or a sheet that sends,
@@ -93,11 +106,11 @@ parley; this file is for people changing it.
   say something that differs.
 - What closes gives the focus back. A pane gives it to where the keyboard opened it from, else to
   its button; a sheet to what opened it, or to the button of the fold-out that now hides that.
-- Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then the new-thread form, the open thread, the
-  item's fold, the selection, then a floating conversation.
-- A click on an item opens the conversation on a screen wider than 1100px, in both styles; in
-  Islands the reading moves aside for it. On a narrower screen the conversation would cover the
-  reading, so the item's details open in the reading instead.
+- Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then a callout, the new-thread form, the open thread, the
+  item's fold, the selection, then a conversation over the reading. A pinned one stays open and gives the focus back.
+- A click on an item opens a pinned conversation on a screen wider than 1100px, in both styles; in
+  Islands the reading moves aside for it. Anywhere else the conversation would cover the reading, so
+  it stays closed.
 - Every question and thread with a place in the reading is a mark (`src/lib/page/marks.ts`). One
   list of marks and one measure of where a mark is on screen draw both the line down the right
   edge and the pins in the margin, and both open a mark the same way. An expanded diagram draws

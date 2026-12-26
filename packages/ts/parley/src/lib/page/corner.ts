@@ -37,7 +37,7 @@ button.primary { background: var(--accent-fill); color: #fff; border-color: tran
 .segmented { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--line); }
 .segmented button { padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .segmented button[aria-checked="true"] { background: var(--pane); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
-:root { --ease: cubic-bezier(.2,.8,.2,1); --line-w: 28px; --clear: 54px; --bar: 48px; --conv-w: 400px; --conv-room: calc(var(--conv-w) + 78px); }
+:root { --ease: cubic-bezier(.2,.8,.2,1); --line-w: 28px; --clear: 54px; --bar: 48px; --conv-w: 400px; --conv-room: calc(var(--conv-w) + 78px); --nav-card: 20rem; }
 .island, .corner-island { position: fixed; top: 14px; border-radius: 20px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--line); }
 .island.open, .corner-island.open { background: var(--pane); box-shadow: var(--shadow), 0 0 0 1px var(--line); }
 @keyframes fold-in { from { opacity: 0; transform: translateY(-6px); } }
@@ -81,11 +81,14 @@ export const FOLD_JS = `\
   const folds = [];
   let mouseAt = '';
   addEventListener('pointermove', (e) => { mouseAt = e.clientX + ' ' + e.clientY; }, true);
-  function foldOut(zones, btn, shown, show, can) {
+  // byFocus: the keyboard's focus on the button opens it too.
+  function foldOut(zones, btn, shown, show, can, byFocus) {
     let t = 0, held = false;
     const has = (el) => zones.some((z) => z.contains(el));
     // The button does not count: it keeps the focus after a press, and that must not hold a fold-out hover opened.
     const inside = () => document.activeElement !== btn && has(document.activeElement);
+    // The pointer passing over a button does not close the panel someone is typing in.
+    const typing = () => folds.some((f) => f !== me && f.shown() && document.activeElement.matches('textarea, input') && f.has(document.activeElement));
     const set = (on) => {
       if (on) folds.forEach((f) => { if (f !== me) f.close(); });
       const back = !on && inside(); show(on);
@@ -99,10 +102,12 @@ export const FOLD_JS = `\
     };
     const mouse = (e) => e.pointerType === 'mouse' && (!can || can());
     for (const z of zones) {
-      z.addEventListener('pointerenter', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!shown() && mouseAt !== e.clientX + ' ' + e.clientY) { held = false; t = setTimeout(() => set(true), 70); } });
+      z.addEventListener('pointerenter', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!shown() && mouseAt !== e.clientX + ' ' + e.clientY) { held = false; t = setTimeout(() => { if (!typing()) set(true); }, 70); } });
       z.addEventListener('pointerleave', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!held) t = setTimeout(() => { if (!held && shown() && !inside()) set(false); }, 260); });
       z.addEventListener('focusout', (e) => { if (e.relatedTarget && !has(e.relatedTarget) && shown()) me.close(); });
     }
+    // Not when the focus comes back to it from what it opened.
+    if (byFocus) btn.addEventListener('focus', (e) => { if (can() && !shown() && btn.matches(':focus-visible') && e.relatedTarget && !has(e.relatedTarget)) { held = false; set(true); } });
     folds.push(me); return me;
   }
   document.addEventListener('pointerdown', (e) => folds.forEach((f) => { if (!f.has(e.target)) f.close(); }));

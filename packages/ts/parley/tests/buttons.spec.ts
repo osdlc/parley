@@ -80,7 +80,7 @@ const NOT =
 /** What is wrong with the controls on screen: no icon, word or title, the wrong part shown, or cut or covered. */
 const faults = (page: Page, mode: string) =>
   page.evaluate<string[]>(`(() => {
-    const out = [], shown = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 1.5 && r.height > 1.5; };
+    const SURFACE = '.pane, .sheet, #island, #corner, .conv', out = [], shown = (e) => { if (!e) return false; const r = e.getBoundingClientRect(); return r.width > 1.5 && r.height > 1.5; };
     for (const b of document.querySelectorAll('button')) {
       if (b.matches('${NOT}') || !b.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
       const name = b.id || b.className + ' ' + b.textContent.trim().slice(0, 20), ic = b.querySelector('.ic'), w = [...b.querySelectorAll('.w')];
@@ -92,9 +92,10 @@ const faults = (page: Page, mode: string) =>
       const r = b.getBoundingClientRect();
       if (b.scrollWidth > b.clientWidth + 1) out.push(name + ': its words are cut');
       if (r.left < -0.5 || r.right > innerWidth + 0.5) out.push(name + ': off the screen');
-      const surface = b.closest('.pane, .sheet, #island, #corner, .conv');
+      const surface = b.closest(SURFACE);
       for (const x of surface ? surface.querySelectorAll('button') : []) {
-        if (x === b || !x.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
+        // One in a list of its own may be scrolled out of sight behind this one.
+        if (x === b || x.closest(SURFACE) !== surface || !x.checkVisibility({ visibilityProperty: true, opacityProperty: true })) continue;
         const o = x.getBoundingClientRect();
         if (Math.min(r.right, o.right) - Math.max(r.left, o.left) > 1 && Math.min(r.bottom, o.bottom) - Math.max(r.top, o.top) > 1) out.push(name + ': over ' + (x.id || x.className));
       }

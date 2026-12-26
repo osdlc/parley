@@ -2,19 +2,11 @@
 import { FOLD_JS } from './corner.ts'
 import type { Section } from '../doc.ts'
 import { escapeHtml } from '../doc.ts'
+import { PANELS_JS, SITS_JS } from './panels.ts'
 import { PREFS } from './preferences.ts'
-
-/** A screen with room for a floating conversation beside the reading, which then moves aside. */
-export const ROOM_MQ = '(min-width: 1000px)'
 
 /** Each column's narrowest, widest and first width, in pixels. */
 const PANE_WIDTHS = { nav: [180, 480, 260], right: [300, 760, 400] }
-
-/**
- * Whether the conversation shows as a column, from `r`, what this browser stored: as the reader
- * left it, and at first when the page has questions or findings. In both scripts below.
- */
-const RIGHT_COLUMN = `(r==='1'||(r===null&&document.body.hasAttribute('data-details')))`
 
 /**
  * The contents tree. A heading block starts a section that holds the blocks after it until a
@@ -86,27 +78,27 @@ function navItem(s: Section): string {
 /**
  * Runs before the first paint. It sets the style, theme, text size and density this browser
  * keeps, and the pane widths it saved; the storage may hold anything, so an unknown choice is left
- * out and a width is held to its limits. In Bars on a wide screen it opens the columns the reader
- * left open (the contents by default, the conversation when the page has questions or findings);
- * in every other case the panes float and start closed. So the page does not jump when the script
- * starts.
+ * out and a width is held to its limits. Then it puts each panel where it sits (`SITS_JS`), so the
+ * page does not jump when the script starts.
  */
-export const PANES_BOOT_JS = `(()=>{const b=document.body,d=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}};for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))d.dataset[k]=v}if(d.dataset.style==='bars'&&matchMedia('(min-width: 1101px)').matches){const r=g('pane:right');if(g('pane:nav')!=='0')b.classList.add('nav-open');if${RIGHT_COLUMN}b.classList.add('right-open')}else b.classList.add('floating');for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(g('pane:'+k+':w'));if(w)d.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}})()`
+export const PANES_BOOT_JS = /* @__PURE__ */ (() =>
+  `self.parleySits=(()=>{const root=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}},stored=(k)=>g('pane:'+k);for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))root.dataset[k]=v}for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(stored(k+':w'));if(w)root.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}
+${SITS_JS}
+})();for(const k of['nav','right']){parleySits.sitClasses(k);document.body.classList.toggle(k+'-open',parleySits.startsOpen(k))}`)()
 
 /**
  * The panes: open and close, float or sit as columns, resize, and the conversation tabs. This and
  * the other parts that interpolate are marked pure, as `VIEWER_CSS` says.
  */
 export const DOCKS_JS = /* @__PURE__ */ (() => `\
-  // ---- panes: the contents (nav) and the conversation (right) open and close. In the Bars style
-  // on a wide screen they are columns beside the reading, and this browser remembers each one's
-  // state and width. In the Islands style, and up to 1100 px in either, they float over the reading
-  // (body.floating) and start closed; up to 760 px one shows at a time.
+  // ---- panes: the contents (nav) and the conversation (right) open and close. Pinned, one is a
+  // column (Bars) or a card the reading moves over for (Islands), and this browser remembers whether
+  // it is open. Else it is a card over the reading that closes by itself. Up to 760 px one shows at a time.
   const body = document.body, root = document.documentElement;
-  const narrowMq = matchMedia('(max-width: 1100px)'), phoneMq = matchMedia('(max-width: 760px)'), roomMq = matchMedia('${ROOM_MQ}');
   const store = (k, v) => { try { localStorage.setItem('parley:pane:' + k, v); } catch {} };
   const stored = (k) => { try { return localStorage.getItem('parley:pane:' + k); } catch { return null; } };
-  const floats = () => root.dataset.style !== 'bars' || narrowMq.matches;
+  // Where each pane sits (SITS_JS), as the script before the first paint has it.
+  const { narrowMq, phoneMq, roomMq, picked, modeOf, loose, floats, aside, beside, startsOpen, sitClasses } = parleySits;
   const isOpen = (k) => body.classList.contains(k + '-open');
   let tab = 'threads';
   function syncToggles() { $$('[data-toggle]').forEach((b) => b.setAttribute('aria-expanded', String(isOpen(b.dataset.toggle)))); }
@@ -121,7 +113,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
     if (on && phoneMq.matches) openPane(k === 'nav' ? 'right' : 'nav', false);
-    if (remember && !floats()) store(k, on ? '1' : '0');
+    if (remember && beside(k)) store(k, on ? '1' : '0');
     syncToggles(); marksSoon();
     if (had) focusBack(p.from, p.btn);
     if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
@@ -132,16 +124,18 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     const to = k === 'nav' ? $$('.nav-item.on, .nav-item, .nav-block', p.el).filter((x) => x.getClientRects().length).sort((a, b) => b.matches('.on') - a.matches('.on'))[0] : $('[data-tab][aria-selected="true"]', p.el);
     if (to) to.focus({ preventScroll: true });
   }
+  /** Give the focus back as closing does, and leave the pane open. */
+  function leavePane(k) { const p = PANES[k]; if (p.el.contains(document.activeElement)) { focusBack(p.from, p.btn); p.from = null; } }
   function openRight(on) { openPane('right', on); }
-  /** The style or the width changed. Floating panes start closed; columns come back as the reader left them. */
-  function setFloat() {
-    const f = floats(), was = body.classList.contains('floating'); if (f === was) return;
-    body.classList.toggle('floating', f);
-    const r = stored('right');
-    openPane('nav', !f && stored('nav') !== '0');
-    openPane('right', !f && (isOpen('right') || ${RIGHT_COLUMN}));
+  /** The style, the width or a mode changed. A pane that sits another way now starts as that way does; an open conversation stays when it becomes a column. */
+  function placePanes() {
+    for (const k of ['nav', 'right']) {
+      sitClasses(k); const p = PANES[k], sits = [floats(k), loose(k)].join(), was = p.sits; p.sits = sits;
+      if (was !== sits && was) openPane(k, startsOpen(k) || (k === 'right' && !floats(k) && isOpen(k)));
+    }
   }
-  narrowMq.addEventListener('change', setFloat);
+  placePanes();
+  for (const q of [narrowMq, roomMq, phoneMq]) q.addEventListener('change', placePanes);
   // Down to a phone's width with both floating panes open: the contents close, as one shows at a time.
   phoneMq.addEventListener('change', () => { if (phoneMq.matches && isOpen('right')) navFold.close(); });
   syncToggles();
@@ -160,6 +154,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     text = text ? String(text) : ''; const n = $('#n-' + t);
     if (n) n.textContent = text;
     if (t === 'threads') $('#talk-n').textContent = text;
+    $('[data-n="' + t + '"]').textContent = parseInt(text) || '';
   }
   const tablist = $('.tabs');
   tablist.addEventListener('click', (e) => { const b = e.target.closest('[data-tab]'); if (!b) return; if (b.dataset.tab === tab && tab === 'threads') closeThread(); setTab(b.dataset.tab, true); });
@@ -172,17 +167,18 @@ ${FOLD_JS}  /** Give the focus back to el; hidden, to the button that shows it: 
   function focusBack(el, other) {
     const there = (x) => x && x !== body && x.isConnected && x.getClientRects().length > 0;
     if (el && !there(el) && el.closest('#settings')) el = settingsBtn;
-    const fold = el && folds.find((f) => f.has(el));
+    const fold = el && folds.find((f) => f !== rightFold && f.has(el));
     const to = [el, fold && fold.btn, other, el && el.closest('#conv') && PANES.right.btn].find(there);
     if (to) to.focus({ preventScroll: true });
   }
-  // The contents float under the thumb; as a column, the thumb shows and hides it and nothing folds.
-  const navFold = foldOut([$('#thumb'), $('#nav-pane')], $('#thumb'), () => floats() && isOpen('nav'), (on) => openPane('nav', on), () => floats());
-  $('#nav-pane [data-fold-close]').addEventListener('click', () => navFold.close());
+  // A panel that closes by itself: from its button or its rail. Only Hover opens under the pointer.
+  const paneFold = (k) => foldOut([PANES[k].btn, PANES[k].el, $('[data-rail="' + k + '"]')], PANES[k].btn, () => loose(k) && isOpen(k), (on) => openPane(k, on), () => loose(k) && modeOf(k) !== 'rail', true);
+  const navFold = paneFold('nav'), rightFold = paneFold('right');
+  $('#nav-pane [data-fold-close]').addEventListener('click', () => openPane('nav', false, true));
   /** The thumb, the conversation button, [ and ]. byKey: the focus follows into a floating pane. */
   function togglePane(k, byKey) {
-    if (k === 'nav' && floats()) navFold.toggle(); else openPane(k, !isOpen(k), true);
-    if (byKey && floats() && isOpen(k)) enterPane(k);
+    if (loose(k)) (k === 'nav' ? navFold : rightFold).toggle(); else openPane(k, !isOpen(k), true);
+    if (byKey && floats(k) && isOpen(k)) enterPane(k);
   }
   document.addEventListener('click', (e) => {
     const t = e.target.closest('[data-toggle]');
@@ -195,7 +191,7 @@ ${FOLD_JS}  /** Give the focus back to el; hidden, to the button that shows it: 
     if ((e.key !== '[' && e.key !== ']') || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || sheetOpen() || body.classList.contains('viewing')) return;
     e.preventDefault(); togglePane(e.key === '[' ? 'nav' : 'right', true);
   });
-  // ---- resizing: as columns, drag a gutter, or focus it and use the arrow keys. Each width is kept per browser.
+${PANELS_JS}  // ---- resizing: as columns, drag a gutter, or focus it and use the arrow keys. Each width is kept per browser.
   const WIDTHS = ${JSON.stringify(PANE_WIDTHS)};
   /** A column's width on screen, which is under its stored one when the reading needs the room. */
   function paneWidth(k) { return Math.round(PANES[k].el.getBoundingClientRect().width) || WIDTHS[k][2]; }
@@ -273,6 +269,8 @@ ${FOLD_JS}  /** Give the focus back to el; hidden, to the button that shows it: 
       if (nq) { const b = sum(qb), h = sum(qh); nq.classList.toggle('pri-high', b + h > 0); if (b) nq.title += ', ' + b + ' blocking'; if (h) nq.title += ', ' + h + ' high priority'; if (b + h) nq.setAttribute('aria-label', nq.title); }
       tally($(':scope > .nav-c', row), sum(c), ' thread');
     });
+    const rail = $('[data-rail="nav"]'), all = (m) => Object.values(m).reduce((a, b) => a + b, 0);
+    tally($('.nav-q', rail), all(q), ' unanswered question'); tally($('.nav-c', rail), all(c), ' thread');
     drawIsland(); marksSoon();
   }
 
@@ -297,16 +295,16 @@ export const SELECTION_JS = `\
   function select(id, opts = {}) {
     const before = selected && DATA.sectionOf[selected];
     selected = id;
-    // On a narrow screen the conversation would cover the reading, which holds the item's detail and is where a contents row goes.
-    if (id && opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !((opts.from === 'left' || opts.from === 'nav') && narrowMq.matches)) { setTab('threads'); openRight(true); }
+    // On a narrow screen, or not pinned, the conversation would cover the reading, which holds the item's detail and is where a contents row goes.
+    if (id && opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !((opts.from === 'left' || opts.from === 'nav') && (narrowMq.matches || loose('right')))) { setTab('threads'); openRight(true); }
     // Another item was picked: the list, with that item first. A click inside the conversation leaves the thread open.
     if (opts.from !== 'right' && opts.from !== 'none') closeThread();
     const section = id && DATA.sectionOf[id];
-    openMore(id, opts.fold !== false);
     // A selected item inside a closed fold (a tree folder) or a hidden steps frame is brought into view.
     if (id) $$('#left [data-node="' + CSS.escape(id) + '"]').forEach(revealNode);
+    openMore(id, opts.fold !== false);
     $$('[data-node]').forEach((el) => el.classList.toggle('on', el.dataset.node === id || (el.classList.contains('node') && el.dataset.node === section)));
-    markLightbox(); sideDetail();
+    markLightbox();
     $$('.sql .seg').forEach((el) => {
       const steps = (el.dataset.steps || '').split(' ').filter(Boolean);
       el.classList.toggle('on', !!id && steps.includes(id));
@@ -318,7 +316,8 @@ export const SELECTION_JS = `\
     // The selected section moves to the head of the Threads list.
     if (section !== before) right.scrollTop = 0;
     if (opts.show || opts.from === 'nav') showInPage('n', id);
-    else if (opts.from !== 'left') { const target = placeEl(id); if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else showPop(true);
     const navItem = $('#nav [data-node="' + CSS.escape(section) + '"]');
     if (navItem) { unfoldTo(navItem); navItem.scrollIntoView({ block: 'nearest' }); }
     try { history.replaceState(history.state, '', '#' + id); } catch {}
@@ -336,11 +335,12 @@ export const SELECTION_JS = `\
       if (el.hasAttribute('tabindex') || el.matches('button, a[href]') || el.querySelector('.node-btn')) return;
       el.tabIndex = 0;
       // A step is a button. Any other item keeps its own role, so a row stays a row; one shared hint says Enter does something.
-      if (el instanceof SVGElement) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', stepName(el)); }
+      // A lane in a drawing's legend is a button too.
+      if (el instanceof SVGElement || el.matches('.chip')) { el.setAttribute('role', 'button'); el.setAttribute('aria-label', stepName(el)); }
       else el.setAttribute('aria-describedby', 'item-hint');
     });
   }
-  itemKeys();
+  itemKeys(); initPops();
   /** The control that stands for an item: itself, its own button, a button that selects it, else its Threads section. */
   function itemControl(id) {
     const q = CSS.escape(id);
@@ -365,7 +365,8 @@ export const SELECTION_JS = `\
     if (e.target.closest('#viewer, button[type=submit], textarea, input, select, a:not([data-select]):not(.nav-item)')) return;
     // A fold's summary opens or closes it natively; the item is selected and its fold left alone.
     const sum = e.target.closest('#left .more > summary');
-    if (sum) { select(sum.parentElement.dataset.more, { from: 'left', fold: false }); return; }
+    // One in a drawing's index goes to its part, and the detail opens there.
+    if (sum) { const at = sum.closest('.at-node'); if (at) e.preventDefault(); select(sum.parentElement.dataset.more, { from: 'left', fold: !!at, show: !!at }); if (at && !e.detail) enterPop(); return; }
     const sel = e.target.closest('[data-select]');
     if (sel) { e.preventDefault(); select(sel.dataset.select, { show: lightbox.hidden }); return; }
     if (e.target.closest('.thread-on')) return;
@@ -375,6 +376,8 @@ export const SELECTION_JS = `\
     if (node.closest('#nav')) { e.preventDefault(); if (phoneMq.matches) openPane('nav', false); }
     const from = node.closest('#right') ? 'right' : node.closest('#nav') ? 'nav' : 'left';
     select(node.dataset.node, { from });
+    // A press from the keyboard goes on into the callout it opened.
+    if (!e.detail && pop && pop.at === node) enterPop();
   });
   // Hovering a step on either side gives the SQL it explains a faint wash.
   const hoverable = (e) => e.target.closest('#left [data-node], #nav [data-node], #right .node[data-node]');
@@ -383,16 +386,16 @@ export const SELECTION_JS = `\
   window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== selected && (DATA.sectionOf[id] || id === DATA.doc)) select(id); });
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || body.classList.contains('viewing')) return;
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select); enterPop(); return; }
     // j k n p move the page behind an expanded figure; Tab moves between its steps instead.
     const lb = body.classList.contains('lb-open');
     // A sheet over the page takes no single key; Esc in a question's words still leaves the question.
     if ((isTyping(e) && !(e.key === 'Escape' && e.target.closest('#qpane'))) || (sheetOpen() && e.key !== 'Escape')) return;
     if (!lb && (e.key === 'n' || e.key === 'p' || e.key === 'N' || e.key === 'P')) { e.preventDefault(); stepQuestion(e.key.toLowerCase() === 'n' ? 1 : -1, e.shiftKey); return; }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); return; }
-    // Esc takes one step at a time: the new-thread form, the open thread, the question, the item's fold, the selection, a floating conversation. What
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#left [data-node][tabindex]')) { e.preventDefault(); select(e.target.dataset.node, { from: 'left' }); if (pop && pop.at === e.target) enterPop(); return; }
+    // Esc takes one step at a time: the callout, the new-thread form, the open thread, the question, the item's fold, the selection, a conversation over the reading (a pinned one stays, and gives the focus back). What
     // lies over the page closes first: a sheet, the meter's legend, the button on selected words.
-    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !leaveForm() && !(right.getClientRects().length && closeThread()) && !leaveQuestion() && !closeMore()) { if (selected) select(null); else if (floats()) openRight(false); }
+    if (e.key === 'Escape' && !overlayOpen() && anno.hidden && !$('#qbar-legend:not([hidden])') && !closePop() && !leaveForm() && !(right.getClientRects().length && closeThread()) && !leaveQuestion() && !closeMore()) { if (selected) select(null); else if (!beside('right')) openRight(false); else leavePane('right'); }
     if (!lb && (e.key === 'j' || e.key === 'k')) {
       const i = ORDER.indexOf(DATA.sectionOf[selected] || selected);
       const next = e.key === 'j' ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);

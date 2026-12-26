@@ -335,9 +335,7 @@ test.describe('first-visit orientation, header and progress', () => {
       // Select an item: the Threads tab opens with its section first, below the tabs.
       await page.evaluate(`document.querySelector('#left [data-select]').click()`)
       await page.waitForFunction(`document.body.classList.contains('right-open')`)
-      expect(
-        await overlaps(page, '#conv', '[role="tab"], .node.on .node-title, #comment-here'),
-      ).toEqual([])
+      expect(await overlaps(page, '#conv', '[role="tab"], #here-name, #comment-here')).toEqual([])
       expect(errors).toEqual([])
       await page.close()
     }

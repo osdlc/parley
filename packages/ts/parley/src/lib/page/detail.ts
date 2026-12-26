@@ -72,7 +72,6 @@ export const DETAIL_CSS = `\
 .dtable .more-row > td { padding: 4px 8px 8px; background: var(--pane); }
 .dtable .more-row .more { position: sticky; left: 8px; width: calc(100cqw - 18px); font-family: var(--sans); white-space: normal; }
 .dscroll { container-type: inline-size; }
-#right .side-detail { margin-top: 6px; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--sel-bg); }
 /* Show in page: the place the reading scrolled to flashes once. */
 .goto-flash { animation: goto-flash 1.6s ease-out; }
 @keyframes goto-flash { 0%, 40% { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1px var(--accent); } 100% { box-shadow: 0 0 0 0 transparent; } }
@@ -81,23 +80,26 @@ svg .goto-flash { animation: goto-flash-svg 1.6s ease-out; }
 `
 
 /**
- * Selecting an item opens its fold, and the fold selection opened closes when the selection moves on;
- * a fold the reader opened stays open. Esc closes the selected item's fold. Printing opens every fold.
- * A copy of the selected item's detail also shows in its Threads section, under its title, so it
- * stays beside the threads when the reading scrolls away or a figure is expanded over it.
+ * Selecting an item opens its detail: in a callout at its part of a drawing (CALLOUT_JS), else in
+ * its fold. The fold selection opened closes when the selection moves on; a fold the reader opened
+ * stays open. Esc closes the callout, then the selected item's fold. Printing opens every fold.
  */
 export const DETAIL_JS = `\
-  // ---- an item's detail: in its Threads section, and its fold in the reading
+  // ---- an item's detail in the reading
   function moreOf(id) { return id ? $('#more-' + CSS.escape(DATA.sectionOf[id] || id)) : null; }
-  /** Close the fold an earlier selection opened, and open the selected item's unless \`open\` is false. */
+  /** Close what an earlier selection opened, and open the selected item's callout or fold unless \`open\` is false. */
   function openMore(id, open = true) {
-    const m = moreOf(id);
-    $$('#left .more[data-auto]').forEach((d) => { if (d !== m) { d.open = false; delete d.dataset.auto; } });
+    const m = moreOf(id), at = popAt(id);
+    $$('#left .more[data-auto]').forEach((d) => { if (d !== m || at) { d.open = false; delete d.dataset.auto; } });
     $$('#left .more').forEach((d) => d.classList.toggle('on', d === m));
-    if (open && m && !m.open) { m.open = true; m.dataset.auto = ''; }
+    if (at && open) { openPop(at); return; }
+    if (!at || !pop || pop.at !== at) closePop();
+    // Behind the open figure, a part that is not in it stays in the index.
+    if (open && m && !m.open && (lightbox.hidden || !m.matches('.at-node'))) { m.open = true; m.dataset.auto = ''; }
   }
-  /** Esc: close the fold that holds the focus, else the selected item's. True when one closed. */
+  /** Esc: close the callout, else the fold that holds the focus, else the selected item's. True when one closed. */
   function closeMore() {
+    if (closePop()) return true;
     const a = document.activeElement; const inside = a && a.closest && a.closest('#left .more[open]');
     const m = inside || moreOf(selected);
     if (!m || !m.open) return false;
@@ -107,23 +109,9 @@ export const DETAIL_JS = `\
   }
   // A fold the reader opens or closes is theirs: a later selection leaves it as it is.
   document.addEventListener('click', (e) => { const s = e.target.closest('#left .more > summary'); if (s) delete s.parentElement.dataset.auto; }, true);
-  /** A copy of the selected item's detail in its Threads section; the fold in the reading keeps the original. */
-  function sideDetail() {
-    $$('#right .side-detail').forEach((x) => x.remove());
-    const m = moreOf(selected);
-    const sec = m && $('#node-' + CSS.escape(DATA.sectionOf[selected] || selected));
-    if (!sec) return;
-    const copy = $('.more-body', m).cloneNode(true);
-    copy.classList.add('side-detail');
-    // The copy selects by data-select, so no page query finds a second item or id.
-    $$('[id]', copy).forEach((n) => n.removeAttribute('id'));
-    $$('[data-node]', copy).forEach((n) => { n.dataset.select = n.dataset.node; n.removeAttribute('data-node'); });
-    const t = $(':scope > .node-title', sec);
-    if (t) t.after(copy); else sec.prepend(copy);
-  }
-  // Print opens every fold and data disclosure in the reading, then puts them back; a source excerpt and a diagram's source stay shut.
-  let printed = [];
-  window.addEventListener('beforeprint', () => { printed = $$('#left details:not([open], .excerpt, .mermaid-src)'); printed.forEach((d) => { d.open = true; }); });
-  window.addEventListener('afterprint', () => { printed.forEach((d) => { d.open = false; }); printed = []; });
+  // Print closes the callout, which puts its detail back, and opens every fold and data disclosure in the reading. Then it puts them back; a source excerpt and a diagram's source stay shut.
+  let printed = [], printedPop = null;
+  window.addEventListener('beforeprint', () => { printedPop = pop && pop.id; closePop(); printed = $$('#left details:not([open], .excerpt, .mermaid-src)'); printed.forEach((d) => { d.open = true; }); });
+  window.addEventListener('afterprint', () => { printed.forEach((d) => { d.open = false; }); printed = []; const at = printedPop && popAt(printedPop); if (at) openPop(at); });
 
 `

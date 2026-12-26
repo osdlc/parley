@@ -103,19 +103,25 @@ test.describe('comments on an expanded figure', () => {
     expect(seen.hit).toBe(true)
     expect(seen.section).toBe(true)
     expect(Math.round(seen.overlayRight)).toBe(Math.round(seen.paneLeft))
-    // The step's detail shows in the panel, beside the figure, not only its title.
-    const detail = page.locator(`#node-${STEP} .side-detail`)
+    // The step's detail opens at the step, and the panel holds no copy of it.
+    const detail = page.locator('#lightbox .node-pop')
     await expect(detail).toBeVisible()
     await expect(detail).toContainText('One primary-key read.')
     await expect(detail).toContainText('db.orders.get(orderId)')
     await expect(detail.locator('a', { hasText: 'mark-shipped.ts' })).toBeVisible()
-    // Another step brings its own detail, which stays in the panel once the figure closes.
-    await step(page, 'f-notfound').click()
-    await expect(page.locator(`#node-${STEP} .side-detail`)).toHaveCount(0)
-    await expect(page.locator('#node-f-notfound .side-detail')).toBeVisible()
+    await expect(page.locator('#right')).not.toContainText('One primary-key read.')
+    // Another step takes it over, and closing the figure moves it to that step in the reading.
     await page.keyboard.press('Escape')
+    await expect(detail).toHaveCount(0)
+    await step(page, 'f-notfound').click()
+    await expect(detail).toHaveCount(1)
+    await page.click('#lightbox > .x-btn')
     await expect(page.locator('#lightbox')).toBeHidden()
-    await expect(page.locator('#right .side-detail')).toHaveCount(1)
+    await expect(page.locator('#left .node-pop')).toHaveCount(1)
+    await expect(page.locator('#left svg [data-node="f-notfound"]')).toHaveAttribute(
+      'aria-expanded',
+      'true',
+    )
     await page.close()
   })
 
@@ -131,6 +137,9 @@ test.describe('comments on an expanded figure', () => {
     const mine = answers().comments.find((c) => c.text === 'from the expanded view')
     expect(mine?.node).toBe(STEP)
     expect(mine?.sent).toBeDefined()
+    // The first Escape closes the step's callout, the second the figure.
+    await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox')).toBeVisible()
     await page.keyboard.press('Escape')
     await expect(page.locator('#lightbox')).toBeHidden()
     await expect(page.locator('body')).toHaveClass(/right-open/)
@@ -154,10 +163,12 @@ test.describe('comments on an expanded figure', () => {
         `[...document.querySelectorAll('#lightbox [data-select].on')].map((e) => e.dataset.select)`,
       )
     expect(await marked()).toEqual([STEP])
+    // The callout lies over the steps under its own; closed, they are free to pick.
+    await page.keyboard.press('Escape')
     await step(page, OTHER).click()
     expect(await marked()).toEqual([OTHER])
     // A copy opened while a step is selected shows that step, and only that one.
-    await page.keyboard.press('Escape')
+    await page.click('#lightbox > .x-btn')
     await expand(page)
     expect(await marked()).toEqual([OTHER])
     // The page never sees the copy's steps as nodes.
@@ -167,7 +178,7 @@ test.describe('comments on an expanded figure', () => {
     await page.close()
   })
 
-  test('keyboard: Tab to a step, Enter selects it and keeps focus, Tab leaves for the panel, j k n p do nothing', async () => {
+  test('keyboard: Tab to a step, Enter goes into its callout and Escape comes back, Tab leaves for the panel, j k n p do nothing', async () => {
     const page = await open(1280)
     await expand(page)
     const focusStep = async (id: string) => {
@@ -176,7 +187,12 @@ test.describe('comments on an expanded figure', () => {
     }
     await focusStep(STEP)
     await expect(page.locator('body')).toHaveClass(/right-open/)
-    expect(await page.evaluate<string>(`document.activeElement.dataset.select`)).toBe(STEP)
+    await expect(page.locator('#lightbox .node-pop')).toBeFocused()
+    // The callout's own controls are in the figure's Tab order.
+    await page.keyboard.press('Tab')
+    await expect(page.locator('[data-pop-close]')).toBeFocused()
+    await page.keyboard.press('Escape')
+    await expect(step(page, STEP)).toBeFocused()
     const state = () =>
       page.evaluate<string>(
         `document.querySelector('#lightbox [data-select].on')?.dataset.select + '|' + document.activeElement.dataset.select`,
@@ -184,15 +200,24 @@ test.describe('comments on an expanded figure', () => {
     const before = await state()
     for (const k of ['j', 'k', 'n', 'p']) await page.keyboard.press(k)
     expect(await state()).toBe(before)
-    // Tab from the last item goes to the panel; Shift+Tab comes back.
+    // Tab from the last item goes to the item's line in the panel and its buttons; Shift+Tab comes back.
     const last = await page.evaluate<string>(
       `(() => { const s = [...document.querySelectorAll('#lightbox [data-select][tabindex]')]; return s[s.length - 1].dataset.select })()`,
     )
     await step(page, last).focus()
     await page.keyboard.press('Tab')
-    expect(await page.evaluate<boolean>(`!!document.activeElement.closest('#right')`)).toBe(true)
+    await expect(page.locator('#here')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#show-here')).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    expect(await page.evaluate<boolean>(`!!document.activeElement.closest('#lightbox')`)).toBe(true)
+    await expect(page.locator('#here')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(step(page, last)).toBeFocused()
+    // Another tab has no line for it: Tab still leaves the last item.
+    await page.click('#tab-doc')
+    await step(page, last).focus()
+    await page.keyboard.press('Tab')
+    await expect(step(page, last)).not.toBeFocused()
     await page.close()
   })
 
@@ -254,6 +279,8 @@ test.describe('comments on an expanded figure', () => {
     expect(await page.locator(`#composer textarea`).inputValue()).toBe('draft')
     await step(page, STEP).focus()
     await page.keyboard.press('Escape')
+    await expect(page.locator('#lightbox .node-pop')).toHaveCount(0)
+    await page.keyboard.press('Escape')
     await expect(page.locator('#lightbox')).toBeHidden()
     await page.close()
   })
@@ -288,7 +315,7 @@ test.describe('comments on an expanded figure', () => {
     }
     // Tab and Shift+Tab walk the same stops, so as many of each come back to the step.
     await expect(step(page, STEP)).toBeFocused()
-    await page.keyboard.press('Escape')
+    await page.click('#lightbox > .x-btn')
     await expect(page.locator('#lightbox')).toBeHidden()
     expect(await page.evaluate<number>(`document.querySelectorAll('[inert]').length`)).toBe(0)
     await page.close()
