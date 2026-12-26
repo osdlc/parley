@@ -14,3 +14,5 @@ playwright-report/
 # Claude Code project-local files, except the shared settings.
 .claude/*
 !.claude/settings.json
+# The project skills, published from sdlc/ (`moon run :sdlc-publish`).
+!.claude/skills/

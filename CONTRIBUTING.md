@@ -44,7 +44,8 @@ The site has its own lockfile and is not a workspace package: install it with
 
 ## Pull requests
 
-- Work on a branch, and keep a pull request to one change.
+- Work on a branch, and keep a pull request to one change. The `/work-issue` skill gives the steps
+  from an issue to a merged pull request.
 - Add a test for each behaviour change or bug fix.
 - Every pull request that changes what ships (the package, the skill notes or the plugin packs)
   adds a changeset: run `pnpm changeset` at the repository root, pick `patch` or `minor`, and write

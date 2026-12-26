@@ -17,6 +17,11 @@ exclude = [
   "packages/ts/parley/build",
   # Generated copies of the skill folder.
   "packs",
+  # The project skills, published from sdlc/.
+  ".claude/skills",
+  ".agents",
+  ".cursor",
+  ".pi",
   "**/node_modules",
 ]
 
