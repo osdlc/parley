@@ -127,8 +127,8 @@ export const TOP_COMMENT_CSS = `\
 .here-name { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; font-size: 13px; }
 .here-name b { font-weight: 600; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .here-name :is(.more-n, .chip) { flex: none; }
-/* The line above names the item already. */
-.node.on > .node-title { display: none; }
+/* The line above names the item already; print leaves the line out. */
+@media screen { .node.on > .node-title { display: none; } }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
 .filter { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--pane); color: var(--muted); font-size: 12px; cursor: pointer; }
 .filter[aria-pressed="true"] { background: var(--fg); color: var(--pane); border-color: var(--fg); }

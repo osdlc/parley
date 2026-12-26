@@ -102,3 +102,16 @@ for (const [width, hash] of [
     await expect(page.locator('#right')).toContainText('Is the batch size safe?')
     await page.close()
   })
+
+test('in print the threads of the selected item keep its name over them', async () => {
+  const page = await open('orders-design-review')
+  await page.locator('#left [data-node="op-type"]').click()
+  await page.keyboard.press('c')
+  await page.locator('#composer textarea').fill('Which values?')
+  await page.locator('#composer button[value="send"]').click()
+  await expect(page.locator('#node-op-type .thread')).toHaveCount(1)
+  await page.emulateMedia({ media: 'print' })
+  await expect(line(page)).toBeHidden()
+  await expect(page.locator('#node-op-type > .node-title')).toBeVisible()
+  await page.close()
+})

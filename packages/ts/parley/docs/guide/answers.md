@@ -21,12 +21,12 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   and **Settings**. With a mouse a fold-out opens under the pointer and closes when it leaves; a
   press holds it open until `Esc`, a press elsewhere, or the focus moving elsewhere.
 - **Style** has two choices, kept per browser. **Islands**, the default, floats those pieces and
-  both panes over the reading; the panes start closed. **Bars** sets the pieces in one top bar,
+  both panes over the reading; the panes start closed, but for a pinned one left open. **Bars** sets the pieces in one top bar,
   and on a screen wider than 1100 px keeps the contents and the conversation open as columns that
   resize by their gutters; the browser keeps how wide.
 - The **Panel** button at the head of each pane says where that pane sits. **Pinned** keeps it
   beside the reading, which moves over; the browser keeps whether it is open. **Rail** leaves a
-  strip of icons and counts at its edge, and a press on one opens the pane over the reading.
+  strip of icons and counts at its edge, whatever Buttons says, and a press on one opens the pane over the reading.
   **Hover** hides it behind its button, which opens it over the reading under the pointer or with
   the focus. The choice is kept per browser for each pane and holds in both styles. Until the reader
   picks, Style decides: in Islands the contents are on Hover and the conversation is Pinned, and in

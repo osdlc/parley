@@ -158,6 +158,8 @@ test document.
 
 - **Means**: the extra text for an item, folded under the item in the reading column. It opens
   when the item is selected or its **More** control is pressed.
+  For a part of a drawing (a diagram's step, a badge in code, a figure's region) it opens in a
+  **callout** under the part.
 - **Shows as**: page fold "More", or the item's title and one-line summary where the reading
   does not show the item as a row (a diff finding); Document `detail` (the field keeps its name);
   prose "details".

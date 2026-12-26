@@ -3,7 +3,7 @@
  * in the expanded figure. Covers where it sits, what Esc, Enter and Tab do, the index under the
  * drawing, Show in page, printing, a rewrite of the document, a phone, and a page with no script.
  */
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -12,6 +12,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { type Comment, emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
+import { dragOver } from './panes.ts'
 
 const AT = '2026-10-20T10:00:00.000Z'
 const PX =
@@ -74,13 +75,28 @@ let port = 0
 test.beforeAll(async () => {
   browser = await chromium.launch()
   base = mkdtempSync(join(tmpdir(), 'parley-callout-'))
-  for (const id of ['flow', 'edited']) {
+  for (const id of ['flow', 'edited', 'quoted', 'older']) {
     writeFileSync(join(base, `${id}.json`), JSON.stringify(doc(id)))
     writeFileSync(
       join(base, `${id}.answers.json`),
       JSON.stringify({ ...emptyAnswers(id), settings: { intro: AT }, comments: COMMENTS }),
     )
   }
+  // As saved before a detail's words were its item's: on the block, told apart by the words around them.
+  const selector = {
+    type: 'TextQuoteSelector' as const,
+    exact: 'story',
+    prefix: 'The full ',
+    suffix: ' of step 3.',
+  }
+  writeFileSync(
+    join(base, 'older.answers.json'),
+    JSON.stringify({
+      ...emptyAnswers('older'),
+      settings: { intro: AT },
+      comments: [{ id: 'b1', node: 'steps', selector, text: 'On the story', at: AT, sent: AT }],
+    }),
+  )
   server = startServer({ dir: base, port: 0 })
   port = await server.ready
 })
@@ -119,7 +135,7 @@ test('a step opens its detail under it, once on the page, and says so', async ()
   await expect(box).toContainText('The full story of step 2.')
   await expect(page.getByText('The full story of step 2.')).toHaveCount(1)
   await expect(node(page, 's2')).toHaveAttribute('aria-expanded', 'true')
-  await expect(node(page, 's2')).toHaveAttribute('aria-controls', 'node-pop')
+  await expect(node(page, 's2')).toHaveAttribute('aria-controls', 'callout')
   const at = await place(page, NODE('s2'))
   expect(at.gap).toBeGreaterThan(5)
   expect(at.gap).toBeLessThan(15)
@@ -268,6 +284,65 @@ test('in the expanded figure the callout opens there, follows the zoom, and Esc 
   await expect(page.locator('#lightbox')).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('#lightbox')).toBeHidden()
+  await page.close()
+})
+
+/** Select the first words of the open callout's detail, comment on them, and give back the saved comment. */
+async function quote(page: Page, id: string, text: string): Promise<Comment> {
+  await dragOver(page, '.node-pop .more-body')
+  await page.locator('#anno-start').click()
+  await page.locator('#composer textarea').fill(text)
+  await page.locator('#composer button[value="send"]').click()
+  const read = () =>
+    (
+      JSON.parse(readFileSync(join(base, `${id}.answers.json`), 'utf8')) as { comments: Comment[] }
+    ).comments.find((c) => c.text === text)
+  await expect.poll(() => !!read()).toBe(true)
+  return read()!
+}
+const paintedInPop = (page: Page) =>
+  page.evaluate<boolean>(
+    `[...CSS.highlights.get('parley-anno'), ...CSS.highlights.get('parley-anno-hot')].some((r) => !!r.startContainer.parentElement.closest('.node-pop'))`,
+  )
+
+test('words quoted in a callout are the step’s, and Show in page opens it on them again', async () => {
+  const page = await open(1280, 'quoted')
+  await node(page, 's2').click()
+  const c = await quote(page, 'quoted', 'About these words')
+  expect(c.node).toBe('s2')
+  expect(c.selector).toMatchObject({ type: 'TextQuoteSelector' })
+  expect(await paintedInPop(page)).toBe(true)
+  await page.locator('[data-pop-close]').click()
+  await expect(pop(page)).toHaveCount(0)
+  await page.evaluate(`(() => {
+    const b = document.createElement('button'); b.dataset.show = 't:${c.id}'
+    document.querySelector('#right').append(b); b.click(); b.remove()
+  })()`)
+  await expect(pop(page)).toContainText('The full story of step 2.')
+  expect(await paintedInPop(page)).toBe(true)
+  await page.close()
+})
+
+test('words quoted in the expanded figure are the step’s too', async () => {
+  const page = await open(1280, 'quoted')
+  await page.click('.diagram-wrap .expand')
+  await page.locator('#lightbox [data-select="s4"]').click()
+  expect((await quote(page, 'quoted', 'From the figure')).node).toBe('s4')
+  await page.close()
+})
+
+test('a quote saved on the whole block still finds its words in a detail, with the callout open or closed', async () => {
+  const page = await open(1280, 'older')
+  const found = () =>
+    page.evaluate<string[]>(
+      `[...CSS.highlights.get('parley-anno')].map((r) => r.toString() + '|' + (r.startContainer.parentElement.closest('.node-pop') ? 'callout' : r.startContainer.parentElement.closest('.more')?.dataset.more))`,
+    )
+  expect(await found()).toEqual(['story|s3'])
+  await node(page, 's3').click()
+  await expect(pop(page)).toHaveCount(1)
+  expect(await found()).toEqual(['story|callout'])
+  await page.locator('[data-pop-close]').click()
+  expect(await found()).toEqual(['story|s3'])
   await page.close()
 })
 

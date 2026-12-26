@@ -82,7 +82,7 @@ function navItem(s: Section): string {
  * page does not jump when the script starts.
  */
 export const PANES_BOOT_JS = /* @__PURE__ */ (() =>
-  `const parleySits=(()=>{const root=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}},stored=(k)=>g('pane:'+k);for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))root.dataset[k]=v}for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(stored(k+':w'));if(w)root.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}
+  `self.parleySits=(()=>{const root=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}},stored=(k)=>g('pane:'+k);for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))root.dataset[k]=v}for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(stored(k+':w'));if(w)root.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}
 ${SITS_JS}
 })();for(const k of['nav','right']){parleySits.sitClasses(k);document.body.classList.toggle(k+'-open',parleySits.startsOpen(k))}`)()
 

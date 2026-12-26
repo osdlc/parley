@@ -62,7 +62,7 @@ parley; this file is for people changing it.
   The conversation never holds an item's detail: the Threads tab names the selected item in one line.
 - The detail of a part of a drawing opens at the part (`src/lib/page/callout.ts`). The callout takes
   the part's detail out of its fold and puts it back when it closes, so the words are in the page
-  once: a comment on them keeps its place, and print and a page with no script find them in the fold.
+  once: words quoted in a detail belong to its item and are found with the callout open or closed, and print and a page with no script find them in the fold.
   It stands after the drawing, so Tab and a screen reader reach it next, and it is placed from the
   part's own rectangle whenever the marks are drawn, the figure is zoomed or the drawing scrolls.
   It is closed before a rewrite replaces the page and opens again if the part is still there.
@@ -75,7 +75,8 @@ parley; this file is for people changing it.
 - The chrome is three pieces (`src/lib/page/chrome.ts`): the contents button, the status island and
   the corner island. One markup serves two styles, laid out by the stylesheet from the root's
   `data-style`, so a style change moves no element. Islands floats the pieces and both panes over
-  the reading, so a plain narrative reads as one clean column; the panes start closed. Bars sets
+  the reading, so a plain narrative reads as one clean column; the panes start closed, but for a pinned
+  one the reader left open. Bars sets
   the pieces in one top bar. Wider than 1100px in Bars the panes are columns that resize by their
   gutters: the contents open on load, the conversation does when the page has questions or a
   diff's findings.

@@ -244,6 +244,21 @@ test('with both panels pinned the reading keeps some room, and nothing of the ch
     }
 })
 
+test('a rail shows icons and counts, whatever the Buttons setting', async () => {
+  const page = await open('islands', { nav: 'rail', right: 'rail' })
+  for (const choice of ['labels', 'both', 'icons']) {
+    await page.evaluate(
+      `document.querySelector('#corner [data-buttons-choice="${choice}"]').click()`,
+    )
+    for (const b of await page.locator('.rail button').all()) {
+      await expect(b.locator('.ic')).toBeVisible()
+      expect((await b.locator('.w').first().boundingBox())!.width).toBeLessThanOrEqual(1)
+      await expect(b).toHaveAttribute('title', /\w/)
+    }
+  }
+  await page.context().close()
+})
+
 test('a rail stands clear of a banner over the reading', async () => {
   for (const style of STYLES) {
     const page = await open(style, { nav: 'rail', right: 'rail' })

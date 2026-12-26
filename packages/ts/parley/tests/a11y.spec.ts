@@ -109,7 +109,8 @@ test.describe('accessibility', () => {
    * Ways to show what axe skips while hidden: the Questions tab with Settings open, then an item
    * selected with j and the comment box opened on it with c, then the Agent chat tab, then
    * every item's details opened in the reading, then the status island, the corner island's
-   * fold-out and the floating contents, then the Bars style.
+   * fold-out and the floating contents, then the menu of where they sit, then their rail with a
+   * callout open on a drawing's part, then the Bars style.
    */
   const key = (k: string) =>
     `document.body.dispatchEvent(new KeyboardEvent('keydown', { key: '${k}', bubbles: true }))`
@@ -121,6 +122,8 @@ test.describe('accessibility', () => {
     `document.querySelector('#island-bar').click()`,
     `document.querySelector('#corner-btn').click()`,
     `document.querySelector('#thumb').click()`,
+    `document.querySelector('#nav-pane [data-panel-btn]').click()`,
+    `document.querySelector('#nav-pane [data-panel-mode="rail"]').click(); document.querySelector('.at-node > summary, .rg')?.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true }))`,
     `document.querySelector('#style [data-style-choice="bars"]').click()`,
   ]
   for (const scheme of ['light', 'dark'] as const) {

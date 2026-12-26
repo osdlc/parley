@@ -45,6 +45,9 @@ export const PANELS_CSS = `\
 :root[data-style="bars"] .rail { top: calc(var(--bar) + 8px); border-radius: 10px; }
 .rail button { display: grid; justify-items: center; gap: 3px; min-height: 32px; padding: 8px 0; border: 0; border-radius: 16px; background: none; color: var(--fg); font-size: 11px; overflow-wrap: anywhere; cursor: pointer; }
 :root[data-style="bars"] .rail button { border-radius: 7px; }
+/* Icons whatever Buttons says: a word does not fit. Its title has it. */
+.rail button > .ic { display: block !important; }
+.rail button > .w.w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .rail button:hover { background: var(--code-bg); }
 body.nav-rail:not(.nav-open) [data-rail="nav"], body.right-rail:not(.right-open) [data-rail="right"] { display: flex; }
 /* The reading keeps its words and its pins clear of a rail, and moves over for a pinned panel that is a card. */

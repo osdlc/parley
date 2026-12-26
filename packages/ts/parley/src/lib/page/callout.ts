@@ -60,7 +60,7 @@ export const CALLOUT_JS = /* @__PURE__ */ (() => `\
     const had = pop && pop.el.contains(document.activeElement), rg = at.matches('.rg'), m = moreOf(id), sec = DATA.sectionOf[id] || id;
     closePop(true);
     const n = rg ? at.dataset.n : ($('.more-n', m) || {}).textContent, title = rg ? at.dataset.title : $('.more-t', m).textContent;
-    const el = document.createElement('section'); el.className = 'node-pop'; el.id = 'node-pop'; el.tabIndex = -1; el.setAttribute('aria-label', (n ? n + '. ' : '') + title);
+    const el = document.createElement('section'); el.className = 'node-pop'; el.id = 'callout'; el.tabIndex = -1; el.setAttribute('aria-label', (n ? n + '. ' : '') + title);
     el.innerHTML = '<div class="pop-head">' + (n ? '<span class="more-n">' + esc(n) + '</span>' : '') + '<b>' + esc(title) + '</b>${closeBtn('data-pop-close')}</div><div class="pop-foot"><span class="pop-n"></span><button type="button" class="quiet" data-comment-on="' + esc(sec) + '" title="Comment on this item (c)">${ctl('comment', 'Comment')}</button></div>';
     // A region's detail is its row in the figure's own detail; the row keeps its title.
     const home = rg ? m && $('.rg-table tr[data-node="' + CSS.escape(id) + '"] td', m) : m, nodes = home ? (rg ? [...home.children].slice(1) : [$('.more-body', m)]) : [];
@@ -68,7 +68,7 @@ export const CALLOUT_JS = /* @__PURE__ */ (() => `\
     $('.pop-head', el).after(box);
     // After the drawing, so Tab and a screen reader reach it next.
     if (lightbox.hidden) (at.closest('.diagram-bleed') || at.closest('.block > *')).after(el); else lightbox.append(el);
-    at.setAttribute('aria-expanded', 'true'); at.setAttribute('aria-controls', 'node-pop');
+    at.setAttribute('aria-expanded', 'true'); at.setAttribute('aria-controls', 'callout');
     pop = { id, at, el, home, nodes }; popCounts(); placePop(); paintQuotes(); marksSoon();
     if (had) enterPop();
   }
