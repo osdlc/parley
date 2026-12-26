@@ -13,6 +13,7 @@ import { chromium, expect, test, type Browser, type Page } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
+import { openThread } from './panes.ts'
 
 const LONG = `\`${JSON.stringify({ id: 'sig-create', type: 'code', title: 'createOrder', cells: { a: 1, b: 2, c: 3, d: 4, e: 5, f: 6 } })}\``
 const DOC = {
@@ -154,6 +155,17 @@ test('long inline code wraps inside prose and a row detail at 400 px', async () 
   await page.close()
 })
 
+test('long inline code stays inside its box at every width of the reading', async () => {
+  test.setTimeout(30_000)
+  const page = await open(1440)
+  // Where a line breaks depends on the font, so one width can pass by luck.
+  const over = await page.evaluate<number[]>(
+    `(() => { const p = document.querySelector('[data-node="p1"] p'), code = p.querySelector('code'), out = []; for (let w = 200; w < 420; w++) { p.style.width = w + 'px'; const edge = p.getBoundingClientRect().right; if (Math.max(...Array.from(code.getClientRects(), (r) => r.right)) > edge + 0.5) out.push(w) } return out })()`,
+  )
+  expect(over).toEqual([])
+  await page.close()
+})
+
 test('short inline code stays on one line at 1440 px', async () => {
   test.setTimeout(30_000)
   const page = await open(1440)
@@ -172,7 +184,9 @@ test('a reply stays inside its thread with the conversation pane at its narrowes
     `try { localStorage.setItem('parley:style', 'bars'); localStorage.setItem('parley:pane:right', '1'); localStorage.setItem('parley:pane:right:w', '300') } catch {}`,
   )
   await page.goto(`http://127.0.0.1:${port}/d/wrap`)
-  await page.waitForFunction(`!!document.querySelector('[data-comment="c1"] .msg.agent .text li')`)
+  await openThread(page, 'c1')
+  // On screen: a thread that is not open has no size, so nothing in it could be too wide.
+  await page.locator('.thread-on .msg.agent .text li code').waitFor({ state: 'visible' })
   const convWidth = await page.evaluate<number>(
     `document.querySelector('.conv').getBoundingClientRect().width`,
   )
@@ -185,5 +199,10 @@ test('a reply stays inside its thread with the conversation pane at its narrowes
       .map((e) => e.tagName + ' ' + Math.round(e.getBoundingClientRect().right - card.right));
   })()`)
   expect(over).toEqual([])
+  // At any width: where a line breaks depends on the font, so one width can pass by luck.
+  const scrolls = await page.evaluate<{ measured: number; wide: number[] }>(
+    `(() => { const t = document.querySelector('.thread-on .msg.agent .text'), wide = []; let measured = 0; for (let w = 180; w < 420; w++) { t.style.width = w + 'px'; if (t.clientWidth) measured++; if (Array.from(t.querySelectorAll('p, li')).some((e) => e.scrollWidth > e.clientWidth)) wide.push(w) } return { measured, wide } })()`,
+  )
+  expect(scrolls).toEqual({ measured: 240, wide: [] })
   await page.close()
 })

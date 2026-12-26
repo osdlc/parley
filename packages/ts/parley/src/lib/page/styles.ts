@@ -38,7 +38,7 @@ h1 { font-size: 19px; font-weight: 600; } h2 { font-size: 16px; font-weight: 600
 h4, h3.sub { font-size: 11px; color: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: .06em; }
 p { margin: 0 0 .6em; } ul { margin: 0 0 .6em; padding-left: 1.2em; }
 /* Long inline code with no spaces breaks where it must; a listing in pre keeps its lines. */
-code { font: 13px var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: break-word; -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+code { font: 13px var(--mono); background: var(--code-bg); padding: 1px 5px; border-radius: 5px; overflow-wrap: break-word; }
 /* A table in prose: it scrolls inside its own box when the column is narrow. Relative, so its
    screen-reader words scroll with it instead of widening the page. */
 .tbl { overflow-x: auto; margin: 8px 0; position: relative; }

@@ -359,15 +359,25 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   const mdId = mdName ? mdDocId(mdName) : undefined
   const mdPath = mdName && join(dir, mdName)
   const isMd = (id: string) => id === mdId
+  /** The `<id>.json` files that have been documents while this server ran. */
+  const known = new Set<string>()
+  /**
+   * Whether `<id>.json` is a parley document. One that was, and now is not JSON, still is: a write
+   * may be cut before its `"blocks"` key, and the page open on it is told that it cannot be read.
+   */
+  function isDoc(id: string): boolean {
+    const path = join(dir, `${id}.json`)
+    if (isDocPath(path)) known.add(id)
+    else if (!existsSync(path) || isJson(path)) known.delete(id)
+    return known.has(id)
+  }
   /** Whether `<id>` is a document this server serves: the markdown file, or a parley `<id>.json`. */
-  const hasDoc = (id: string) =>
-    isMd(id)
-      ? existsSync(mdPath!)
-      : existsSync(join(dir, `${id}.json`)) && isDocPath(join(dir, `${id}.json`))
+  const hasDoc = (id: string) => (isMd(id) ? existsSync(mdPath!) : isDoc(id))
   function docIds(): string[] {
     const ids = readdirSync(dir)
-      .filter((f) => isDocFile(f) && isDocPath(join(dir, f)))
+      .filter(isDocFile)
       .map((f) => f.slice(0, -5))
+      .filter(isDoc)
     if (mdId && existsSync(mdPath!) && !ids.includes(mdId)) ids.push(mdId)
     return ids.sort()
   }
@@ -451,7 +461,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
     const m = EVENT_FILE.exec(file)!
     // Other JSON in the folder (package.json) is not a document; a missing file is still announced.
     const own = join(dir, file)
-    if (!m[2] && existsSync(own) && !isDocPath(own)) return
+    if (!m[2] && existsSync(own) && !isDoc(m[1]!)) return
     const payload = JSON.stringify({ kind: m[2] ? 'answers' : 'doc', id: m[1], ...position(m[1]!) })
     for (const c of clients) c.write(`data: ${payload}\n\n`)
   }
@@ -886,7 +896,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
       }
       if (area === 'a' && req.method === 'GET') {
         const docPath = join(dir, `${id}.json`)
-        if (existsSync(docPath) && !isDocPath(docPath))
+        if (existsSync(docPath) && !isDoc(id))
           return send(404, `${id}.json is not a parley document`, 'text/plain')
         const { log, text } = syncLog(id)
         return send(200, text, 'application/json', {
@@ -1639,6 +1649,16 @@ export function isDocPath(path: string): boolean {
     return Array.isArray((v as { blocks?: unknown }).blocks)
   } catch {
     return true
+  }
+}
+
+/** Whether the file at `path` can be read and holds JSON. */
+function isJson(path: string): boolean {
+  try {
+    JSON.parse(readFileSync(path, 'utf8'))
+    return true
+  } catch {
+    return false
   }
 }
 
