@@ -28,6 +28,8 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
     label:
       'Close the callout, the form or the open thread, leave the question, then close the fold, clear the selection, close a conversation over the reading',
   },
+  { key: '+', show: '+ / -', label: 'Zoom a canvas in or out' },
+  { key: '0', label: 'Fit a canvas to the screen' },
   { key: '?', label: 'Show or hide the keyboard shortcuts' },
 ]
 

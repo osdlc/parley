@@ -1,0 +1,313 @@
+/**
+ * The canvas: a document's blocks as cards on a plane the reader pans and zooms, laid out in
+ * reading order. A document asks for it with `layout: "canvas"`; Layout, in the corner fold-out and
+ * in Settings, lets a reader pick Linear or Canvas for one document in this browser. A phone and
+ * print always read the blocks as one column.
+ *
+ * The reading pane (`#left`) stays the one scrolling box. On a canvas it scrolls both ways, and its
+ * `.left-inner` is scaled, so everything that finds a place by scrolling (the item keys, Show in
+ * page, the line, the pins, the keyboard focus) still finds it. The plane owns the bottom edge: a
+ * line across it with the cards, the marks and the span in view, and the zoom control. The panels
+ * are margins: a floating conversation insets the plane by `--room-r` instead of covering cards.
+ */
+import { ctl } from './icons.ts'
+
+/** The note a phone shows on a canvas document, among the banners. */
+export const CANVAS_NOTE_HTML = `<div class="banner" id="cv-note" role="status" hidden>This page is a canvas on a wider screen. Here it reads as one column.</div>`
+
+/** The bottom edge of a canvas: the line across the plane, and the zoom control. */
+export const CANVAS_HTML = /* @__PURE__ */ (() =>
+  `<div class="cv-foot" id="cv-foot" hidden><div class="cv-line" id="cv-line" role="group" aria-label="The canvas from left to right"><span class="cv-rule"></span><div class="cv-cards"></div><div class="cv-marks"></div><span class="cv-view" title="Drag to pan"></span></div><div class="cv-zoom" id="cv-zoom" role="toolbar" aria-label="Zoom">${[
+    ['-', 'Zoom out (-)', ctl('minus', 'Zoom out')],
+    ['', '', '<output class="cv-z" aria-live="polite">100%</output>'],
+    ['+', 'Zoom in (+)', ctl('plus', 'Zoom in')],
+    ['0', 'Fit every card (0)', ctl('fit', 'Fit')],
+  ]
+    .map(([k, t, g]) =>
+      k ? `<button type="button" class="bar-btn" data-cv="${k}" title="${t}">${g}</button>` : g,
+    )
+    .join('')}</div></div>`)()
+
+/** The plane, its cards and its bottom edge, on a screen wider than a phone. */
+export const CANVAS_CSS = `\
+.cv-foot { display: none; }
+@media screen and (min-width: 761px) {
+  /* What the panels take from the plane's sides. A column in Bars already takes its own room. */
+  body.canvas { --room-l: 0px; --room-r: 0px; --cv-foot: 52px; }
+  body.canvas.floating.right-open { --room-r: calc(var(--conv-w) + 12px); }
+  :root[data-style="bars"] body.canvas { --cv-foot: 38px; }
+  body.canvas .left { margin: 0 var(--room-r) 0 var(--room-l); padding: 0 !important; overscroll-behavior: contain; touch-action: pan-x pan-y; transition: none; background-image: radial-gradient(var(--line-strong) 1px, transparent 1.5px); background-size: max(12px, calc(24px * var(--z, 1))) max(12px, calc(24px * var(--z, 1))); background-position: var(--cv-x, 0) var(--cv-y, 0); background-attachment: local; }
+  body.canvas .center::before { display: none; }
+  /* The plane has no size of its own: its cards and its far corner (::after) give the scroll its extent. */
+  body.canvas .left-inner { width: 0; height: 0; max-width: none; margin: var(--cv-y, 0) 0 0 var(--cv-x, 0); transform: scale(var(--z, 1)); transform-origin: 0 0; }
+  body.canvas .left-inner::after { content: ''; position: absolute; left: var(--cv-ex, 0); top: var(--cv-ey, 0); width: 1px; height: 1px; }
+  body.canvas .left-inner > :not(.pins) { position: absolute; width: 440px; margin: 0; padding: 22px 26px; border: 0; border-radius: 10px; background: var(--pane); box-shadow: 0 0 0 1px var(--line), 0 4px 18px rgba(0,0,0,.05); container-type: inline-size; }
+  body.canvas .left-inner > .cv-wide { width: 936px; }
+  body.canvas.cv-pan .left, body.canvas.cv-pan .left * { cursor: grab !important; }
+  body.canvas.cv-grabbing .left, body.canvas.cv-grabbing .left * { cursor: grabbing !important; user-select: none; }
+  /* The other edges stop above the plane's. */
+  body.canvas .line { bottom: var(--cv-foot); }
+  body.canvas.floating .conv { bottom: var(--cv-foot); }
+  body.canvas .line-view { cursor: grab; }
+  /* Islands: the line along the bottom and the zoom control in a glass island at its right end. */
+  body.canvas .cv-foot { position: absolute; z-index: 6; left: calc(var(--room-l) + 12px); right: calc(var(--room-r) + 8px); bottom: 8px; display: flex; align-items: center; gap: 10px; height: 32px; pointer-events: none; }
+  body.canvas .cv-foot > * { pointer-events: auto; }
+  .cv-line { position: relative; flex: 1; min-width: 0; height: 100%; cursor: pointer; touch-action: none; }
+  .cv-rule { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line-strong); }
+  .cv-cards, .cv-marks { position: absolute; inset: 0; pointer-events: none; }
+  .cv-cards i { position: absolute; top: 12px; height: 8px; border-radius: 2px; background: var(--line-strong); }
+  .cv-view { position: absolute; top: 5px; bottom: 5px; border-radius: 4px; background: var(--fg); opacity: .16; cursor: grab; }
+  .cv-view:hover { opacity: .26; }
+  .cv-view.held { opacity: .34; cursor: grabbing; }
+  .cv-marks .cv-mark { right: auto; top: 50%; width: 14px; height: 20px; margin: -10px 0 0 -7px; pointer-events: auto; }
+  .cv-mark.t i { width: 2px; height: 11px; }
+  .cv-mark.t.new i { width: 3px; height: 11px; }
+  .cv-zoom { flex: none; display: flex; align-items: center; gap: 1px; height: 32px; padding: 0 3px; border-radius: 16px; background: var(--glass); -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); box-shadow: 0 0 0 1px var(--line); }
+  .cv-zoom .bar-btn { height: 26px; min-width: 26px; }
+  .cv-z { min-width: 42px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  /* Bars: a bottom bar across the reading's room, the zoom control at its right end. */
+  :root[data-style="bars"] body.canvas .cv-foot { position: relative; inset: auto; flex: none; height: 30px; margin: 0 var(--room-r) 0 var(--room-l); padding: 0 6px 0 12px; border-top: 1px solid var(--line); background: var(--pane); }
+  :root[data-style="bars"] .cv-zoom { height: 28px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+
+`
+
+/**
+ * The layout choice, the plane's layout, pan and zoom, the bottom line, and Show in page on a
+ * canvas. `marks.ts` and `sync.ts` call `cvOn`, `cvZ`, `cvAt`, `cvShow`, `cvDraw`, `cvKeep` and `cvBack`.
+ */
+export const CANVAS_JS = `\
+  // ---- the canvas: the blocks as cards on a plane, in reading order. Cards fill columns of one width:
+  // prose, headings and the head take one, a figure, a drawing, a table or a listing two. Each
+  // card goes to the highest place that holds it, the leftmost of equals, so the plane reads left
+  // to right and top to bottom. The columns are chosen once, until the reader pans or zooms; after
+  // that a card that grows only pushes down the cards under it.
+  const cvFoot = $('#cv-foot'), cvLine = $('#cv-line'), cvView = $('.cv-view', cvLine), cvZOut = $('.cv-z', cvFoot);
+  const CV_U = 440, CV_G = 56, CV_P = 72;
+  let cvZ = 1, cvW = 0, cvH = 0, cvCols = 2, cvLive = false, cvTouched = false, cvWant = null, cvT = 0, cvAnim = 0;
+  function cvOn() { return body.classList.contains('canvas'); }
+  const cvInner = () => $('.left-inner', left);
+  const cvCards = () => $$(':scope > :not(.pins)', cvInner());
+  // The room the chrome takes over the plane, top and bottom: the islands, the line along the bottom.
+  const cvTop = () => (root.dataset.style === 'bars' ? 12 : 62), cvBottom = () => (root.dataset.style === 'bars' ? 12 : 52);
+  // The reader's pick for this document, else the document's own layout.
+  const layoutKey = () => 'parley:layout:' + DATA.doc;
+  function layoutChoice() { let v = null; try { v = localStorage.getItem(layoutKey()); } catch {} return v === 'linear' || v === 'canvas' ? v : DATA.layout === 'canvas' ? 'canvas' : 'linear'; }
+  /** Lay the page out as the choice says: a canvas, or one column on a phone and for a linear choice. */
+  function cvApply() {
+    const want = layoutChoice() === 'canvas', on = want && !phoneMq.matches, was = cvLive;
+    prefShow('layout', want ? 'canvas' : 'linear');
+    $('#cv-note').hidden = !(want && phoneMq.matches);
+    body.classList.toggle('canvas', on); cvFoot.hidden = !on; cvLive = on;
+    if (on) {
+      if (!was) { cvTouched = false; cvZ = 1; }
+      // A card's height must be known to place it, so its pictures load now, not when scrolled to.
+      $$('img[loading="lazy"]', left).forEach((i) => { i.loading = 'eager'; });
+      cvCards().forEach((c) => cvRo.observe(c));
+      cvLayout(!was); if (!was) cvFitNow();
+    } else if (was) {
+      cvCards().forEach((c) => { c.style.left = c.style.top = ''; c.classList.remove('cv-wide'); delete c.dataset.cv; });
+      ['--z', '--cv-x', '--cv-y', '--cv-ex', '--cv-ey'].forEach((p) => left.style.removeProperty(p));
+      left.scrollLeft = 0;
+    }
+    if (on !== was) { marksSoon(); const at = placeEl(selected); if (at) at.scrollIntoView({ block: 'center', inline: 'center' }); }
+  }
+  /** How many columns a card spans. A picture taller than wide takes one; a heading as many as the card it heads. */
+  function cvSpan(c) {
+    const next = c.nextElementSibling;
+    if (c.matches('.heading-block')) return next && !next.matches('.heading-block, .pins') ? cvSpan(next) : 1;
+    if (c.matches('.doc-head')) return 1;
+    if ($('svg:not(.ic), table, pre, iframe, video, .diff', c)) return 2;
+    const img = $('img', c);
+    return img && !(img.naturalHeight > img.naturalWidth * 1.1) ? 2 : 1;
+  }
+  const cvWide = (c) => (c.classList.contains('cv-wide') ? 2 : 1);
+  /** Place the cards. fresh: choose the columns again; else each keeps its column. */
+  function cvLayout(fresh) {
+    if (!cvOn() || !cvInner()) return;
+    const cards = cvCards();
+    if (cards.some((c) => !c.dataset.cv || cvWide(c) !== cvSpan(c))) fresh = true;
+    if (fresh) {
+      cards.forEach((c) => c.classList.toggle('cv-wide', cvSpan(c) === 2));
+      const hs = cards.map((c) => c.offsetHeight), area = cards.reduce((n, c, i) => n + (hs[i] + CV_G) * cvWide(c), 0);
+      // As many columns as make the plane about the shape of the screen.
+      const room = Math.max(200, left.clientHeight - cvTop() - cvBottom());
+      cvCols = Math.max(2, Math.min(12, Math.round(Math.sqrt((left.clientWidth / room) * area / (CV_U + CV_G)))));
+      // The card after a heading goes under it.
+      const tops = Array(cvCols).fill(0); let held = -1;
+      cards.forEach((c, i) => {
+        const s = cvWide(c); if (held + s > cvCols) held = -1;
+        let at = held, low = held < 0 ? Infinity : Math.max(...tops.slice(at, at + s));
+        if (held < 0) for (let k = 0; k + s <= cvCols; k++) { const y = Math.max(...tops.slice(k, k + s)); if (y < low - 1) { low = y; at = k; } }
+        held = c.matches('.heading-block') ? at : -1;
+        c.dataset.cv = String(at);
+        for (let k = at; k < at + s; k++) tops[k] = low + hs[i] + CV_G;
+      });
+    }
+    const tops = Array(cvCols).fill(CV_P);
+    for (const c of cards) {
+      const k = Number(c.dataset.cv), s = cvWide(c), y = Math.max(...tops.slice(k, k + s));
+      c.style.left = CV_P + k * (CV_U + CV_G) + 'px'; c.style.top = y + 'px';
+      for (let j = k; j < k + s; j++) tops[j] = y + c.offsetHeight + CV_G;
+    }
+    cvW = 2 * CV_P + cvCols * CV_U + (cvCols - 1) * CV_G; cvH = Math.max(...tops) - CV_G + CV_P;
+    cvSize();
+  }
+  const cvMin = () => Math.min(0.1, cvFitZoom());
+  /** Apply the zoom: the plane is centred while it is smaller than the view, and clears the chrome above and below. */
+  function cvSize() {
+    const s = left.style, top = cvTop(), room = left.clientHeight - top - cvBottom();
+    s.setProperty('--z', String(cvZ));
+    s.setProperty('--cv-x', Math.max(0, (left.clientWidth - cvW * cvZ) / 2) + 'px');
+    s.setProperty('--cv-y', top + Math.max(0, (room - cvH * cvZ) / 2) + 'px');
+    s.setProperty('--cv-ex', cvW - 1 + 'px'); s.setProperty('--cv-ey', cvH - 1 + cvBottom() / cvZ + 'px');
+    cvZOut.textContent = Math.round(cvZ * 100) + '%';
+    cvDraw();
+  }
+  /** The zoom that frames every card. */
+  function cvFitZoom() { return Math.min(1, (left.clientWidth - 24) / (cvW || 1), (left.clientHeight - cvTop() - cvBottom()) / (cvH || 1)); }
+  function cvFitNow() { cvZ = cvFitZoom(); cvSize(); left.scrollLeft = 0; left.scrollTop = 0; }
+  /** The middle of the view, on screen. */
+  function cvMid() { const r = left.getBoundingClientRect(), top = cvTop(); return [r.left + left.clientWidth / 2, r.top + top + (left.clientHeight - top - cvBottom()) / 2]; }
+  /** The point on the plane under a point on screen. */
+  function cvAt(px, py) { const b = cvInner().getBoundingClientRect(); return [(px - b.left) / cvZ, (py - b.top) / cvZ]; }
+  /** Zoom to z with the plane's point (x, y) at the screen's (px, py). */
+  function cvPut(z, x, y, px, py) {
+    cvZ = Math.max(cvMin(), Math.min(2, z)); cvSize();
+    const b = cvInner().getBoundingClientRect();
+    left.scrollLeft += b.left + x * cvZ - px; left.scrollTop += b.top + y * cvZ - py;
+    marksSoon();
+  }
+  /** The reader moved the plane: the columns stay as they are, and a restored view is theirs now. */
+  function cvUser() { cvTouched = true; cvWant = null; cancelAnimationFrame(cvAnim); }
+  function cvZoomAt(z, px, py) { cvUser(); const [x, y] = cvAt(px, py); cvPut(z, x, y, px, py); }
+  /** Glide to zoom z with the plane's point (x, y) mid-view. */
+  function cvGo(z, x, y) {
+    cvUser();
+    const [px, py] = cvMid(), [x0, y0] = cvAt(px, py), z0 = cvZ, t0 = performance.now(), ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320;
+    z = Math.max(cvMin(), Math.min(2, z));
+    const step = (t) => {
+      const k = ms ? Math.min(1, (t - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3);
+      cvPut(z0 * Math.pow(z / z0, e), x0 + (x - x0) * e, y0 + (y - y0) * e, px, py);
+      if (k < 1) cvAnim = requestAnimationFrame(step);
+    };
+    step(t0);
+  }
+  /** Show in page on a canvas: the place mid-view at a size to read, its top in view when it is taller than the view. */
+  function cvShow(at) {
+    const r = at.getBoundingClientRect(), room = left.clientHeight - cvTop() - cvBottom();
+    const [x, y] = cvAt(r.left, r.top), w = r.width / cvZ, h = r.height / cvZ;
+    const fit = Math.min((left.clientWidth - 64) / (w || 1), (room - 48) / (h || 1));
+    const z = cvZ < 0.85 ? Math.max(0.85, Math.min(1, fit)) : Math.min(cvZ, Math.max(0.85, fit));
+    cvGo(z, x + w / 2, h * z > room - 48 ? y + (room / 2 - 24) / z : y + h / 2);
+  }
+  /** The zoom keys and the zoom control: in, out, and Fit. */
+  function cvKey(k) {
+    const [px, py] = cvMid(), [x, y] = cvAt(px, py);
+    if (k === '0') cvGo(cvFitZoom(), cvW / 2, cvH / 2); else cvGo(cvZ * (k === '-' ? 0.8 : 1.25), x, y);
+  }
+  $('#cv-zoom').addEventListener('click', (e) => { const b = e.target.closest('[data-cv]'); if (b) cvKey(b.dataset.cv); });
+  document.addEventListener('keydown', (e) => {
+    const k = { '+': '+', '=': '+', '-': '-', '0': '0' }[e.key];
+    if (!k || !cvOn() || e.metaKey || e.ctrlKey || e.altKey || isTyping(e) || overlayOpen()) return;
+    e.preventDefault(); cvKey(k);
+  });
+  // ---- pan: a plain wheel or a trackpad scrolls the plane; Ctrl or Cmd with the wheel zooms at the
+  // pointer, as a pinch does. A mouse drags the empty plane, or anything while Space is held.
+  left.addEventListener('wheel', (e) => {
+    if (!cvOn()) return;
+    if (!e.ctrlKey && !e.metaKey) { cvUser(); return; }
+    e.preventDefault();
+    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
+    cvZoomAt(cvZ * Math.exp(Math.max(-22, Math.min(22, -e.deltaY * unit)) * 0.01), e.clientX, e.clientY);
+  }, { passive: false });
+  // Safari's trackpad pinch, and two fingers on a touch screen.
+  let cvG = 1, cvPinch = null;
+  left.addEventListener('gesturestart', (e) => { if (cvOn()) { e.preventDefault(); cvG = cvZ; } });
+  left.addEventListener('gesturechange', (e) => { if (cvOn()) { e.preventDefault(); cvZoomAt(cvG * e.scale, e.clientX, e.clientY); } });
+  const cvTwo = (t) => [Math.hypot(t[0].clientX - t[1].clientX, t[0].clientY - t[1].clientY) || 1, (t[0].clientX + t[1].clientX) / 2, (t[0].clientY + t[1].clientY) / 2];
+  left.addEventListener('touchstart', (e) => { cvUser(); if (cvOn() && e.touches.length === 2) { const [d, x, y] = cvTwo(e.touches); cvPinch = { d, z: cvZ, at: cvAt(x, y) }; } }, { passive: true });
+  left.addEventListener('touchmove', (e) => { if (!cvPinch || e.touches.length !== 2) return; e.preventDefault(); const [d, x, y] = cvTwo(e.touches); cvPut(cvPinch.z * d / cvPinch.d, cvPinch.at[0], cvPinch.at[1], x, y); }, { passive: false });
+  left.addEventListener('touchend', (e) => { if (e.touches.length < 2) cvPinch = null; });
+  let cvSpace = false, cvDragged = false;
+  left.addEventListener('pointerdown', (e) => {
+    if (!cvOn() || e.button !== 0 || e.pointerType === 'touch') return;
+    cvUser();
+    if (!cvSpace && e.target !== left && e.target !== cvInner()) return;
+    e.preventDefault(); left.setPointerCapture(e.pointerId); body.classList.add('cv-grabbing');
+    const x0 = e.clientX, y0 = e.clientY, sl = left.scrollLeft, st = left.scrollTop; cvDragged = false;
+    const move = (m) => { if (Math.hypot(m.clientX - x0, m.clientY - y0) > 4) cvDragged = true; left.scrollLeft = sl - (m.clientX - x0); left.scrollTop = st - (m.clientY - y0); };
+    const up = () => { left.removeEventListener('pointermove', move); left.removeEventListener('pointerup', up); left.removeEventListener('pointercancel', up); body.classList.remove('cv-grabbing'); };
+    left.addEventListener('pointermove', move); left.addEventListener('pointerup', up); left.addEventListener('pointercancel', up);
+  });
+  // A drag that panned is no click on what it ended over.
+  left.addEventListener('click', (e) => { if (cvDragged) { cvDragged = false; e.stopPropagation(); e.preventDefault(); } }, true);
+  // Space pans, unless the focus is on something Space presses: a control, an item, a field.
+  const cvSpaceOff = () => { cvSpace = false; body.classList.remove('cv-pan'); };
+  addEventListener('keydown', (e) => {
+    if (e.code !== 'Space' || !cvOn() || e.metaKey || e.ctrlKey || e.altKey || overlayOpen() || e.target.closest('input, textarea, select, button, a[href], summary, [tabindex], [contenteditable]')) return;
+    e.preventDefault(); if (!cvSpace) { cvSpace = true; body.classList.add('cv-pan'); }
+  });
+  addEventListener('keyup', (e) => { if (e.code === 'Space') cvSpaceOff(); });
+  addEventListener('blur', cvSpaceOff);
+  // ---- the line along the bottom: the cards and the marks from left to right, and the span in view.
+  // Drag the span to pan; press elsewhere to go there, or on a mark to open it.
+  function cvDraw() {
+    if (!cvOn()) return;
+    const w = cvLine.clientWidth, sw = left.scrollWidth || 1, x0 = Math.max(0, (left.clientWidth - cvW * cvZ) / 2), at = (x) => ((x0 + x * cvZ) / sw) * w;
+    $('.cv-cards', cvLine).replaceChildren(...cvCards().map((c) => { const i = document.createElement('i'); i.style.left = at(parseFloat(c.style.left) || 0) + 'px'; i.style.width = Math.max(2, (c.offsetWidth * cvZ / sw) * w) + 'px'; return i; }));
+    $('.cv-marks', cvLine).replaceChildren(...marks.flatMap((m, i) => {
+      if (m.px == null) return [];
+      const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'line-mark cv-mark ' + m.kind + ' ' + m.state + m.more;
+      b.dataset.i = String(i); b.style.left = at(m.px) + 'px'; b.title = markName(m); b.appendChild(document.createElement('i'));
+      return [b];
+    }));
+    cvViewDraw();
+  }
+  function cvViewDraw() { const w = cvLine.clientWidth, sw = left.scrollWidth || 1; cvView.style.left = (left.scrollLeft / sw) * w + 'px'; cvView.style.width = Math.max(14, (left.clientWidth / sw) * w) + 'px'; }
+  left.addEventListener('scroll', () => { if (cvOn()) cvViewDraw(); }, { passive: true });
+  let cvPress = null;
+  cvLine.addEventListener('pointerdown', (e) => {
+    if (e.button) return;
+    e.preventDefault(); cvUser(); try { cvLine.setPointerCapture(e.pointerId); } catch {}
+    cvPress = { x: e.clientX, sl: left.scrollLeft, grab: e.target === cvView, moved: false, mark: e.target.closest('.cv-mark') };
+    cvView.classList.toggle('held', cvPress.grab);
+  });
+  cvLine.addEventListener('pointermove', (e) => {
+    const p = cvPress; if (!p) return;
+    if (Math.abs(e.clientX - p.x) > 4) p.moved = true; if (!p.moved) return;
+    const sw = left.scrollWidth, r = cvLine.getBoundingClientRect();
+    left.scrollLeft = p.grab ? p.sl + ((e.clientX - p.x) / r.width) * sw : ((e.clientX - r.left) / r.width) * sw - left.clientWidth / 2;
+  });
+  cvLine.addEventListener('pointerup', (e) => {
+    const p = cvPress; cvPress = null; cvView.classList.remove('held'); if (!p || p.moved) return;
+    if (p.mark) { openMark(marks[p.mark.dataset.i]); return; }
+    const r = cvLine.getBoundingClientRect();
+    if (!p.grab) left.scrollTo({ left: ((e.clientX - r.left) / r.width) * left.scrollWidth - left.clientWidth / 2, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+  });
+  cvLine.addEventListener('pointercancel', () => { cvPress = null; cvView.classList.remove('held'); });
+  // ---- keep it laid out: a card that grows (a picture loads, a fold opens), the view that changes size.
+  // Until the reader moves the plane it is laid out afresh and framed whole.
+  function cvSoon() {
+    if (!cvOn()) return;
+    cancelAnimationFrame(cvT);
+    cvT = requestAnimationFrame(() => {
+      cvLayout(!cvTouched);
+      if (cvWant) { cvZ = cvWant[0]; cvSize(); left.scrollLeft = cvWant[1]; left.scrollTop = cvWant[2]; }
+      else if (!cvTouched) cvFitNow();
+      marksSoon();
+    });
+  }
+  const cvRo = new ResizeObserver(cvSoon);
+  cvRo.observe(left);
+  phoneMq.addEventListener('change', cvApply);
+  prefKeys('layout', (v) => { try { localStorage.setItem(layoutKey(), v); } catch {} cvApply(); });
+  addEventListener('storage', (e) => { if (e.key === layoutKey()) cvApply(); });
+  /** Before a rewrite is swapped in, and after: the zoom and the place stay. */
+  function cvKeep() { return cvOn() ? [cvZ, left.scrollLeft, left.scrollTop] : null; }
+  function cvBack(at) { cvApply(); if (at && cvOn()) { cvWant = at; cvSoon(); } }
+  /** A view saved over a reload, put back once the cards are placed. */
+  function cvRestore(at) { if (cvOn() && Array.isArray(at)) { cvTouched = true; cvWant = at; cvSoon(); } }
+  cvApply();
+
+`

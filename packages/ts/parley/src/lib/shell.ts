@@ -22,6 +22,7 @@ import {
   TALK_HTML,
   THUMB_HTML,
 } from './page/chrome.ts'
+import { CANVAS_HTML, CANVAS_NOTE_HTML } from './page/canvas.ts'
 import { cornerHtml, FOLD_CLOSE } from './page/corner.ts'
 import { CLIENT } from './page/client.ts'
 import { CHAT_HTML, COMPOSER_HTML, sectionHtml } from './page/comments.ts'
@@ -37,6 +38,7 @@ import { panelBtn, RAILS_HTML } from './page/panels.ts'
 import { INTRO_HTML, type ServerInfo, SETTINGS_HTML, STALE_SERVER } from './page/orientation.ts'
 import { PALETTE_BTN_HTML, PALETTE_HTML } from './page/palette.ts'
 import { questionLink, renderQuestionBar, SEND_RULE_HTML } from './page/questions.ts'
+import { LAYOUT_PREF } from './page/preferences.ts'
 import { pageStyles } from './page/scale.ts'
 import { SEND_ALL_HTML } from './page/send.ts'
 import { LISTENER_HTML, NOTICE_HTML, STALE_HTML } from './page/status.ts'
@@ -220,7 +222,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
 <title>${escapeHtml(meta.title)}</title>
 <style>${pageStyles(CSS, page.css ?? '')}</style>
 </head>
-<body data-layout="${meta.layout ?? 'linear'}"${page.details ? ' data-details' : ''}>
+<body data-layout="${meta.layout ?? 'linear'}" data-doc="${escapeHtml(meta.id)}"${page.details ? ' data-details' : ''}>
 <script>${PANES_BOOT_JS}</script>
 <header class="bar">
   <div class="bar-left">${THUMB_HTML}<div class="top-title" data-live="title"><h1 title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h1></div></div>
@@ -229,7 +231,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     state: `<span id="written" hidden></span>${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
     actions: `${UNREAD_HTML}${SEND_ALL_HTML}<span class="grow"></span>${exportBtns}${REVIEW_STATE_HTML}`,
   })}
-  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML })}</div>
+  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML, rows: [LAYOUT_PREF] })}</div>
 </header>
 ${FINISH_SHEET_HTML}
 ${SETTINGS_HTML(meta, page.server)}
@@ -256,8 +258,9 @@ ${KEYS_SHEET_HTML}
   </div>
   <div class="gutter" data-gutter="nav" role="separator" aria-orientation="vertical" aria-controls="nav-pane" aria-label="Contents width" tabindex="0"></div>
   <div class="center">
-    <div class="banners"><div id="sb-banner" class="banner sb-banner" role="status" hidden></div>${STALE_HTML}${page.server?.stale ? `<div class="banner" role="status">${STALE_SERVER}</div>` : ''}</div>
+    <div class="banners"><div id="sb-banner" class="banner sb-banner" role="status" hidden></div>${STALE_HTML}${CANVAS_NOTE_HTML}${page.server?.stale ? `<div class="banner" role="status">${STALE_SERVER}</div>` : ''}</div>
     <section class="pane left" id="left" data-live="left"><div class="left-inner">${docHead(page)}${page.left}</div></section>
+    ${CANVAS_HTML}
   </div>
   <div class="gutter" data-gutter="right" role="separator" aria-orientation="vertical" aria-controls="conv" aria-label="Conversation width" tabindex="0"></div>
   <aside class="conv" id="conv" aria-label="Conversation">

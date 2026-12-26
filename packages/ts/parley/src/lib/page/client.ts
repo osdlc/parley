@@ -13,6 +13,7 @@ import { SHARE_JS } from './lan-share.ts'
 import { FINISH_JS } from './finish.ts'
 import { LIGHTBOX_JS } from './lightbox.ts'
 import { LINE_LINKS_JS } from './line-links.ts'
+import { CANVAS_JS } from './canvas.ts'
 import { CHROME_JS } from './chrome.ts'
 import { MARKS_JS } from './marks.ts'
 import { DOCKS_JS, DOCS_MENU_JS, SELECTION_JS } from './navigation.ts'
@@ -112,6 +113,7 @@ const PARTS = [
   DOCKS_JS,
   SHEET_JS,
   MARKS_JS,
+  CANVAS_JS,
   CHROME_JS,
   SYNC_JS,
   DETAIL_JS,

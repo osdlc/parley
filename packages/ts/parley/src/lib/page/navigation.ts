@@ -77,12 +77,13 @@ function navItem(s: Section): string {
 
 /**
  * Runs before the first paint. It sets the style, theme, text size and density this browser
- * keeps, and the pane widths it saved; the storage may hold anything, so an unknown choice is left
+ * keeps, the canvas when the document or the reader's Layout asks for one (not on a phone), and
+ * the pane widths it saved; the storage may hold anything, so an unknown choice is left
  * out and a width is held to its limits. Then it puts each panel where it sits (`SITS_JS`), so the
  * page does not jump when the script starts.
  */
 export const PANES_BOOT_JS = /* @__PURE__ */ (() =>
-  `self.parleySits=(()=>{const root=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}},stored=(k)=>g('pane:'+k);const store=(k,v)=>{try{localStorage.setItem('parley:pane:'+k,v)}catch{}};for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))root.dataset[k]=v}for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(stored(k+':w'));if(w)root.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}
+  `self.parleySits=(()=>{const root=document.documentElement,g=(k)=>{try{return localStorage.getItem('parley:'+k)}catch{return null}},stored=(k)=>g('pane:'+k);const store=(k,v)=>{try{localStorage.setItem('parley:pane:'+k,v)}catch{}};for(const[k,o]of${JSON.stringify(PREFS.map((p) => [p.pref, p.choices.filter((c) => c !== p.fallback)]))}){const v=g(k);if(o.includes(v))root.dataset[k]=v}for(const[k,[lo,hi]]of Object.entries(${JSON.stringify(PANE_WIDTHS)})){const w=Math.round(stored(k+':w'));if(w)root.style.setProperty('--'+k+'-w',Math.min(hi,Math.max(lo,w))+'px')}const b=document.body,l=g('layout:'+b.dataset.doc);if((l==='canvas'||(l!=='linear'&&b.dataset.layout==='canvas'))&&!matchMedia('(max-width: 760px)').matches)b.classList.add('canvas')
 ${SITS_JS}
 })();for(const k of['nav','right']){parleySits.sitClasses(k);document.body.classList.toggle(k+'-open',parleySits.startsOpen(k))}`)()
 
