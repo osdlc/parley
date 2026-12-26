@@ -522,6 +522,30 @@ test('a pinned conversation the contents crowd out comes back when they close', 
   await page.context().close()
 })
 
+test('a conversation crowded out and then set to Hover stays closed when the contents close', async () => {
+  const page = await open(DOC, {
+    width: 900,
+    init: `localStorage.setItem('parley:pane:right:mode', 'pinned')`,
+  })
+  await page.keyboard.press(']')
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  await page.keyboard.press('[')
+  await page.waitForFunction(
+    `document.body.classList.contains('nav-open') && !document.body.classList.contains('right-open')`,
+    undefined,
+    WAIT,
+  )
+  // Its menu picks Hover while it is closed, as another tab's pick would.
+  await page.evaluate(
+    `document.querySelector('.panel-at[data-panel="right"] [data-panel-mode="hover"]').click()`,
+  )
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(`!document.body.classList.contains('nav-open')`, undefined, WAIT)
+  await settle(page)
+  expect(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)).toBe(false)
+  await page.context().close()
+})
+
 test('a window too short for the plane still zooms above 0', async () => {
   const page = await open(DOC, { width: 1280, height: 100 })
   await settle(page)

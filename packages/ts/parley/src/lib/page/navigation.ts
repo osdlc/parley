@@ -116,9 +116,11 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     if (on && phoneMq.matches) openPane(o, false);
     else if (on && isOpen(o) && cvCrowded()) { openPane(o, false); if (!loose(o)) p.back = o; }
     if (remember && beside(k)) store(k, on ? '1' : '0');
+    if (!on) { const back = p.back; p.back = null; if (back && !isOpen(back) && !loose(back) && cvOn()) openPane(back, true); }
     syncToggles(); marksSoon();
-    if (had) focusBack(p.from, p.btn);
-    if (!on) { const back = p.back; p.back = null; p.from = null; if (k === 'right') body.classList.remove('peek'); if (back && !isOpen(back)) openPane(back, true); }
+    // Not back into the other pane, or onto its button, once it is closed: a fold's button opens it on focus.
+    if (had) focusBack(p.from && !isOpen(o) && (PANES[o].el.contains(p.from) || p.from === PANES[o].btn) ? null : p.from, p.btn);
+    if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
   }
   /** Move the focus into a floating pane the keyboard opened: it comes after the whole reading. */
   function enterPane(k) {
@@ -133,7 +135,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   function placePanes() {
     for (const k of ['nav', 'right']) {
       sitClasses(k); const p = PANES[k], sits = [floats(k), loose(k)].join(), was = p.sits; p.sits = sits;
-      if (was !== sits && was) openPane(k, startsOpen(k) || (k === 'right' && !floats(k) && isOpen(k)));
+      // A panel crowded out under the old places has no claim under the new ones.
+      if (was !== sits && was) { PANES.nav.back = PANES.right.back = null; openPane(k, startsOpen(k) || (k === 'right' && !floats(k) && isOpen(k))); }
     }
   }
   placePanes();
