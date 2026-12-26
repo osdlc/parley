@@ -155,11 +155,11 @@ for (const theme of ['light', 'dark'] as const) {
       'lint',
       'deploy-preview',
     ])
-    // Clicking a cell selects the cell; clicking a row's name selects the row.
+    // A click on any cell, or on the row's name, selects the row.
     await page.click('[data-node="t-e2e.time"]')
     expect(
       await page.evaluate<boolean>(
-        `document.querySelector('[data-node="t-e2e.time"]').classList.contains('on')`,
+        `document.querySelector('tr[data-node="t-e2e"]').classList.contains('on')`,
       ),
     ).toBe(true)
     await page.click('tr[data-node="t-unit"] th')

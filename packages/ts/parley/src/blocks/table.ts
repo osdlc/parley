@@ -162,7 +162,7 @@ export function render(b: TableBlock): BlockOut {
     const note = cell?.note
       ? ` title="${escapeHtml(cell.note)}" aria-describedby="${escapeHtml(nid)}"`
       : ''
-    // The row's name selects the row; every other cell selects itself.
+    // A click on any cell selects the row; a cell's own id is for a comment on it or on its words.
     const attr = tag === 'th' ? ' scope="row"' : ` data-node="${escapeHtml(`${r.id}.${c.id}`)}"`
     return `<${tag}${attr}${numeric(kindOf(c)) ? ' class="al-r"' : ''}${note}>${cellHtml(b, c, cell)}${cell?.note ? `<sup aria-hidden="true">*</sup><span class="sr-only" id="${escapeHtml(nid)}">${escapeHtml(cell.note)}</span>` : ''}${first && r.href ? ` ${link(r.href, '↗', `Open ${rowTitle(b, r)}`)}` : ''}</${tag}>`
   }

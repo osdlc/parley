@@ -334,6 +334,11 @@ export function render(b: ChartBlock, ctx: RenderContext): BlockOut {
   ]
   const titles: Record<string, string> = {}
   const within: Record<string, string> = {}
+  // A reference line or a band is an item on the chart, listed with it.
+  for (const x of [...(b.lines ?? []), ...(b.bands ?? [])]) {
+    titles[x.id] = x.title
+    within[x.id] = b.id
+  }
   const body = rows.map((r) => {
     const cells = ys.map((c) => {
       const v = val(r, c)

@@ -135,6 +135,7 @@ function composeAt(source: ParleyDoc, links: Page['links'], opts: RenderOptions)
         (doc.blocks.some((b) => (b.type as string) === MD_SECTION) ? MD_CSS : '') || undefined,
     nav,
     titles,
+    within,
     links,
     questions,
     server: opts.server,
