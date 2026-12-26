@@ -157,11 +157,15 @@ test('a drag on the empty plane pans it', async () => {
   await page.click('#cv-zoom [data-cv="+"]')
   await page.waitForTimeout(500)
   const before = await scrolled(page)
-  // The plane's top left corner is empty.
-  const v = (await boxes(page)).view
-  await page.mouse.move(v.l + 20, v.t + 70)
+  // A point of the plane with no card on it.
+  const at = await page.evaluate<{ x: number; y: number }>(`(() => {
+    const l = document.querySelector('#left'), v = l.getBoundingClientRect()
+    for (let y = v.top + 80; y < v.bottom - 80; y += 10)
+      for (let x = v.left + 120; x < v.right - 40; x += 10) if (document.elementFromPoint(x, y) === l) return { x, y }
+  })()`)
+  await page.mouse.move(at.x, at.y)
   await page.mouse.down()
-  await page.mouse.move(v.l - 80, v.t + 20, { steps: 5 })
+  await page.mouse.move(at.x - 100, at.y - 50, { steps: 5 })
   await page.mouse.up()
   expect(await scrolled(page)).toBeGreaterThan(before)
   await page.context().close()
@@ -193,6 +197,95 @@ test('Show in page pans and zooms to a diagram node, and flashes it', async () =
   expect(node.t).toBeGreaterThan(view.t)
   expect(node.b).toBeLessThan(view.b)
   await page.context().close()
+})
+
+test('a diagram node opens its callout under it, inside its card, and it stays there as the plane zooms', async () => {
+  const page = await open()
+  await page.click('#left [data-node="w-open"]')
+  await page.waitForFunction(`document.querySelector('#callout')`, undefined, WAIT)
+  // The plane comes to a size to read the callout, and no fold opens to push the cards.
+  await page.waitForFunction(`${Z} >= 0.6`, undefined, WAIT)
+  await page.waitForTimeout(500)
+  expect(
+    await page.evaluate<number>(`document.querySelectorAll('#left .at-node[open]').length`),
+  ).toBe(0)
+  const place = () =>
+    page.evaluate<{
+      gap: number
+      mid: number
+      tip: number
+      inCard: boolean
+      seen: boolean
+    }>(`(() => {
+      const n = document.querySelector('#left [data-node="w-open"]').getBoundingClientRect(), c = document.querySelector('#callout'), r = c.getBoundingClientRect(), v = document.querySelector('#left').getBoundingClientRect()
+      const z = ${Z}, tip = parseFloat(getComputedStyle(c).getPropertyValue('--tip')) * z
+      return { gap: (r.top - n.bottom) / z, mid: (n.left + n.right) / 2, tip: r.left + tip, inCard: !!c.closest('.left-inner > *'), seen: r.top >= v.top && r.bottom <= v.bottom && r.left >= v.left && r.right <= v.right }
+    })()`)
+  const at = await place()
+  expect(at.inCard).toBe(true)
+  expect(at.seen).toBe(true)
+  expect(at.gap).toBeCloseTo(10, 0)
+  expect(Math.abs(at.tip - at.mid)).toBeLessThan(3)
+  await page.keyboard.press('-')
+  await page.waitForTimeout(600)
+  const out = await place()
+  expect(out.gap).toBeCloseTo(10, 0)
+  expect(Math.abs(out.tip - out.mid)).toBeLessThan(3)
+  await page.context().close()
+})
+
+test('a heading and the block after it are one card', async () => {
+  const page = await open()
+  const pairs = await page.evaluate<
+    { joined: boolean; same: boolean }[]
+  >(`Array.from(document.querySelectorAll('.left-inner > .heading-block.cv-lead')).map((h) => {
+    const a = h.getBoundingClientRect(), b = h.nextElementSibling.getBoundingClientRect()
+    return { joined: h.nextElementSibling.classList.contains('cv-led') && Math.abs(a.bottom - b.top) < 1, same: Math.abs(a.left - b.left) < 1 && Math.abs(a.width - b.width) < 1 }
+  })`)
+  expect(pairs.length).toBeGreaterThan(0)
+  for (const p of pairs) expect(p).toEqual({ joined: true, same: true })
+  await page.context().close()
+})
+
+test('the zoom keys are listed only on a canvas', async () => {
+  const listed = async (page: Page) => {
+    await page.keyboard.press('ControlOrMeta+K')
+    await page.fill('#palette-input', 'zoom the canvas')
+    const n = await page.evaluate<number>(
+      `Array.from(document.querySelectorAll('#palette-list .pal-label')).filter((e) => /canvas/.test(e.textContent)).length`,
+    )
+    const keys = await page.evaluate<string>(
+      `getComputedStyle(document.querySelector('.keylist dt.cv-only')).display`,
+    )
+    return { n, shown: keys !== 'none' }
+  }
+  const page = await open()
+  expect(await listed(page)).toEqual({ n: 2, shown: true })
+  const flat = await open(LINEAR)
+  expect(await listed(flat)).toEqual({ n: 0, shown: false })
+  await page.context().close()
+  await flat.context().close()
+})
+
+test('a pinned conversation insets the plane; on Hover it opens over it', async () => {
+  const room = async (mode: string) => {
+    const page = await open(DOC, {
+      init: `localStorage.setItem('parley:pane:right:mode', '${mode}')`,
+    })
+    await page.keyboard.press(']')
+    await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+    await page.waitForTimeout(400)
+    const r = await page.evaluate<{ plane: number; conv: number; foot: number }>(
+      `(() => ({ plane: document.querySelector('#left').getBoundingClientRect().right, conv: document.querySelector('#conv').getBoundingClientRect().left, foot: document.querySelector('#cv-foot').getBoundingClientRect().right }))()`,
+    )
+    await page.context().close()
+    return r
+  }
+  const pinned = await room('pinned')
+  expect(pinned.plane).toBeLessThanOrEqual(pinned.conv + 1)
+  expect(pinned.foot).toBeLessThanOrEqual(pinned.conv + 1)
+  const hover = await room('hover')
+  expect(hover.plane).toBeGreaterThan(hover.conv + 200)
 })
 
 test('Layout picks Linear or Canvas for one document, and the pick outlasts a reload', async () => {

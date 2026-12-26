@@ -237,7 +237,7 @@ export const MARKS_JS = `\
     if (!file && popFor(at.closest('.at-node') || (p.range ? null : at)) && p.range) { p = placeOf(kind, id); at = p.range.startContainer.parentElement; }
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     revealNode(at); peek();
-    if (pop && !file && (pop.at === at || pop.el.contains(at))) { if (cvOn()) cvShow(pop.at, pop.el); else at.scrollIntoView({ block: 'nearest', inline: 'center' }); placePop(); showPop(); if (!p.range) { flashPlace(at); return; } }
+    if (pop && !file && (pop.at === at || pop.el.contains(at))) { if (!cvOn()) at.scrollIntoView({ block: 'nearest', inline: 'center' }); placePop(); showPop(); if (!p.range) { flashPlace(at); return; } }
     else if (cvOn() && !file) cvShow(at);
     else {
       const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);

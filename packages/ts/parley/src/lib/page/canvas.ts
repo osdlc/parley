@@ -8,7 +8,8 @@
  * `.left-inner` is scaled, so everything that finds a place by scrolling (the item keys, Show in
  * page, the line, the pins, the keyboard focus) still finds it. The plane owns the bottom edge: a
  * line across it with the cards, the marks and the span in view, and the zoom control. The panels
- * are margins: a floating conversation insets the plane by `--room-r` instead of covering cards.
+ * are margins: a pinned panel insets the plane by `--room-l` or `--room-r`; on Rail or Hover it
+ * opens over the plane and takes nothing from it.
  */
 import { ctl } from './icons.ts'
 
@@ -31,10 +32,13 @@ export const CANVAS_HTML = /* @__PURE__ */ (() =>
 /** The plane, its cards and its bottom edge, on a screen wider than a phone. */
 export const CANVAS_CSS = `\
 .cv-foot { display: none; }
+/* The canvas's keys are listed only on a canvas. */
+body:not(.canvas) .keylist .cv-only { display: none; }
 @media screen and (min-width: 761px) {
-  /* What the panels take from the plane's sides. A column in Bars already takes its own room. */
+  /* What the panels take from the plane's sides: a pinned card its room. A column already takes its own; Rail and Hover take none. */
   body.canvas { --room-l: 0px; --room-r: 0px; --cv-foot: 52px; }
-  body.canvas.floating.right-open { --room-r: calc(var(--conv-w) + 12px); }
+  body.canvas.nav-aside.nav-open { --room-l: var(--nav-room); }
+  body.canvas.right-aside.right-open { --room-r: var(--conv-room); }
   :root[data-style="bars"] body.canvas { --cv-foot: 38px; }
   body.canvas .left { margin: 0 var(--room-r) 0 var(--room-l); padding: 0 !important; overscroll-behavior: contain; touch-action: pan-x pan-y; transition: none; background-image: radial-gradient(var(--line-strong) 1px, transparent 1.5px); background-size: max(12px, calc(24px * var(--z, 1))) max(12px, calc(24px * var(--z, 1))); background-position: var(--cv-x, 0) var(--cv-y, 0); background-attachment: local; }
   body.canvas .center::before { display: none; }
@@ -43,11 +47,16 @@ export const CANVAS_CSS = `\
   body.canvas .left-inner::after { content: ''; position: absolute; left: var(--cv-ex, 0); top: var(--cv-ey, 0); width: 1px; height: 1px; }
   body.canvas .left-inner > :not(.pins) { position: absolute; width: 440px; margin: 0; padding: 22px 26px; border: 0; border-radius: 10px; background: var(--pane); box-shadow: 0 0 0 1px var(--line), 0 4px 18px rgba(0,0,0,.05); container-type: inline-size; }
   body.canvas .left-inner > .cv-wide { width: 936px; }
+  /* A heading and the block after it read as one card, the seam between them hidden. */
+  body.canvas .left-inner > .cv-lead { padding-bottom: 2px; border-radius: 10px 10px 0 0; clip-path: inset(-40px -40px 0 -40px); }
+  body.canvas .left-inner > .cv-led { padding-top: 6px; border-radius: 0 0 10px 10px; clip-path: inset(0 -9999px -9999px -9999px); }
+  /* An open callout may reach past its card; it shows over the cards under it. */
+  body.canvas .left-inner > :has(.node-pop) { z-index: 3; }
   body.canvas.cv-pan .left, body.canvas.cv-pan .left * { cursor: grab !important; }
   body.canvas.cv-grabbing .left, body.canvas.cv-grabbing .left * { cursor: grabbing !important; user-select: none; }
   /* The other edges stop above the plane's. */
   body.canvas .line { bottom: var(--cv-foot); }
-  body.canvas.floating .conv { bottom: var(--cv-foot); }
+  body.canvas.right-float .conv, body.canvas.nav-aside .nav-pane { bottom: var(--cv-foot); }
   body.canvas .line-view { cursor: grab; }
   /* Islands: the line along the bottom and the zoom control in a glass island at its right end. */
   body.canvas .cv-foot { position: absolute; z-index: 6; left: calc(var(--room-l) + 12px); right: calc(var(--room-r) + 8px); bottom: 8px; display: flex; align-items: center; gap: 10px; height: 32px; pointer-events: none; }
@@ -109,7 +118,7 @@ export const CANVAS_JS = `\
       cvCards().forEach((c) => cvRo.observe(c));
       cvLayout(!was); if (!was) cvFitNow();
     } else if (was) {
-      cvCards().forEach((c) => { c.style.left = c.style.top = ''; c.classList.remove('cv-wide'); delete c.dataset.cv; });
+      cvCards().forEach((c) => { c.style.left = c.style.top = ''; c.classList.remove('cv-wide', 'cv-lead', 'cv-led'); delete c.dataset.cv; });
       ['--z', '--cv-x', '--cv-y', '--cv-ex', '--cv-ey'].forEach((p) => left.style.removeProperty(p));
       left.scrollLeft = 0;
     }
@@ -125,18 +134,22 @@ export const CANVAS_JS = `\
     return img && !(img.naturalHeight > img.naturalWidth * 1.1) ? 2 : 1;
   }
   const cvWide = (c) => (c.classList.contains('cv-wide') ? 2 : 1);
+  /** A heading and the block after it make one card: the heading's part has no gap under it. */
+  const cvLeads = (c, next) => c.matches('.heading-block') && !!next && !next.matches('.heading-block');
+  const cvGap = (c) => (c.classList.contains('cv-lead') ? 0 : CV_G);
   /** Place the cards. fresh: choose the columns again; else each keeps its column. */
   function cvLayout(fresh) {
     if (!cvOn() || !cvInner()) return;
     const cards = cvCards();
     if (cards.some((c) => !c.dataset.cv || cvWide(c) !== cvSpan(c))) fresh = true;
     if (fresh) {
-      cards.forEach((c) => c.classList.toggle('cv-wide', cvSpan(c) === 2));
-      const hs = cards.map((c) => c.offsetHeight), area = cards.reduce((n, c, i) => n + (hs[i] + CV_G) * cvWide(c), 0);
+      cards.forEach((c, i) => { c.classList.toggle('cv-wide', cvSpan(c) === 2); const lead = cvLeads(c, cards[i + 1]); c.classList.toggle('cv-lead', lead); if (cards[i + 1]) cards[i + 1].classList.toggle('cv-led', lead); });
+      if (cards[0]) cards[0].classList.remove('cv-led');
+      const hs = cards.map((c) => c.offsetHeight), area = cards.reduce((n, c, i) => n + (hs[i] + cvGap(c)) * cvWide(c), 0);
       // As many columns as make the plane about the shape of the screen.
       const room = Math.max(200, left.clientHeight - cvTop() - cvBottom());
       cvCols = Math.max(2, Math.min(12, Math.round(Math.sqrt((left.clientWidth / room) * area / (CV_U + CV_G)))));
-      // The card after a heading goes under it.
+      // The block after a heading goes right under it, on the same card.
       const tops = Array(cvCols).fill(0); let held = -1;
       cards.forEach((c, i) => {
         const s = cvWide(c); if (held + s > cvCols) held = -1;
@@ -144,14 +157,14 @@ export const CANVAS_JS = `\
         if (held < 0) for (let k = 0; k + s <= cvCols; k++) { const y = Math.max(...tops.slice(k, k + s)); if (y < low - 1) { low = y; at = k; } }
         held = c.matches('.heading-block') ? at : -1;
         c.dataset.cv = String(at);
-        for (let k = at; k < at + s; k++) tops[k] = low + hs[i] + CV_G;
+        for (let k = at; k < at + s; k++) tops[k] = low + hs[i] + cvGap(c);
       });
     }
     const tops = Array(cvCols).fill(CV_P);
     for (const c of cards) {
       const k = Number(c.dataset.cv), s = cvWide(c), y = Math.max(...tops.slice(k, k + s));
       c.style.left = CV_P + k * (CV_U + CV_G) + 'px'; c.style.top = y + 'px';
-      for (let j = k; j < k + s; j++) tops[j] = y + c.offsetHeight + CV_G;
+      for (let j = k; j < k + s; j++) tops[j] = y + c.offsetHeight + cvGap(c);
     }
     cvW = 2 * CV_P + cvCols * CV_U + (cvCols - 1) * CV_G; cvH = Math.max(...tops) - CV_G + CV_P;
     cvSize();
@@ -196,9 +209,19 @@ export const CANVAS_JS = `\
     };
     step(t0);
   }
-  /** Show in page on a canvas: the place mid-view at a size to read, its top in view when it is taller than the view. */
-  function cvShow(at) {
-    const r = at.getBoundingClientRect(), room = left.clientHeight - cvTop() - cvBottom();
+  /** The box on screen that holds every element given. */
+  function cvBox(els) {
+    const rs = els.filter(Boolean).map((e) => e.getBoundingClientRect()), l = Math.min(...rs.map((r) => r.left)), t = Math.min(...rs.map((r) => r.top));
+    return { left: l, top: t, width: Math.max(...rs.map((r) => r.right)) - l, height: Math.max(...rs.map((r) => r.bottom)) - t };
+  }
+  /** Whether the elements show whole in the view, at a size to read. */
+  function cvSeen(...els) {
+    const r = cvBox(els), v = left.getBoundingClientRect();
+    return cvZ >= 0.6 && r.left >= v.left && r.left + r.width <= v.left + left.clientWidth && r.top >= v.top + cvTop() && r.top + r.height <= v.top + left.clientHeight - cvBottom();
+  }
+  /** Show in page on a canvas: the place (with a callout, say) mid-view at a size to read, its top in view when it is taller than the view. */
+  function cvShow(...els) {
+    const r = cvBox(els), room = left.clientHeight - cvTop() - cvBottom();
     const [x, y] = cvAt(r.left, r.top), w = r.width / cvZ, h = r.height / cvZ;
     const fit = Math.min((left.clientWidth - 64) / (w || 1), (room - 48) / (h || 1));
     const z = cvZ < 0.85 ? Math.max(0.85, Math.min(1, fit)) : Math.min(cvZ, Math.max(0.85, fit));
