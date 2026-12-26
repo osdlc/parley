@@ -186,6 +186,7 @@ test('page status shots', async () => {
       // A broken answers file, and an answer typed into it.
       put(`broken-${key}`, answers(`broken-${key}`, { comments: null }))
       page = await open(`broken-${key}`, width, theme)
+      await showQuestions(page)
       await page.fill('[data-question-note="why"]', 'So the agent can read it with git.')
       // The old page may throw before it saves: then there is no push to wait for.
       await page
