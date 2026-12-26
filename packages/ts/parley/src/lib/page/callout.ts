@@ -101,16 +101,18 @@ export const CALLOUT_JS = /* @__PURE__ */ (() => `\
     const { at, el } = pop; if (!at.isConnected || !at.getClientRects().length) { closePop(); return; }
     const r = at.getBoundingClientRect(), box = el.offsetParent.getBoundingClientRect(), big = lightbox.contains(el);
     const v = (big ? $('.lb-stage', lightbox) || lbBody : (!phoneMq.matches && at.closest('.diagram-bleed')) || el.offsetParent).getBoundingClientRect();
-    el.style.maxWidth = big ? v.width - 8 + 'px' : ''; const w = el.offsetWidth, h = el.offsetHeight;
+    // On a zoomed canvas the plane is scaled: s turns screen pixels into the block's own.
+    el.style.maxWidth = big ? v.width - 8 + 'px' : ''; const s = (el.offsetWidth && el.getBoundingClientRect().width / el.offsetWidth) || 1, w = el.offsetWidth * s, h = el.offsetHeight * s;
     const mid = Math.max(v.left, Math.min(v.right, (r.left + r.right) / 2)), x = Math.max(v.left, Math.min(v.right - w, mid - w / 2));
     const above = big && r.bottom + 10 + h > v.bottom && r.top - 10 - h >= v.top;
-    const y = above ? r.top - 10 - h : big ? Math.max(v.top + 4, Math.min(v.bottom - h - 4, r.bottom + 10)) : r.bottom + 10;
-    el.classList.toggle('above', above); el.style.left = x - box.left + 'px'; el.style.top = y - box.top + 'px';
-    el.style.setProperty('--tip', Math.max(16, Math.min(w - 16, mid - x)) + 'px');
+    const y = above ? r.top - 10 - h : big ? Math.max(v.top + 4, Math.min(v.bottom - h - 4, r.bottom + 10)) : r.bottom + 10 * s;
+    el.classList.toggle('above', above); el.style.left = (x - box.left) / s + 'px'; el.style.top = (y - box.top) / s + 'px';
+    el.style.setProperty('--tip', Math.max(16, Math.min(w / s - 16, (mid - x) / s)) + 'px');
   }
-  /** Scroll the reading so the part and its callout show together, or the part at the top when they are taller. near: only when one of them is out of view. */
+  /** Scroll the reading so the part and its callout show together, or the part at the top when they are taller. near: only when one of them is out of view. On a canvas, pan and zoom to them. */
   function showPop(near) {
     if (!pop || !lightbox.hidden) return;
+    if (cvOn()) { if (!near || !cvSeen(pop.at, pop.el)) cvShow(pop.at, pop.el); return; }
     const cs = getComputedStyle(left), lr = left.getBoundingClientRect(), top = lr.top + (parseFloat(cs.scrollPaddingTop) || 0) + 8, end = lr.bottom - (parseFloat(cs.scrollPaddingBottom) || 0) - 8;
     const a = pop.at.getBoundingClientRect().top - 8, b = pop.el.getBoundingClientRect().bottom, room = end - top;
     if (near && a >= top && b <= end) return;

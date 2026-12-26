@@ -18,13 +18,32 @@ export const PREFS = [
   { pref: 'density', label: 'Density', fallback: 'normal', choices: ['compact', 'normal', 'cozy'] },
 ] as const
 
+/** A row of choices: one of `PREFS`, or the review page's Layout (`LAYOUT_PREF`), which a document keeps for itself. */
+export interface Pref {
+  readonly pref: string
+  readonly label: string
+  readonly fallback: string
+  readonly choices: readonly string[]
+}
+
+/**
+ * How this browser shows one document: the document's own `layout` until the reader picks, then
+ * the reader's pick, kept under `parley:layout:<doc>` (`page/canvas.ts`).
+ */
+export const LAYOUT_PREF: Pref = {
+  pref: 'layout',
+  label: 'Layout',
+  fallback: 'linear',
+  choices: ['linear', 'canvas'],
+}
+
 const word = (s: string) => s[0]!.toUpperCase() + s.slice(1)
 
 /**
  * One preference as a radio group. Every group of a preference on the page shows the same choice
  * (`PREFERENCES_JS`). `id` is for the one in Settings, whose buttons also name a palette command.
  */
-export function prefGroup(p: (typeof PREFS)[number], id?: string): string {
+export function prefGroup(p: Pref, id?: string): string {
   const cmd = (c: string) => (id ? ` data-cmd="${escapeHtml(`${p.label}: ${word(c)}`)}"` : '')
   return `<div class="segmented"${id ? ` id="${id}"` : ''} role="radiogroup" aria-label="${p.label}" data-pref="${p.pref}">${p.choices
     .map(
@@ -55,11 +74,27 @@ export const PREFS_JS = /* @__PURE__ */ (() => `\
   // The fallback choice sets nothing on the root. The checked button takes Tab, the arrow keys
   // move the choice. prefs[name](choice) picks one from anywhere else on the page.
   const prefs = {};
+  /** Check choice's button in every group of pref on the page. */
+  function prefShow(pref, choice) {
+    for (const ctl of $$('[data-pref="' + pref + '"]')) $$('button', ctl).forEach((b) => { const on = b.dataset[pref + 'Choice'] === choice; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+  }
+  /** A press or an arrow key in a group of pref picks its choice. */
+  function prefKeys(pref, pick) {
+    for (const ctl of $$('[data-pref="' + pref + '"]')) {
+      const bs = $$('button', ctl), key = pref + 'Choice';
+      ctl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset[key]); });
+      ctl.addEventListener('keydown', (e) => {
+        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last' }[e.key]; if (!step) return;
+        e.preventDefault(); const b = step === 'first' ? bs[0] : step === 'last' ? bs[bs.length - 1] : bs[(bs.indexOf(e.target) + step + bs.length) % bs.length];
+        pick(b.dataset[key]); b.focus();
+      });
+    }
+  }
   for (const p of ${PREFS_JSON}) {
-    const { pref, fallback } = p, key = pref + 'Choice', ctls = $$('[data-pref="' + pref + '"]');
+    const { pref, fallback } = p;
     const show = (choice) => {
       if (choice === fallback) delete root.dataset[pref]; else root.dataset[pref] = choice;
-      for (const ctl of ctls) $$('button', ctl).forEach((b) => { const on = b.dataset[key] === choice; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
+      prefShow(pref, choice);
       if (pref === 'style') placePanes();
     };
     const pick = prefs[pref] = (choice) => { show(choice); try { localStorage.setItem('parley:' + pref, choice); } catch {} };
@@ -68,15 +103,7 @@ export const PREFS_JS = /* @__PURE__ */ (() => `\
     // A change on another open page, or before this one came back from the browser's history.
     addEventListener('storage', (e) => { if (e.key === 'parley:' + pref) read(); });
     addEventListener('pageshow', (e) => { if (e.persisted) read(); });
-    for (const ctl of ctls) {
-      const bs = $$('button', ctl);
-      ctl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset[key]); });
-      ctl.addEventListener('keydown', (e) => {
-        const step = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1, Home: 'first', End: 'last' }[e.key]; if (!step) return;
-        e.preventDefault(); const b = step === 'first' ? bs[0] : step === 'last' ? bs[bs.length - 1] : bs[(bs.indexOf(e.target) + step + bs.length) % bs.length];
-        pick(b.dataset[key]); b.focus();
-      });
-    }
+    prefKeys(pref, pick);
   }
 
 `)()

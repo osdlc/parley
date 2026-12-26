@@ -19,6 +19,7 @@ import { SHARED_CSS } from './corner.ts'
 import { CHROME_CSS } from './chrome.ts'
 import { MARKS_CSS } from './marks.ts'
 import { PANELS_CSS } from './panels.ts'
+import { CANVAS_CSS } from './canvas.ts'
 import { minifyCss } from './minify.ts'
 import { KEEP_CSS } from './keep.ts'
 import { SHEET_CSS } from './sheet.ts'
@@ -317,6 +318,7 @@ const PARTS = [
   UNREAD_CSS,
   KEEP_CSS,
   SELECTED_CSS,
+  CANVAS_CSS,
   MOTION_CSS,
   PRINT_CSS,
 ]

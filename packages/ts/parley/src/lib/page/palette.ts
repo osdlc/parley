@@ -10,8 +10,8 @@
 import { ctl } from './icons.ts'
 import { escapeHtml } from '../doc.ts'
 
-/** The single-key actions: the key, how it is shown, and what it does. */
-export const KEYS: { key: string; show?: string; label: string }[] = [
+/** The single-key actions: the key, how it is shown, and what it does. A canvas key is listed only on a canvas. */
+export const KEYS: { key: string; show?: string; label: string; canvas?: true }[] = [
   { key: 'j', label: 'Next item' },
   { key: 'k', label: 'Previous item' },
   { key: 'Enter', label: 'Open the focused item' },
@@ -28,11 +28,19 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
     label:
       'Close the callout, the form or the open thread, leave the question, then close the fold, clear the selection, close a conversation over the reading',
   },
+  { key: '+', label: 'Zoom the canvas in', canvas: true },
+  { key: '-', label: 'Zoom the canvas out', canvas: true },
+  { key: '0', label: 'Fit the canvas to the screen', canvas: true },
   { key: '?', label: 'Show or hide the keyboard shortcuts' },
 ]
 
 /** The keys as Settings lists them, the palette's own key first. */
-export const KEYS_HTML = `<dl class="keylist"><dt><kbd class="mod-k">⌘K</kbd></dt><dd>Search commands, items and questions</dd>${KEYS.map((k) => `<dt><kbd>${escapeHtml(k.show ?? k.key)}</kbd></dt><dd>${escapeHtml(k.label)}</dd>`).join('')}</dl>`
+export const KEYS_HTML = `<dl class="keylist"><dt><kbd class="mod-k">⌘K</kbd></dt><dd>Search commands, items and questions</dd>${KEYS.map(
+  (k) => {
+    const c = k.canvas ? ' class="cv-only"' : ''
+    return `<dt${c}><kbd>${escapeHtml(k.show ?? k.key)}</kbd></dt><dd${c}>${escapeHtml(k.label)}</dd>`
+  },
+).join('')}</dl>`
 
 export const PALETTE_BTN_HTML = `<button type="button" id="palette-btn" class="bar-btn palette-btn" aria-haspopup="dialog" aria-keyshortcuts="Meta+K" title="Search commands, items and questions">${ctl('search', 'Search')}<kbd class="mod-k">⌘K</kbd></button>`
 
@@ -80,7 +88,7 @@ export const PALETTE_JS = `\
     const add = (kind, label, run, hint = '') => out.push({ kind, label, run, hint: kind.toLowerCase() + ' ' + hint, show: hint });
     // A control in Settings or in the status island's fold-out is there while its parent is closed.
     const usable = (el) => el && !el.disabled && !el.closest('[hidden]:not(#settings, #island-more)');
-    KEYS.forEach((k) => add('Command', k.label, () => pressKey(k.key), k.show || k.key));
+    KEYS.forEach((k) => { if (!k.canvas || cvOn()) add('Command', k.label, () => pressKey(k.key), k.show || k.key); });
     [['threads', 'Threads'], ['questions', 'Questions'], ['doc', 'Agent chat']].forEach(([t, n]) => add('Command', 'Show the ' + n + ' tab', () => { setTab(t, true); openRight(true); }));
     for (const [sel, label] of [['#send-all', 'Send all to the agent'], ['#finish', 'Finish review'], ['#change-verdict', 'Change verdict'], ['#export', 'Export answers'], ['#export-download', 'Download answers']])
       if (usable($(sel))) add('Command', label, () => $(sel).click());

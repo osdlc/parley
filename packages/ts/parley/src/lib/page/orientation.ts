@@ -9,7 +9,7 @@ import { BUILD_ID, BUILT, version } from '../build-info.ts'
 import type { DocMeta } from '../doc.ts'
 import { escapeHtml, repoKey } from '../doc.ts'
 import { KEYS_HTML } from './palette.ts'
-import { PREFS, prefGroup } from './preferences.ts'
+import { LAYOUT_PREF, PREFS, prefGroup } from './preferences.ts'
 
 /** The id of each preference's group in Settings. */
 const SETTING_IDS = {
@@ -51,8 +51,9 @@ export function SETTINGS_HTML(meta: DocMeta, server?: ServerInfo): string {
     name: 'settings',
     title: 'Settings',
     cls: 'settings-body',
-    body: `<section class="set-group" aria-labelledby="set-browser"><h4 id="set-browser">This browser</h4><p class="set-where">Kept in this browser, for every document.</p>
+    body: `<section class="set-group" aria-labelledby="set-browser"><h4 id="set-browser">This browser</h4><p class="set-where">Kept in this browser: Layout for this document, the rest for every document.</p>
   ${PREFS.map((p) => `<div class="menu-row"><span class="menu-label">${p.label}</span>${prefGroup(p, SETTING_IDS[p.pref])}</div>`).join('\n  ')}
+  <div class="menu-row"><span class="menu-label">Layout of this document</span>${prefGroup(LAYOUT_PREF, 'layout')}</div>
   <label class="menu-row" id="editor-row" hidden><span class="menu-label">Source links open in</span><select id="editor" class="quiet"${repo ? ` data-remote="${escapeHtml(repo.remote)}" data-repo-key="${escapeHtml(repoKey(repo.remote))}"` : ''}>
     <optgroup label="Open in">
       <option value="vscode">VS Code</option>

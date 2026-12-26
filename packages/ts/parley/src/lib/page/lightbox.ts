@@ -112,7 +112,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
     if (fx) { e.preventDefault(); e.stopPropagation(); const f = $('iframe', fx.closest('.frame')); lbReset(); const big = document.createElement('iframe'); big.className = 'lb-frame'; big.src = f.src || f.dataset.src; big.title = f.title; lbBody.appendChild(big); showLightbox($('.frame-expand', fx.closest('.frame'))); return; }
     // A drag that panned is not a click; the backdrop closes only on a press and release both on it.
     if (zDragged && e.target.closest('#lightbox')) { zDragged = false; e.preventDefault(); e.stopPropagation(); return; }
-    const z = e.target.closest('[data-zoom]'); if (z && zv) { e.preventDefault(); e.stopPropagation(); zKey(ZOOM_KEYS[z.dataset.zoom]); return; }
+    const z = e.target.closest('[data-zoom]'); if (z && zv) { e.preventDefault(); e.stopPropagation(); zKey(zoomKey(z.dataset.zoom)); return; }
     // The backdrop closes unless the press began elsewhere (a drag that ended on it); a click with no press, such as a script's, closes.
     if (e.target.closest('[data-lb-close]') || (e.target === lightbox && down !== false)) closeLightbox();
   }, true);
@@ -121,7 +121,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
     // Escape in the conversation pane is the pane's (a comment box closes itself); from anywhere else the callout closes, then the figure.
     if (e.key === 'Escape') { if (!e.target.closest('#conv')) { e.stopPropagation(); if (!closePop()) closeLightbox(); } return; }
     // Zoom keys act on an expanded diagram, not while typing and not with a modifier (browser zoom and shortcuts stay). A choice keeps its arrow keys.
-    const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e) && !(e.target.matches('input') && e.key.startsWith('Arrow')) && ZOOM_KEYS[e.key];
+    const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e) && !(e.target.matches('input') && e.key.startsWith('Arrow')) && zoomKey(e.key);
     if (zk) { e.preventDefault(); e.stopPropagation(); zKey(zk); return; }
     if (e.key !== 'Tab') return;
     // The panel stays usable beside the figure: Tab from the last item goes to the selected item's line (a tab
@@ -159,8 +159,14 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   }
   function zPan(dx, dy) { const v = zv.vb, g = zGeom(v); zSet({ ...v, x: v.x - dx / g.s, y: v.y - dy / g.s }); }
   function zCentre() { const r = zv.stage.getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; }
-  // Each key is [zoom factor, pan x, pan y as fractions of the view]; [] is fit. The toolbar buttons name their key in data-zoom.
+  // ---- the zoom steps, the expanded figure's and the canvas's. A key is [zoom factor, pan x, pan y as
+  // fractions of the view]; [] is fit; a key that is none gives undefined. The toolbar buttons name their key in data-zoom.
+  function zoomKey(k) { return Object.hasOwn(ZOOM_KEYS, k) ? ZOOM_KEYS[k] : undefined; }
   const ZOOM_KEYS = { '+': [1.25], '=': [1.25], '-': [1 / 1.25], '0': [], ArrowLeft: [0, -0.1, 0], ArrowRight: [0, 0.1, 0], ArrowUp: [0, 0, -0.1], ArrowDown: [0, 0, 0.1] };
+  /** A wheel's delta in pixels, whatever unit it came in. */
+  function wheelUnit(e) { return e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1; }
+  /** The zoom factor of one wheel event. A mouse notch is deltaY 100; clamping the step makes it about one 1.25x step, while a pinch's small deltas stay smooth. */
+  function wheelZoom(e) { return Math.exp(Math.max(-22, Math.min(22, -e.deltaY * wheelUnit(e))) * 0.01); }
   function zKey([f, dx, dy]) {
     const v = zv.vb;
     if (f) zAt(zv.fit.w / v.w * f, ...zCentre());
@@ -172,9 +178,8 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   lightbox.addEventListener('wheel', (e) => {
     if (!zv || !e.target.closest('.lb-stage')) return;
     e.preventDefault();
-    const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? innerHeight : 1;
-    // A mouse notch is deltaY 100; clamping the step makes it about one 1.25x step, while a pinch's small deltas stay smooth.
-    if (e.ctrlKey || e.metaKey) zAt(zv.fit.w / zv.vb.w * Math.exp(Math.max(-22, Math.min(22, -e.deltaY * unit)) * 0.01), e.clientX, e.clientY);
+    const unit = wheelUnit(e);
+    if (e.ctrlKey || e.metaKey) zAt(zv.fit.w / zv.vb.w * wheelZoom(e), e.clientX, e.clientY);
     else if (zv.vb.w < zv.fit.w) zPan(-e.deltaX * unit, -e.deltaY * unit);
   }, { passive: false });
   // Drag pans after 4 px of movement and then eats its click; two pointers pinch.

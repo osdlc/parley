@@ -543,8 +543,8 @@ export const SYNC_JS = `\
     } catch {}
   }
   // Where the reviewer is: the scroll positions, whether the conversation is open, and on which tab.
-  function scrollState() { return { right: right.scrollTop, top: left.scrollTop, open: body.classList.contains('right-open'), tab, thread: right.dataset.thread, list: listAt }; }
-  function applyScroll(s) { setTab(s.tab || 'threads'); closeThread(); if (s.thread && openThread(s.thread, false)) { listAt = s.list; setTab(s.tab); } openRight(!!s.open); right.scrollTop = s.right; left.scrollTop = s.top; }
+  function scrollState() { return { right: right.scrollTop, top: left.scrollTop, cv: cvKeep(), open: body.classList.contains('right-open'), tab, thread: right.dataset.thread, list: listAt }; }
+  function applyScroll(s) { setTab(s.tab || 'threads'); closeThread(); if (s.thread && openThread(s.thread, false)) { listAt = s.list; setTab(s.tab); } openRight(!!s.open); right.scrollTop = s.right; left.scrollTop = s.top; cvRestore(s.cv); }
   function restoreScroll() {
     try {
       const s = JSON.parse(sessionStorage.getItem('parley:scroll:' + DATA.doc) || 'null');
@@ -613,8 +613,9 @@ export const SWAP_JS = `\
     DATA = readData(nd); ORDER = DATA.nav.map((e) => e.id); QBY = dict(Object.fromEntries(DATA.questions.map((q) => [q.id, q])));
     document.getElementById('parley-data').textContent = el.textContent;
     document.title = next.title;
-    swapping = true;
+    swapping = true; const cvWas = cvKeep();
     try { for (const e of olds) e.innerHTML = news.get(e.dataset.live).innerHTML; } finally { swapping = false; }
+    cvBack(cvWas);
     hideAnno();
     resolveWikilinks(document); if (editorSel) applyEditor(); addExpand(); initSteps(); initFindings(); localTimes(); itemKeys(); initPops(); checkChips(); keepToggles();
     if (fitter) fitter.disconnect();
@@ -671,7 +672,8 @@ export const SWAP_JS = `\
   }
   const fieldsByKey = () => { const m = new Map(); liveFields().forEach((f) => { const k = fieldKey(f); if (k && !m.has(k)) m.set(k, f); }); return m; };
   /** Each scrolling pane's offset and anchor, to hand to restorePanes after the content changes. */
-  const capturePanes = () => [left, right, $('#nav'), $('#qpane'), $('#docpane')].map((p) => ({ p, top: p.scrollTop, anchor: anchorOf(p) }));
+  // A canvas keeps its own place (cvKeep, cvBack): each card keeps its column and the card in view stays where it was.
+  const capturePanes = () => [cvOn() ? null : left, right, $('#nav'), $('#qpane'), $('#docpane')].filter(Boolean).map((p) => ({ p, top: p.scrollTop, anchor: anchorOf(p) }));
   /** Put each pane back so its anchor sits where it did. */
   function restorePanes(panes, fields) {
     for (const { p, top, anchor } of panes) {

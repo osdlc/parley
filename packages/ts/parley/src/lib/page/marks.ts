@@ -4,8 +4,9 @@
  * The pins sit in the margin beside the place itself, tied to a faint outline on it.
  *
  * Both are drawn from one list (`readMarks`) and one measure of where a mark is on screen
- * (`markRects`), and both open a mark through `openMark`. A reading laid out another way replaces
- * `markRects`, `fracAt` and `scrub`; nothing else here knows the reading scrolls down one column.
+ * (`markRects`), and both open a mark through `openMark`. On a canvas (`canvas.ts`) the reading
+ * still scrolls, both ways: the line is the plane from top to bottom, a pin sits in its card's
+ * margin, and Show in page pans and zooms instead of scrolling.
  */
 
 /** The line and the label a mark shows under the pointer or the finger. */
@@ -134,7 +135,8 @@ export const MARKS_JS = `\
     while (el && el !== left && !el.getClientRects().length) el = el.parentElement;
     if (!el || !left.contains(el) || el === left) return [];
     // A row wider than the box it scrolls in ends at the reading's edge.
-    const b = el.getBoundingClientRect(), edge = left.getBoundingClientRect().left + left.clientWidth - 1;
+    // On a canvas the reading has no edge: the plane runs on past the view.
+    const b = el.getBoundingClientRect(), edge = cvOn() ? Infinity : left.getBoundingClientRect().left + left.clientWidth - 1;
     return [{ left: Math.min(b.left - 8, edge), right: Math.min(b.right + 8, edge), top: b.top - 6, bottom: b.bottom + 6 }];
   }
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
@@ -145,9 +147,10 @@ export const MARKS_JS = `\
     clearTimeout(marksT);
     marks = readMarks();
     // A mark with no place (a question about nothing, a thread whose item is gone) sits at the end.
-    for (const m of marks) { m.rects = markRects(m); m.frac = m.rects.length ? fracAt(m.rects[0].top) : 1; }
+    // On a canvas a mark also has its place across the plane, for the line along the bottom.
+    for (const m of marks) { m.rects = markRects(m); m.frac = m.rects.length ? fracAt(m.rects[0].top) : 1; m.px = cvOn() && m.rects.length ? cvAt(m.rects[0].left, 0)[0] : null; }
     marks.sort((a, b) => a.frac - b.frac);
-    drawLine(); drawPins(); drawFigurePins(); placePop();
+    drawLine(); drawPins(); drawFigurePins(); placePop(); cvDraw();
   }
   function drawLine() {
     lineH = lineEl.clientHeight; lineBox.textContent = '';
@@ -177,25 +180,27 @@ export const MARKS_JS = `\
     const inner = $('.left-inner'); let layer = $(':scope > .pins', inner);
     if (!layer) { layer = document.createElement('div'); layer.className = 'pins'; inner.appendChild(layer); }
     const NS = 'http://www.w3.org/2000/svg', svg = document.createElementNS(NS, 'svg'); svg.setAttribute('aria-hidden', 'true');
-    const ib = inner.getBoundingClientRect(), phone = phoneMq.matches, conv = $('#conv');
+    // On a canvas the pins sit in each card's own margin, and the plane is scaled by z.
+    const ib = inner.getBoundingClientRect(), phone = phoneMq.matches, conv = $('#conv'), cv = cvOn(), z = cv ? cvZ : 1;
     // A pin sits in the margin and opens to the right, as far as the reading goes and no further
     // than a floating conversation. It never passes the reading's edge, which would let it scroll sideways.
     const edge = Math.min(left.getBoundingClientRect().right, floats('right') && isOpen('right') && !phone ? conv.getBoundingClientRect().left : Infinity) - (phone ? 1 : 6);
     const x = Math.min(ib.width + (phone ? 2 : 16), edge - ib.left - 18);
-    const max = Math.max(18, Math.min(240, edge - ib.left - x));
+    const max = cv ? 240 : Math.max(18, Math.min(240, edge - ib.left - x));
     layer.style.setProperty('--pin-max', max + 'px'); layer.classList.toggle('tight', max < 160);
-    const parts = [svg]; let last = -99;
-    const px = (el, l, t, w, h) => { el.style.left = l + 'px'; el.style.top = t + 'px'; if (w != null) { el.style.width = w + 'px'; el.style.height = h + 'px'; } };
+    const parts = [svg], last = new Map();
+    const px = (el, l, t, w, h) => { el.style.left = l / z + 'px'; el.style.top = t / z + 'px'; if (w != null) { el.style.width = w / z + 'px'; el.style.height = h / z + 'px'; } };
     marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
-      const y = Math.max(rs[0].top - ib.top, last + 24); last = y;
-      const pin = pinEl(m, i); px(pin, x, y);
+      const card = cv && (m.range ? m.range.startContainer.parentElement : m.el).closest('.left-inner > *'), cr = card && card.getBoundingClientRect();
+      const at = cr ? cr.right - ib.left + 10 * z : x * z, y = Math.max(rs[0].top - ib.top, (last.get(card) ?? -99 * z) + 24 * z); last.set(card, y);
+      const pin = pinEl(m, i); px(pin, at, y);
       parts.push(pin);
       for (const r of rs) { const box = document.createElement('i'); box.className = 'pin-box ' + m.kind; box.dataset.i = String(i); px(box, r.left - ib.left, r.top - ib.top, r.right - r.left, r.bottom - r.top); parts.push(box); }
       if (phone) return;
       // The hairline leaves quoted words under their last line and an item along its outline's top,
       // so it strikes through neither the words nor what sits beside the item.
-      const end = m.range ? rs[rs.length - 1] : rs[0], sx = end.right - ib.left, sy = (m.range ? end.bottom : end.top) - ib.top, ty = y + 9, col = Math.max(sx, ib.width);
-      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M' + sx + ' ' + sy + ' L' + col + ' ' + sy + ' C' + (col + 8) + ' ' + sy + ' ' + (x - 8) + ' ' + ty + ' ' + x + ' ' + ty);
+      const end = m.range ? rs[rs.length - 1] : rs[0], sx = (end.right - ib.left) / z, sy = ((m.range ? end.bottom : end.top) - ib.top) / z, ty = y / z + 9, col = cr ? (cr.right - ib.left) / z : Math.max(sx, ib.width), xp = at / z;
+      const p = document.createElementNS(NS, 'path'); p.setAttribute('d', 'M' + sx + ' ' + sy + ' L' + col + ' ' + sy + ' C' + (col + 8) + ' ' + sy + ' ' + (xp - 8) + ' ' + ty + ' ' + xp + ' ' + ty);
       p.setAttribute('class', m.kind); p.dataset.i = String(i); svg.appendChild(p);
     });
     layer.replaceChildren(...parts);
@@ -224,17 +229,19 @@ export const MARKS_JS = `\
    * the expanded figure shows there; for any other the figure closes.
    */
   function showInPage(kind, id) {
-    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats('right') && !aside('right'));
+    // A canvas does not drop the conversation to the lower half: it brings the place into the part of the view the conversation leaves clear.
+    const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats('right') && !aside('right') && !cvOn());
     if (part) { peek(); popFor(part); showInFigure(part); return; }
     let p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
     // A part of a drawing shows with its callout; words in its detail are found again where the callout holds them.
     if (!file && popFor(at.closest('.at-node') || (p.range ? null : at)) && p.range) { p = placeOf(kind, id); at = p.range.startContainer.parentElement; }
     for (let d = at.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
     revealNode(at); peek();
-    if (pop && !file && (pop.at === at || pop.el.contains(at))) { at.scrollIntoView({ block: 'nearest', inline: 'center' }); placePop(); showPop(); if (!p.range) { flashPlace(at); return; } }
+    if (pop && !file && (pop.at === at || pop.el.contains(at))) { if (!cvOn()) at.scrollIntoView({ block: 'nearest', inline: 'center' }); placePop(); showPop(); if (!p.range) { flashPlace(at); return; } }
+    else if (cvOn() && !file) cvShow(at);
     else {
-    const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
-    at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: glide() });
+      const box = file ? $('#viewer-doc') : left, cs = getComputedStyle(box), room = box.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0);
+      at.scrollIntoView({ block: at.getBoundingClientRect().height > room ? 'start' : 'center', behavior: glide() });
     }
     if (p.range) { paintQuotes(id); setTimeout(() => paintQuotes(), 1200); return; }
     flashPlace(at);
@@ -295,7 +302,8 @@ export const MARKS_JS = `\
   let press = null, upAt = -1e9;
   lineEl.addEventListener('pointerdown', (e) => {
     if (e.button) return;
-    press = { y: e.clientY, moved: false, touch: e.pointerType !== 'mouse' };
+    // On a canvas the span in view is a handle: dragging it moves the plane by as much.
+    press = { y: e.clientY, moved: false, touch: e.pointerType !== 'mouse', grab: cvOn() && e.target === lineView ? left.scrollTop : null };
     try { lineEl.setPointerCapture(e.pointerId); } catch {}
     e.preventDefault();
   });
@@ -303,12 +311,13 @@ export const MARKS_JS = `\
     if (!press) { if (e.pointerType === 'mouse') { const b = markAt(e.clientY, 6); if (b) showTip(b); else hideTip(); } return; }
     if (Math.abs(e.clientY - press.y) > 8) press.moved = true;
     if (!press.moved) return;
+    if (press.grab != null) { left.scrollTop = press.grab + ((e.clientY - press.y) / lineH) * left.scrollHeight; return; }
     scrub(lineFrac(e.clientY));
     const b = markAt(e.clientY, 16); if (b) showTip(b); else hideTip();
   });
   lineEl.addEventListener('pointerup', (e) => {
     if (!press) return; const p = press; press = null; upAt = e.timeStamp;
-    hideTip(); if (p.moved) return;
+    hideTip(); if (p.moved || p.grab != null) return;
     const b = markAt(e.clientY, p.touch ? 34 : 6);
     if (b) openMark(marks[b.dataset.i]); else if (!p.touch) scrub(lineFrac(e.clientY), true);
   });
