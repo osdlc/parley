@@ -33,10 +33,6 @@ export interface ServerInfo {
 export const STALE_SERVER =
   'A newer parley is on disk than this server runs. Restart it to use the new one: parley stop, then parley serve.'
 
-/** What About says of a page no server sends. */
-const STATIC_PAGE =
-  'This is a static page: no server keeps it up to date. Your answers stay in this browser until you export them.'
-
 /** The version at the foot of the corner's fold-out, which opens About. */
 export const ABOUT_LINK_HTML = /* @__PURE__ */ (() =>
   `<a href="#about" id="about-link" title="About parley">parley ${escapeHtml(versionLine())}</a>`)()
@@ -44,7 +40,7 @@ export const ABOUT_LINK_HTML = /* @__PURE__ */ (() =>
 /** About: the version, build id and date baked in at build, and the server's program file. Copy takes it as text, for a bug report. */
 function aboutHtml(server: ServerInfo | undefined): string {
   const row = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`
-  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Written by', '<span id="about-written"></span>')}${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server')}</dl>${server && !server.stale ? '' : `<p class="about-note">${server ? STALE_SERVER : STATIC_PAGE}</p>`}<span class="say"><button type="button" id="about-copy" class="quiet" title="Copy the version, build, server file and browser, for a bug report">${ctl('copy', 'Copy')}</button></span></section>`
+  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Written by', '<span id="about-written"></span>')}${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server')}${row('Status', '<span id="about-status"></span>')}</dl><span class="say"><button type="button" id="about-copy" class="quiet" title="Copy the version, build, server file and browser, for a bug report">${ctl('copy', 'Copy')}</button></span></section>`
 }
 
 /**
@@ -115,7 +111,6 @@ export const ORIENTATION_CSS = `\
 #about { scroll-margin-top: 56px; }
 #about-link { display: block; padding: 6px 16px 10px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 #about-link:hover { color: var(--fg); }
-.about-note { margin: 0; font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); }
 .menu-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 #settings #editor, #nav-pane #docs { width: 100%; }
 
@@ -127,7 +122,7 @@ export const ORIENTATION_CSS = `\
  * card until closed; setIntro(on) keeps the choice in the answers file; showIntro() picks the first tab
  * and opens the conversation for the card on the first load.
  */
-export const ORIENTATION_JS = `\
+export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
   // ---- Settings: a sheet. What it opens closes it.
   const settings = $('#settings'); const settingsBtn = $('#settings-btn');
   const openSettings = () => showSheet(settings, $('[role="radio"][tabindex="0"]', settings));
@@ -136,8 +131,8 @@ export const ORIENTATION_JS = `\
   const openAbout = () => { showSheet(settings, aboutCopy); $('#about').scrollIntoView(); };
   $('#about-link').addEventListener('click', (e) => { e.preventDefault(); openAbout(); cornerFold.close(); });
   aboutCopy.addEventListener('click', async () => {
-    const note = $('.about-note'), rows = $$('.about dt').slice(1).map((dt) => dt.textContent + ': ' + dt.nextElementSibling.textContent);
-    const lines = ['parley', ...rows, 'Browser: ' + navigator.userAgent, ...(note ? [note.textContent] : [])].join('\\n');
+    const rows = $$('.about dt').slice(1).map((dt) => dt.textContent + ': ' + dt.nextElementSibling.textContent);
+    const lines = ['parley', ...rows, 'Browser: ' + navigator.userAgent].join('\\n');
     try { await navigator.clipboard.writeText(lines); } catch {
       // Over plain http on the local network a browser has no clipboard API: copy from a field.
       const old = $('#about textarea'); if (old) old.remove();
@@ -155,11 +150,34 @@ export const ORIENTATION_JS = `\
     });
   }
   localTimes();
+  // ---- the state of the page, on the status island and in About. A live page shows no mark.
+  const HEALTH = {
+    live: ['Live', 'connected to the server'],
+    offline: ['Offline', "can't reach the server. Your answers wait in this browser", 'offline'],
+    static: ['Static', 'a page with no server. Your answers stay in this browser until you export them', 'file'],
+    old: ['Out of date', '${STALE_SERVER}', 'clock'],
+  };
+  const health = $('#health');
+  let outdated = false;
+  const setOutdated = (on) => { outdated = on; drawHealth(); };
+  health.addEventListener('click', () => { openAbout(); islandFold.close(); });
+  /** After the connection, whether there is a server, or whether that server is outdated changed. */
+  function drawHealth() {
+    const at = body.classList.contains('static') ? 'static' : !$('#away').hidden ? 'offline' : outdated ? 'old' : 'live';
+    const [word, why, glyph] = HEALTH[at];
+    $('#about-status').textContent = word + ': ' + why;
+    if (health.dataset.state === at) return;
+    const had = document.activeElement === health;
+    health.dataset.state = at; health.hidden = at === 'live';
+    if (had && health.hidden) islandBtn.focus({ preventScroll: true });
+    if (glyph) { setCtl(health, word, glyph); health.title = word + ': ' + why; }
+  }
   const exportBtns = $('#export-btns'); const exportRow = $('#export-row');
   function placeExport() {
     const inBar = body.classList.contains('static');
     if (inBar) $('.island-acts').insertBefore(exportBtns, $('.review-state')); else exportRow.appendChild(exportBtns);
     exportRow.hidden = inBar;
+    drawHealth();
   }
   placeExport();
 
@@ -206,4 +224,4 @@ export const ORIENTATION_JS = `\
   $('#intro-close').addEventListener('click', () => { setIntro(false); focusBack($('#tab-' + tab), $('#talk')); });
   introCtl.addEventListener('change', () => setIntro(introCtl.checked));
 
-`
+`)()

@@ -75,8 +75,9 @@ export function staleCheck(p: Program): () => boolean {
     try {
       const at = statSync(p.file).mtimeMs
       if (at !== seen) {
-        seen = at
         stale = !programText(p.file).includes(p.build)
+        // Only once read: an install under way may not have written every chunk yet.
+        seen = at
       }
     } catch {
       return false

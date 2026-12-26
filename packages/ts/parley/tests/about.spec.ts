@@ -1,16 +1,27 @@
 /**
  * Quick access to About parley in a real browser: the version at the foot of the corner's fold-out
  * opens it, and Copy takes what a bug report needs, also where the browser has no clipboard API. A
- * long server path leaves the Close button of Settings in the dialog.
+ * long server path leaves the Close button of Settings in the dialog. The mark on the status island
+ * shows only while the page is not live, says why, fits beside the count, and opens About.
  */
-import { copyFileSync, mkdtempSync, readFileSync, rmSync } from 'node:fs'
+import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
-import { type Browser, type BrowserContext, chromium, expect, test, webkit } from '@playwright/test'
+import {
+  type Browser,
+  type BrowserContext,
+  chromium,
+  expect,
+  type Page,
+  test,
+  webkit,
+} from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
-import { pressIn } from './panes.ts'
+import { compose } from '../src/lib/compose.ts'
+import { renderPage } from '../src/lib/shell.ts'
+import { pressIn, SETTLED } from './panes.ts'
 
 const DOC = 'orders-design-review'
 const PKG = JSON.parse(readFileSync(join(import.meta.dirname, '..', 'package.json'), 'utf8')) as {
@@ -87,8 +98,9 @@ for (const api of [true, false])
     const lines = took.split('\n')
     expect(lines.slice(0, 3)).toEqual(['parley', `Version: ${PKG.version}`, 'Build: source'])
     expect(lines[3]).toMatch(/^Served by: ./)
-    expect(lines[4]).toBe(`Browser: ${await page.evaluate(() => navigator.userAgent)}`)
-    expect(lines).toHaveLength(5)
+    expect(lines[4]).toBe('Status: Live: connected to the server')
+    expect(lines[5]).toBe(`Browser: ${await page.evaluate(() => navigator.userAgent)}`)
+    expect(lines).toHaveLength(6)
     await expect(page.locator('#about textarea')).toHaveCount(0)
     expect(errors).toEqual([])
     await context.close()
@@ -123,3 +135,121 @@ for (const [name, type] of [
       await other.close()
     }
   })
+
+/** The mark says `word`, its title says why, and About names the same state; then Settings closes. */
+async function marked(page: Page, word: string, why: RegExp) {
+  const mark = page.locator('#health')
+  await expect(mark).toBeVisible({ timeout: 10_000 })
+  await expect(mark).toHaveAccessibleName(word)
+  await expect(mark).toHaveAttribute('title', why)
+  await mark.click()
+  await expect(page.locator('#about-status')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#about-status')).toHaveText((await mark.getAttribute('title'))!)
+  await expect(page.locator('#island-more')).toBeHidden()
+  await page.click('#settings-close')
+}
+
+test('the mark shows while the server is away, and goes when it is back', async () => {
+  const first = startServer({ dir, port: 0 })
+  const at = await first.ready
+  const context = await fresh()
+  const { page, errors } = await open(context, `http://127.0.0.1:${at}/d/${DOC}`)
+  await expect(page.locator('#health')).toBeHidden()
+  await expect(page.locator('#about-status')).toHaveText('Live: connected to the server')
+  await first.close()
+  await marked(page, 'Offline', /can't reach the server/)
+  await page.locator('#health').focus()
+  const again = startServer({ dir, port: at })
+  await again.ready
+  try {
+    await expect(page.locator('#health')).toBeHidden({ timeout: 20_000 })
+    // It had the focus, and must not drop it on the body as it goes.
+    await expect(page.locator('#island-bar')).toBeFocused()
+    await expect(page.locator('#about-status')).toHaveText('Live: connected to the server')
+    expect(errors).toEqual([])
+    await context.close()
+  } finally {
+    await again.close()
+  }
+})
+
+test('a static page and an outdated server each have their mark', async () => {
+  const file = join(dir, 'static.html')
+  const text = readFileSync(join(dir, `${DOC}.json`), 'utf8')
+  writeFileSync(file, renderPage(compose(JSON.parse(text))))
+  const context = await fresh()
+  await marked((await open(context, `file://${file}`)).page, 'Static', /until you export them/)
+  // The program file no longer holds the build this server runs.
+  const program = { file, at: 0, build: '0123456789ab' }
+  const old = startServer({ dir, port: 0, program })
+  try {
+    const url = `http://127.0.0.1:${await old.ready}/d/${DOC}`
+    await marked((await open(context, url)).page, 'Out of date', /Restart it/)
+    await context.close()
+  } finally {
+    await old.close()
+  }
+})
+
+test('an open page gets its mark when a newer build arrives, and loses it when the old one is back', async () => {
+  const file = join(dir, 'program.html')
+  writeFileSync(file, 'build 0123456789ab')
+  const program = { file, at: statSync(file).mtimeMs, build: '0123456789ab' }
+  const own = startServer({ dir, port: 0, program })
+  try {
+    const context = await fresh()
+    const { page } = await open(context, `http://127.0.0.1:${await own.ready}/d/${DOC}`)
+    await expect(page.locator('#listener')).toHaveText('No agent listening')
+    await expect(page.locator('#health')).toBeHidden()
+    await page.evaluate('window.samePage = true')
+    writeFileSync(file, 'build ba9876543210')
+    await marked(page, 'Out of date', /Restart it/)
+    // A second window shares the first one's stream, which has already told of it.
+    const second = await open(context, page.url())
+    await marked(second.page, 'Out of date', /Restart it/)
+    await second.page.close()
+    writeFileSync(file, 'build 0123456789ab ')
+    await expect(page.locator('#health')).toBeHidden({ timeout: 10_000 })
+    expect(await page.evaluate('window.samePage')).toBe(true)
+    await context.close()
+  } finally {
+    await own.close()
+  }
+})
+
+test('the mark fits beside the count in every style, width and button setting', async () => {
+  test.setTimeout(60_000)
+  const file = join(dir, 'fits.html')
+  const program = { file, at: 0, build: '0123456789ab' }
+  writeFileSync(file, 'another build')
+  const old = startServer({ dir, port: 0, program })
+  try {
+    const url = `http://127.0.0.1:${await old.ready}/d/${DOC}`
+    const context = await fresh()
+    const { page } = await open(context, url)
+    const faults: string[] = []
+    for (const style of ['islands', 'bars'])
+      for (const buttons of ['icons', 'labels', 'both'])
+        for (const width of [1280, 768, 390, 320]) {
+          await page.setViewportSize({ width, height: 800 })
+          await page.evaluate(
+            `document.querySelector('#corner-more [data-style-choice="${style}"]').click(); document.querySelector('#corner-more [data-buttons-choice="${buttons}"]').click()`,
+          )
+          await expect.poll(() => page.evaluate<boolean>(SETTLED)).toBe(true)
+          const wrong = await page.evaluate<string[]>(`(() => {
+            const box = (s) => document.querySelector(s).getBoundingClientRect(), m = box('#health'), out = [];
+            if (m.left < 0 || m.right > innerWidth) out.push('off the screen');
+            for (const s of ['#island-bar', '#corner .corner-bar', '#thumb']) { const o = box(s); if (Math.min(m.right, o.right) - Math.max(m.left, o.left) > 1 && Math.min(m.bottom, o.bottom) - Math.max(m.top, o.top) > 1) out.push('over ' + s); }
+            const n = document.querySelector('#island-bar'); if (n.scrollWidth > n.clientWidth + 1) out.push('the count is cut');
+            const h = document.querySelector('#health'); if (h.scrollWidth > h.clientWidth + 1) out.push('its word is cut');
+            const w = h.querySelector('.w').getBoundingClientRect().width > 1.5; if (w !== ${buttons !== 'icons'}) out.push('its word');
+            return out;
+          })()`)
+          faults.push(...wrong.map((w) => `${style} ${buttons} ${width}: ${w}`))
+        }
+    expect(faults).toEqual([])
+    await context.close()
+  } finally {
+    await old.close()
+  }
+})

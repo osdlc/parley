@@ -384,7 +384,7 @@ test.describe('About', () => {
     expect(about).toContain(`Version${PKG.version}`)
     expect(about).toContain('Buildsource')
     expect(about).toContain('Served byNo server')
-    expect(about).toContain('This is a static page')
+    expect(about).toContain('Static: a page with no server')
     expect(await page.evaluate<string>(text('#set-doc-where'))).toContain('in the file you export')
     await context.close()
   })

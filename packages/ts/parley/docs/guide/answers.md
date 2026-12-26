@@ -131,10 +131,11 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   holds Export and the keys, and ends with **About**: the parley version, the build id and date
   baked in at build, and the server's `parley.mjs` (its name only on the local network). The version
   at the foot of the corner's fold-out opens it, and so does "About parley" in the command palette.
-  Copy there takes these lines and the browser as text, for a bug report. A static page says there
-  that no server keeps it up to date. The index shows the version at its foot. When a
-  newer build is on disk than the server runs, the page says so and asks for a restart; the server
-  checks the file each time it renders a page.
+  Copy there takes these lines and the browser as text, for a bug report. About also names the
+  state of the page: live, offline, static, or out of date. A mark on the status island shows the last
+  three, says why in its tooltip and opens About. The index shows the version at its foot. When a
+  newer build is on disk than the server runs, the page says so and asks for a restart, also when
+  the build arrives while the page is open.
 - A first visit with questions to answer and no thread yet starts on the Questions tab, unless the
   browser keeps another. It also shows a card on how to review. While the card is due, a screen 1000
   px or wider opens the conversation on load, in both styles, and shows the card over its tab; the

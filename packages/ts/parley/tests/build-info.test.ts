@@ -54,6 +54,17 @@ describe('build info', () => {
     expect(stale()).toBe(true)
   })
 
+  test('a check in the middle of an install is made again once the chunk is there', () => {
+    const d = mkdtempSync(join(dir, 'half-'))
+    const entry = join(d, 'parley.js')
+    const at = write(entry, '// 0123456789ab', 1000)
+    const stale = staleCheck({ file: entry, at, build: '0123456789ab' })
+    write(entry, 'import { a } from "./chunk-EF34GH.js";', 2000)
+    expect(stale()).toBe(false)
+    write(join(d, 'chunk-EF34GH.js'), 'const b = "ba9876543210 2026-10-22"', 2000)
+    expect(stale()).toBe(true)
+  })
+
   test('a run from source is never stale', () => {
     const file = join(dir, 'cli.ts')
     const at = write(file, 'a', 1000)

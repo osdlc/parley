@@ -64,7 +64,7 @@ export const SYNC_JS = `\
       // server's: keep the answers in this browser and retry until it is repaired.
       if (r.ok) {
         hosted = true; folder = r.headers.get('parley-folder'); fileName = header(r, 'parley-file') || fileName;
-        setListening(r.headers.get('parley-listening') === '1');
+        setListening(r.headers.get('parley-listening') === '1'); setOutdated(r.headers.get('parley-old') === '1');
         try { answers = adopt(await readAnswers(r)); took(r, cloneJson(answers)); server = !broken; } catch {}
         if (!server) retryLater();
       }
@@ -442,7 +442,7 @@ export const SYNC_JS = `\
     if (document.visibilityState !== 'hidden') startStream();
   }
   function onEvent(msg) {
-    if (msg && msg.kind === 'listeners' && Array.isArray(msg.on)) { setListening(msg.on.includes(DATA.doc)); return; }
+    if (msg && msg.kind === 'listeners' && Array.isArray(msg.on)) { setListening(msg.on.includes(DATA.doc)); setOutdated(!!msg.old); return; }
     if (!msg || msg.id !== DATA.doc) return;
     if (msg.kind === 'doc') {
       readerSwap = false; refreshDoc();

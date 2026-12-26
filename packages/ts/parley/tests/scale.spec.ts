@@ -243,9 +243,15 @@ test.describe('text size and density', () => {
             expect(right, id).toBeLessThanOrEqual(400)
           }
         }
-        // Closed: the thumb, the island's bar and the corner's buttons, none over another.
+        // Closed: the thumb, the island's bar and its mark, and the corner's buttons, none over another.
         const bar = await boxes('#thumb, #island, #corner')
-        expect(bar.map(([id]) => id)).toEqual(['thumb', 'island-bar', 'talk', 'corner-btn'])
+        expect(bar.map(([id]) => id)).toEqual([
+          'thumb',
+          'island-bar',
+          'health',
+          'talk',
+          'corner-btn',
+        ])
         inside(bar)
         for (let i = 1; i < bar.length; i++)
           expect(bar[i]![1], bar[i]![0]).toBeGreaterThanOrEqual(bar[i - 1]![2])

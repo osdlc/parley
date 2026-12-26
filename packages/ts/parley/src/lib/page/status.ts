@@ -95,6 +95,7 @@ export const NOTICE_JS = `\
     const s = $('#away');
     s.textContent = on ? "Can't reach the server. Your answers are kept in this browser. Send and Finish review queue until it is back." : '';
     s.hidden = !on;
+    drawHealth();
     // Whether an agent listens is not known while the server is away.
     if (hosted) $('#listener').hidden = on;
     if (on) delete document.body.dataset.agent;
