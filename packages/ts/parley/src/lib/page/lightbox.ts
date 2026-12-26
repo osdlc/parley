@@ -124,12 +124,13 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
     const zk = zv && !e.ctrlKey && !e.metaKey && !e.altKey && !isTyping(e) && !(e.target.matches('input') && e.key.startsWith('Arrow')) && ZOOM_KEYS[e.key];
     if (zk) { e.preventDefault(); e.stopPropagation(); zKey(zk); return; }
     if (e.key !== 'Tab') return;
-    // The panel stays usable beside the figure: Tab from the last item goes to the current section, then its first control;
+    // The panel stays usable beside the figure: Tab from the last item goes to the selected item's line (a tab
+    // without it: the current section), then its first control;
     // Shift+Tab walks the same stops back. Only items Tab reaches count, so a pin (tabindex -1) is never the last.
     const items = $$('button:not([tabindex="-1"]):not(:disabled), [tabindex="0"]', lightbox).filter((x) => x.getClientRects().length);
-    const sec = selected && $('#node-' + CSS.escape(DATA.sectionOf[selected] || selected));
+    const sec = selected && [$('#here'), $('#node-' + CSS.escape(DATA.sectionOf[selected] || selected))].find((x) => x && x.getClientRects().length);
     if (!sec || !body.classList.contains('right-open')) return;
-    const first = $('button, a[href], textarea, input, select, [tabindex="0"]', sec);
+    const first = $$('button, a[href], textarea, input, select, [tabindex="0"]', sec).find((x) => x.getClientRects().length);
     if (!e.shiftKey && e.target === items[items.length - 1]) { e.preventDefault(); if (!sec.hasAttribute('tabindex')) sec.tabIndex = -1; sec.focus({ preventScroll: true }); }
     else if (e.shiftKey && e.target === first) { e.preventDefault(); if (!sec.hasAttribute('tabindex')) sec.tabIndex = -1; sec.focus({ preventScroll: true }); }
     else if (e.shiftKey && e.target === sec && items.length) { e.preventDefault(); items[items.length - 1].focus(); }

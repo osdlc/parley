@@ -200,15 +200,24 @@ test.describe('comments on an expanded figure', () => {
     const before = await state()
     for (const k of ['j', 'k', 'n', 'p']) await page.keyboard.press(k)
     expect(await state()).toBe(before)
-    // Tab from the last item goes to the panel; Shift+Tab comes back.
+    // Tab from the last item goes to the item's line in the panel and its buttons; Shift+Tab comes back.
     const last = await page.evaluate<string>(
       `(() => { const s = [...document.querySelectorAll('#lightbox [data-select][tabindex]')]; return s[s.length - 1].dataset.select })()`,
     )
     await step(page, last).focus()
     await page.keyboard.press('Tab')
-    expect(await page.evaluate<boolean>(`!!document.activeElement.closest('#right')`)).toBe(true)
+    await expect(page.locator('#here')).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.locator('#show-here')).toBeFocused()
     await page.keyboard.press('Shift+Tab')
-    expect(await page.evaluate<boolean>(`!!document.activeElement.closest('#lightbox')`)).toBe(true)
+    await expect(page.locator('#here')).toBeFocused()
+    await page.keyboard.press('Shift+Tab')
+    await expect(step(page, last)).toBeFocused()
+    // Another tab has no line for it: Tab still leaves the last item.
+    await page.click('#tab-doc')
+    await step(page, last).focus()
+    await page.keyboard.press('Tab')
+    await expect(step(page, last)).not.toBeFocused()
     await page.close()
   })
 
