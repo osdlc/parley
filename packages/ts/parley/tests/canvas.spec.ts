@@ -13,13 +13,14 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { pressIn, showConversation } from './panes.ts'
+import { pressIn, showConversation, showTab } from './panes.ts'
 
 const DOC = 'canvas-board'
 const LINEAR = 'linear-board'
 const REWRITE = 'rewrite-board'
 const PLACE = 'place-board'
 const RELOAD = 'reload-board'
+const NAMES = 'names-board'
 const svg = (w: number, h: number) =>
   `data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22${w}%22 height=%22${h}%22%3E%3Crect width=%22${w}%22 height=%22${h}%22 fill=%22%23888%22/%3E%3C/svg%3E`
 let blocks: unknown[] = []
@@ -71,6 +72,15 @@ test.beforeAll(async () => {
       JSON.stringify({ ...emptyAnswers(id), settings: { intro: AT } }),
     )
   }
+  // A block with no title.
+  writeFileSync(
+    join(base, 'docs', `${NAMES}.json`),
+    JSON.stringify(
+      board(NAMES, 'canvas', [
+        { type: 'prose', id: 'note', text: 'Read the plan through before the rollout starts.' },
+      ]),
+    ),
+  )
   server = startServer({ dir: join(base, 'docs'), port: 0, root: base })
   port = await server.ready
 })
@@ -289,25 +299,104 @@ test('the zoom keys are listed only on a canvas', async () => {
   await flat.context().close()
 })
 
-test('a pinned conversation insets the plane; on Hover it opens over it', async () => {
-  const room = async (mode: string) => {
+// An open panel is a margin of the plane in every mode, so no card is ever under it: Islands floats
+// the conversation below 1000 px and on Rail and Hover, Bars floats it up to 1100 px and on Rail
+// and Hover. A floating conversation is as tall as what it holds.
+for (const [style, width, mode] of [
+  ['islands', 900, 'pinned'],
+  ['islands', 1000, 'hover'],
+  ['islands', 1280, 'rail'],
+  ['bars', 1000, 'hover'],
+  ['bars', 1280, 'rail'],
+] as const) {
+  test(`${style} at ${width} px, ${mode}: an open conversation insets the plane, as tall as it needs`, async () => {
     const page = await open(DOC, {
-      init: `localStorage.setItem('parley:pane:right:mode', '${mode}')`,
+      width,
+      height: 860,
+      init: `localStorage.setItem('parley:style', '${style}'); localStorage.setItem('parley:pane:right:mode', '${mode}')`,
     })
+    await page.click('#left [data-node="scope"]')
     await page.keyboard.press(']')
     await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
-    await page.waitForTimeout(400)
-    const r = await page.evaluate<{ plane: number; conv: number; foot: number }>(
-      `(() => ({ plane: document.querySelector('#left').getBoundingClientRect().right, conv: document.querySelector('#conv').getBoundingClientRect().left, foot: document.querySelector('#cv-foot').getBoundingClientRect().right }))()`,
+    await page.click('#tab-threads')
+    await settle(page)
+    const r = await page.evaluate<{
+      float: boolean
+      plane: number
+      foot: number
+      conv: number
+      h: number
+      room: number
+      over: number
+    }>(
+      `(() => { const c = document.querySelector('#conv'), l = document.querySelector('#left'), b = c.getBoundingClientRect(); return { float: document.body.classList.contains('right-float'), plane: l.getBoundingClientRect().right, foot: document.querySelector('#cv-foot').getBoundingClientRect().right, conv: b.left, h: b.height, room: l.clientHeight, over: c.scrollHeight - c.clientHeight } })()`,
     )
+    expect(r.float).toBe(true)
+    expect(r.plane).toBeLessThanOrEqual(r.conv + 1)
+    expect(r.foot).toBeLessThanOrEqual(r.conv + 1)
+    // An item with no threads: a short card, and nothing in it cut off.
+    expect(r.h).toBeLessThan(r.room / 2)
+    expect(r.over).toBeLessThanOrEqual(1)
+    // Every card can still be brought into view: the plane scrolls over all of them.
+    const far = await page.evaluate<boolean>(
+      `(() => { const l = document.querySelector('#left'), v = l.getBoundingClientRect(); return Array.from(document.querySelectorAll('.left-inner > [id]')).every((c) => c.getBoundingClientRect().right - v.left + l.scrollLeft <= l.scrollWidth + 1) })()`,
+    )
+    expect(far).toBe(true)
     await page.context().close()
-    return r
-  }
-  const pinned = await room('pinned')
-  expect(pinned.plane).toBeLessThanOrEqual(pinned.conv + 1)
-  expect(pinned.foot).toBeLessThanOrEqual(pinned.conv + 1)
-  const hover = await room('hover')
-  expect(hover.plane).toBeGreaterThan(hover.conv + 200)
+  })
+}
+
+for (const [style, width] of [
+  ['islands', 1000],
+  ['islands', 1280],
+  ['bars', 1000],
+  ['bars', 1280],
+] as const) {
+  test(`${style} at ${width} px: the contents open over the plane inset it from the left`, async () => {
+    const page = await open(DOC, {
+      width,
+      height: 860,
+      init: `localStorage.setItem('parley:style', '${style}'); localStorage.setItem('parley:pane:nav:mode', 'hover')`,
+    })
+    await page.keyboard.press('[')
+    await page.waitForFunction(`document.body.classList.contains('nav-open')`, undefined, WAIT)
+    await settle(page)
+    const r = await page.evaluate<{ float: boolean; plane: number; nav: number }>(
+      `(() => ({ float: document.body.classList.contains('nav-float'), plane: document.querySelector('#left').getBoundingClientRect().left, nav: document.querySelector('#nav-pane').getBoundingClientRect().right }))()`,
+    )
+    expect(r.float).toBe(true)
+    expect(r.plane).toBeGreaterThanOrEqual(r.nav - 1)
+    await page.context().close()
+  })
+}
+
+test('a pinned conversation where there is room insets the plane', async () => {
+  const page = await open(DOC, { init: `localStorage.setItem('parley:pane:right:mode', 'pinned')` })
+  await page.keyboard.press(']')
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  await page.waitForTimeout(400)
+  const r = await page.evaluate<{ plane: number; conv: number; foot: number }>(
+    `(() => ({ plane: document.querySelector('#left').getBoundingClientRect().right, conv: document.querySelector('#conv').getBoundingClientRect().left, foot: document.querySelector('#cv-foot').getBoundingClientRect().right }))()`,
+  )
+  expect(r.plane).toBeLessThanOrEqual(r.conv + 1)
+  expect(r.foot).toBeLessThanOrEqual(r.conv + 1)
+  await page.context().close()
+})
+
+test('an untitled block is named by its first words, in the item line and the contents', async () => {
+  const page = await open(NAMES, { width: 1280 })
+  await page.click('#left [data-node="note"]')
+  await showTab(page, 'threads')
+  const name = await page.locator('#here-name b').textContent()
+  expect(name).not.toBe('prose')
+  expect(name).toBe('Read the plan through before the')
+  // The contents give it one row under that name, not a fold named for its type.
+  const rows = await page.evaluate<string[]>(
+    `Array.from(document.querySelectorAll('#nav-pane .nav-title')).map((t) => t.textContent)`,
+  )
+  expect(rows).not.toContain('prose')
+  expect(rows).toContain(name)
+  await page.context().close()
 })
 
 test('Layout still picks Canvas when the browser keeps nothing', async () => {

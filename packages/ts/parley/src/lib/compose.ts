@@ -115,7 +115,8 @@ function composeAt(source: ParleyDoc, links: Page['links'], opts: RenderOptions)
     lefts.push(
       `<section class="block${b.type === 'heading' ? ' heading-block' : md ? ' md-block' : ''}" id="block-${escapeHtml(b.id)}" data-block="${escapeHtml(b.id)}">${title}${sourceLinks(b.source, doc.repo)}${withDetail(out.left, out.sections, foot)}</section>`,
     )
-    const label = b.title ?? b.type
+    // An untitled block goes by its own section's title (a prose block's first words), else its type.
+    const label = b.title ?? (out.sections.find((s) => s.id === b.id)?.title || b.type)
     nav.push(...out.sections.map((sec) => ({ ...sec, block: label, blockId: b.id })))
     titles = { ...titles, ...out.titles }
     within = { ...within, ...out.within }

@@ -39,8 +39,8 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   order. Drag the empty plane, hold Space and drag, or scroll to pan; `Ctrl` or `Cmd` with the
   wheel, a pinch, `+` and `-`, or the zoom control at the bottom right zoom, and Fit (`0`) frames
   every card. A line along the bottom shows the cards, the marks and the view; drag the view to
-  pan. Show in page pans and zooms to the place. A pinned panel makes room beside the plane;
-  on Rail or Hover it opens over it. A phone and print show one column.
+  pan. Show in page pans and zooms to the place. An open panel makes room beside the plane in
+  every mode, so it never covers a card. A phone and print show one column.
 - A line down the right edge is the whole reading end to end. It marks every question (a ring, filled
   once answered) and every thread (a dash) at its place, blue when it has a new reply, and the
   span now in view. A click on a mark opens it, a click elsewhere goes there, and a drag scrubs
