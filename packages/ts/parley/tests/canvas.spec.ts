@@ -17,6 +17,19 @@ import { pressIn, showConversation } from './panes.ts'
 
 const DOC = 'canvas-board'
 const LINEAR = 'linear-board'
+const REWRITE = 'rewrite-board'
+const svg = (w: number, h: number) =>
+  `data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22${w}%22 height=%22${h}%22%3E%3Crect width=%22${w}%22 height=%22${h}%22 fill=%22%23888%22/%3E%3C/svg%3E`
+let blocks: unknown[] = []
+let questions: unknown[] = []
+const board = (id: string, layout: string, extra: unknown[] = []) => ({
+  id,
+  title: `Board ${layout}`,
+  created: '2026-12-25',
+  layout,
+  blocks: [...extra, ...blocks],
+  questions,
+})
 const AT = '2026-12-25T10:00:00.000Z'
 const WAIT = { timeout: 15_000 }
 const example = (path: string) =>
@@ -36,20 +49,19 @@ test.beforeAll(async () => {
   // Headings, prose, a trace and questions, then a workflow whose steps are diagram nodes.
   const plan = example('process/release-plan.json')
   const flow = example('process/pr-review.json')
-  const blocks = [...plan.blocks, ...flow.blocks]
+  // A picture, to load late in one test.
+  blocks = [
+    ...plan.blocks,
+    { type: 'figure', id: 'shot', src: svg(400, 200), alt: 'a grey box' },
+    ...flow.blocks,
+  ]
+  questions = plan.questions ?? []
   for (const [id, layout] of [
     [DOC, 'canvas'],
     [LINEAR, 'linear'],
+    [REWRITE, 'canvas'],
   ] as const) {
-    const doc = {
-      id,
-      title: `Board ${layout}`,
-      created: '2026-12-25',
-      layout,
-      blocks,
-      questions: plan.questions ?? [],
-    }
-    writeFileSync(join(base, 'docs', `${id}.json`), JSON.stringify(doc))
+    writeFileSync(join(base, 'docs', `${id}.json`), JSON.stringify(board(id, layout)))
     writeFileSync(
       join(base, 'docs', `${id}.answers.json`),
       JSON.stringify({ ...emptyAnswers(id), settings: { intro: AT } }),
@@ -92,6 +104,12 @@ const boxes = (page: Page) =>
     const cards = Array.from(document.querySelectorAll('.left-inner > :not(.pins)'))
     return { view: r(document.querySelector('#left')), cards: cards.map(r) }
   })()`)
+/** Each card's column and its box in the reading pane (a banner may move the pane), by id. */
+const cards = (page: Page) =>
+  page.evaluate<Record<string, { col: string; x: number; y: number; r: number; b: number }>>(
+    `(() => { const v = document.querySelector('#left').getBoundingClientRect(); return Object.fromEntries(Array.from(document.querySelectorAll('.left-inner > [id]')).map((c) => { const b = c.getBoundingClientRect(); return [c.id, { col: c.dataset.cv, x: b.left - v.left, y: b.top - v.top, r: b.right - v.left, b: b.bottom - v.top }] })) })()`,
+  )
+const settle = (page: Page) => page.waitForTimeout(600)
 const scrolled = (page: Page) =>
   page.evaluate<number>(
     `document.querySelector('#left').scrollLeft + document.querySelector('#left').scrollTop`,
@@ -286,6 +304,191 @@ test('a pinned conversation insets the plane; on Hover it opens over it', async 
   expect(pinned.foot).toBeLessThanOrEqual(pinned.conv + 1)
   const hover = await room('hover')
   expect(hover.plane).toBeGreaterThan(hover.conv + 200)
+})
+
+test('Layout still picks Canvas when the browser keeps nothing', async () => {
+  const page = await open(LINEAR, {
+    init: `for (const k of ['getItem', 'setItem', 'removeItem']) Storage.prototype[k] = () => { throw new Error('blocked') }`,
+  })
+  await pressIn(page, '#corner-more [data-layout-choice="canvas"]')
+  expect(await canvas(page)).toBe(true)
+  await expect(page.locator('#corner-more [data-layout-choice="canvas"]')).toHaveAttribute(
+    'aria-checked',
+    'true',
+  )
+  await pressIn(page, '#corner-more [data-layout-choice="linear"]')
+  expect(await canvas(page)).toBe(false)
+  await page.context().close()
+})
+
+test('a rewrite keeps each card in its column and the card in view where it was', async () => {
+  const page = await open(REWRITE)
+  await page.click('#left [data-node="w-open"]')
+  await page.waitForFunction(`document.querySelector('#callout')`, undefined, WAIT)
+  await settle(page)
+  const id = await page.evaluate<string>(
+    `document.querySelector('#left [data-node="w-open"]').closest('.left-inner > *').id`,
+  )
+  const [z, before] = [await zoom(page), await cards(page)]
+  writeFileSync(
+    join(base, 'docs', `${REWRITE}.json`),
+    JSON.stringify(
+      board(REWRITE, 'canvas', [
+        {
+          type: 'prose',
+          id: 'added',
+          title: 'Added',
+          text: 'A paragraph the agent added at the top. '.repeat(8),
+        },
+      ]),
+    ),
+  )
+  await page.waitForFunction(`document.querySelector('#block-added')`, undefined, WAIT)
+  await settle(page)
+  const after = await cards(page)
+  expect(await zoom(page)).toBeCloseTo(z, 3)
+  expect(Math.abs(after[id]!.x - before[id]!.x)).toBeLessThan(2)
+  expect(Math.abs(after[id]!.y - before[id]!.y)).toBeLessThan(2)
+  for (const k of Object.keys(before)) expect(after[k]?.col).toBe(before[k]!.col)
+  await page.context().close()
+})
+
+test('a picture that loads after the reader moved the plane leaves the columns alone', async () => {
+  const page = await open()
+  await page.keyboard.press('+')
+  await settle(page)
+  const before = await cards(page)
+  await page.evaluate(
+    `document.querySelector('#block-shot img').src = ${JSON.stringify(svg(300, 900))}`,
+  )
+  await page.waitForFunction(
+    `document.querySelector('#block-shot img').naturalHeight === 900`,
+    undefined,
+    WAIT,
+  )
+  await settle(page)
+  const after = await cards(page)
+  for (const k of Object.keys(before)) expect(after[k]!.col).toBe(before[k]!.col)
+  expect(
+    await page.evaluate<boolean>(
+      `document.querySelector('#block-shot').classList.contains('cv-wide')`,
+    ),
+  ).toBe(false)
+  await page.context().close()
+})
+
+test('j and k on a small plane zoom to the item, at a size to read', async () => {
+  const page = await open()
+  expect(await zoom(page)).toBeLessThan(0.5)
+  await page.keyboard.press('j')
+  await page.keyboard.press('j')
+  await settle(page)
+  expect(await zoom(page)).toBeGreaterThanOrEqual(0.6)
+  const seen = await page.evaluate<boolean>(`(() => {
+    const el = document.querySelector('#left .on[data-node]'), b = el.getBoundingClientRect(), v = document.querySelector('#left').getBoundingClientRect()
+    return b.left >= v.left && b.right <= v.right && b.top >= v.top && b.bottom <= v.bottom
+  })()`)
+  expect(seen).toBe(true)
+  await page.context().close()
+})
+
+test('Show in page keeps the place clear of a conversation open over the plane', async () => {
+  const page = await open(DOC, {
+    width: 1280,
+    init: `localStorage.setItem('parley:pane:right:mode', 'hover')`,
+  })
+  await page.click('#block-scope p')
+  await page.keyboard.press(']')
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  await page.click('#tab-threads')
+  await page.click('#show-here')
+  await settle(page)
+  const r = await page.evaluate<{ place: number; conv: number; z: number }>(
+    `({ place: document.querySelector('#block-scope').getBoundingClientRect().right, conv: document.querySelector('#conv').getBoundingClientRect().left, z: ${Z} })`,
+  )
+  expect(r.z).toBeGreaterThanOrEqual(0.6)
+  expect(r.place).toBeLessThanOrEqual(r.conv)
+  await page.context().close()
+})
+
+test('a plain wheel scrolls a linear page, and Space with a drag pans over a card without selecting it', async () => {
+  const flat = await open(LINEAR)
+  await flat.mouse.move(600, 450)
+  await flat.mouse.wheel(0, 600)
+  await flat.waitForFunction(`document.querySelector('#left').scrollTop > 0`, undefined, WAIT)
+  await flat.context().close()
+  const page = await open()
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await settle(page)
+  const before = await scrolled(page)
+  const b = await page.locator('#block-review').boundingBox()
+  await page.keyboard.down('Space')
+  await page.mouse.move(b!.x + b!.width / 2, b!.y + 40)
+  await page.mouse.down()
+  await page.mouse.move(b!.x + b!.width / 2 - 120, b!.y - 20, { steps: 6 })
+  await page.mouse.up()
+  await page.keyboard.up('Space')
+  expect(await scrolled(page)).not.toBe(before)
+  expect(
+    await page.evaluate<number>(`document.querySelectorAll('#left .on[data-node]').length`),
+  ).toBe(0)
+  await page.context().close()
+})
+
+test('the bottom line pans the plane, and a mark on it opens', async () => {
+  const page = await open()
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await settle(page)
+  const x = () => page.evaluate<number>(`document.querySelector('#left').scrollLeft`)
+  const v = (await page.locator('#cv-line .cv-view').boundingBox())!
+  const x0 = await x()
+  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(v.x + v.width / 2 + 60, v.y + v.height / 2, { steps: 4 })
+  await page.mouse.up()
+  expect(await x()).toBeGreaterThan(x0)
+  // A press elsewhere on the line goes there.
+  const line = (await page.locator('#cv-line').boundingBox())!
+  const x1 = await x()
+  await page.mouse.click(line.x + 4, line.y + line.height / 2)
+  await page.waitForFunction(`document.querySelector('#left').scrollLeft < ${x1}`, undefined, WAIT)
+  // A question's mark opens it in the conversation.
+  const m = (await page.locator('#cv-line .cv-mark.q').first().boundingBox())!
+  await page.mouse.click(m.x + m.width / 2, m.y + m.height / 2)
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  await page.context().close()
+})
+
+test('the right-edge line drags the plane up and down', async () => {
+  const page = await open()
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await settle(page)
+  const y0 = await page.evaluate<number>(`document.querySelector('#left').scrollTop`)
+  const v = (await page.locator('.line-view').boundingBox())!
+  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2)
+  await page.mouse.down()
+  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2 + 80, { steps: 4 })
+  await page.mouse.up()
+  expect(await page.evaluate<number>(`document.querySelector('#left').scrollTop`)).toBeGreaterThan(
+    y0,
+  )
+  await page.context().close()
+})
+
+test('in Bars the canvas ends at a bar across its bottom', async () => {
+  const page = await open(DOC, { init: `localStorage.setItem('parley:style', 'bars')` })
+  const r = await page.evaluate<{ pos: string; h: number; plane: number; foot: number }>(`(() => {
+    const f = document.querySelector('#cv-foot'), b = f.getBoundingClientRect()
+    return { pos: getComputedStyle(f).position, h: b.height, plane: document.querySelector('#left').getBoundingClientRect().bottom, foot: b.top }
+  })()`)
+  expect(r.pos).toBe('relative')
+  expect(r.h).toBeCloseTo(30, 0)
+  expect(r.plane).toBeLessThanOrEqual(r.foot + 1)
+  await page.context().close()
 })
 
 test('Layout picks Linear or Canvas for one document, and the pick outlasts a reload', async () => {

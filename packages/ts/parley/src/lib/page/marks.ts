@@ -229,7 +229,7 @@ export const MARKS_JS = `\
    * the expanded figure shows there; for any other the figure closes.
    */
   function showInPage(kind, id) {
-    // A canvas makes room for a floating conversation, so it never drops to the lower half there.
+    // A canvas does not drop the conversation to the lower half: it brings the place into the part of the view the conversation leaves clear.
     const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats('right') && !aside('right') && !cvOn());
     if (part) { peek(); popFor(part); showInFigure(part); return; }
     let p = placeOf(kind, id), at = p && (p.range ? p.range.startContainer.parentElement : p.el); if (!at) return;
