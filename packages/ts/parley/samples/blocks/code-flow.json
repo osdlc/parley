@@ -1,0 +1,207 @@
+{
+  "id": "code-flow",
+  "title": "Block sample: code-flow",
+  "summary": "Paths through code: two steps, one long path with every kind of step and several files, and one with long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "cf-small",
+      "type": "code-flow",
+      "title": "Two steps",
+      "language": "ts",
+      "entry": "GET /health",
+      "steps": [
+        {
+          "id": "h-route",
+          "title": "Answer the health check",
+          "symbol": "health",
+          "kind": "call",
+          "summary": "Asks the database for the number 1."
+        },
+        {
+          "id": "h-ok",
+          "title": "Say it is well",
+          "symbol": "health",
+          "kind": "return",
+          "summary": "200 and the version."
+        }
+      ]
+    },
+    {
+      "id": "cf-order",
+      "type": "code-flow",
+      "title": "Placing an order",
+      "language": "ts",
+      "entry": "POST /orders, from the last page of the checkout",
+      "steps": [
+        {
+          "id": "o-route",
+          "title": "Read the request",
+          "symbol": "orders.create",
+          "kind": "call",
+          "depth": 0,
+          "summary": "Checks the shape and nothing else.",
+          "code": "router.post('/orders', async (req, res) => {\n  const input = orderInput.parse(req.body)\n  res.status(201).json(await placeOrder(input, req.shopper))\n})",
+          "source": {
+            "uri": "services/basket/routes/orders.ts",
+            "range": {
+              "start": { "line": 22, "character": 0 },
+              "end": { "line": 25, "character": 2 }
+            }
+          }
+        },
+        {
+          "id": "o-load",
+          "title": "Load the basket and lock it",
+          "symbol": "placeOrder",
+          "kind": "await",
+          "depth": 1,
+          "summary": "A second press of the button waits here.",
+          "code": "const basket = await baskets.lock(input.basketId)",
+          "source": {
+            "uri": "services/basket/place-order.ts",
+            "range": {
+              "start": { "line": 14, "character": 0 },
+              "end": { "line": 15, "character": 0 }
+            }
+          },
+          "detail": "The lock is a row lock. It is gone when the transaction ends."
+        },
+        {
+          "id": "o-done",
+          "title": "Already an order?",
+          "symbol": "placeOrder",
+          "kind": "branch",
+          "depth": 1,
+          "summary": "Gives back the order that exists.",
+          "code": "if (basket.orderId) return orders.get(basket.orderId)",
+          "source": {
+            "uri": "services/basket/place-order.ts",
+            "range": {
+              "start": { "line": 15, "character": 0 },
+              "end": { "line": 16, "character": 0 }
+            }
+          },
+          "next": [{ "to": "o-return", "when": "basket.orderId is set" }, { "to": "o-lines" }]
+        },
+        {
+          "id": "o-lines",
+          "title": "Check the stock of each line",
+          "symbol": "stock.reserve",
+          "kind": "loop",
+          "depth": 2,
+          "summary": "One call for each line, in order of product id.",
+          "code": "for (const line of byProduct(basket.lines)) {\n  await stock.reserve(line.productId, line.quantity)\n}",
+          "source": {
+            "uri": "services/stock/reserve.ts",
+            "range": {
+              "start": { "line": 31, "character": 0 },
+              "end": { "line": 34, "character": 0 }
+            }
+          },
+          "next": [{ "to": "o-none", "when": "not enough stock" }, { "to": "o-pay" }],
+          "warnings": [
+            "A basket with 40 lines makes 40 calls.",
+            "The order of the calls matters: two shoppers who reserve in another order can block each other."
+          ]
+        },
+        {
+          "id": "o-none",
+          "title": "Sold out",
+          "symbol": "OutOfStock",
+          "kind": "error",
+          "depth": 2,
+          "summary": "Thrown up to the route, which answers 409 with the line that failed.",
+          "source": { "uri": "services/stock/errors.ts" }
+        },
+        {
+          "id": "o-pay",
+          "title": "Take the money",
+          "symbol": "payments.charge",
+          "kind": "await",
+          "depth": 2,
+          "summary": "The basket id is the key, so a second charge is refused.",
+          "code": "await payments.charge({ key: basket.id, cents: total, card: input.card })",
+          "source": {
+            "uri": "services/payments/charge.ts",
+            "range": {
+              "start": { "line": 8, "character": 0 },
+              "end": { "line": 9, "character": 0 }
+            }
+          },
+          "warnings": ["This is a call over the network inside a transaction."]
+        },
+        {
+          "id": "o-emit",
+          "title": "Tell the others",
+          "symbol": "events.emit",
+          "kind": "emit",
+          "depth": 1,
+          "summary": "`order.placed` starts the label and the email.",
+          "code": "events.emit('order.placed', { orderId: order.id })",
+          "source": {
+            "uri": "services/basket/place-order.ts",
+            "range": {
+              "start": { "line": 40, "character": 0 },
+              "end": { "line": 41, "character": 0 }
+            }
+          },
+          "next": [{ "to": "o-mail" }, { "to": "o-return" }]
+        },
+        {
+          "id": "o-mail",
+          "title": "The mail service writes to the shopper",
+          "symbol": "mail/on-order-placed.ts",
+          "kind": "call",
+          "depth": 2,
+          "summary": "Runs later, in another process."
+        },
+        {
+          "id": "o-return",
+          "title": "Return the order",
+          "symbol": "placeOrder",
+          "kind": "return",
+          "depth": 1,
+          "summary": "The page goes to the thank-you screen."
+        }
+      ]
+    },
+    {
+      "id": "cf-long",
+      "type": "code-flow",
+      "title": "Long symbols",
+      "language": "java",
+      "entry": "DispatchLabelPrinterConfigurationSynchronisationScheduler, every night at two",
+      "steps": [
+        {
+          "id": "j-start",
+          "title": "Start the synchronisation of the settings of every printer at every dock of every depot",
+          "symbol": "DispatchLabelPrinterConfigurationSynchronisationScheduler.runScheduledSynchronisation",
+          "kind": "call",
+          "depth": 0,
+          "summary": "Runs even when nothing has changed since the last night, because nobody records when a setting last changed."
+        },
+        {
+          "id": "j-read",
+          "title": "Read",
+          "symbol": "CentralPrinterSettingsRepository.findAllByDepotAndDock",
+          "kind": "await",
+          "depth": 1,
+          "summary": "One query for each dock."
+        },
+        {
+          "id": "j-write",
+          "title": "OverwriteThePaperSizeWithoutAskingAnybody",
+          "symbol": "PrinterClient.put",
+          "kind": "call",
+          "depth": 2,
+          "summary": "Loses a size that was set by hand.",
+          "code": "printerClient.put(dock.getPrinterAddress(), PrinterSettings.fromCentralSettings(centralSettings).withPaperSize(centralSettings.getDefaultPaperSize()).build());",
+          "source": {
+            "uri": "services/dispatch/src/main/java/com/example/dispatch/printers/PrinterClient.java"
+          }
+        }
+      ]
+    }
+  ]
+}

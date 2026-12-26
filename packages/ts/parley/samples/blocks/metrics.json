@@ -1,0 +1,195 @@
+{
+  "id": "metrics",
+  "title": "Block sample: metrics",
+  "summary": "Tiles and tables, thresholds that warn and fail, trends, three columns, missing values, negative numbers and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "m-tiles",
+      "type": "metrics",
+      "title": "The new basket page against the old one",
+      "columns": [
+        { "id": "old", "title": "4.17" },
+        { "id": "new", "title": "4.18" }
+      ],
+      "measures": [
+        {
+          "id": "m-p95",
+          "title": "p95 load time",
+          "unit": "ms",
+          "better": "lower",
+          "values": { "old": 1240, "new": 810 },
+          "threshold": { "warn": 5, "bad": 15 },
+          "trend": [1410, 1390, 1302, 1288, 1240, 810],
+          "detail": "The page no longer waits for the delivery price."
+        },
+        {
+          "id": "m-size",
+          "title": "JavaScript",
+          "unit": "KB",
+          "better": "lower",
+          "values": { "old": 182.4, "new": 196.1 },
+          "threshold": { "warn": 5, "bad": 20 },
+          "detail": "The date picker came with its own copy of a library."
+        },
+        {
+          "id": "m-rate",
+          "title": "Baskets that become orders",
+          "unit": "%",
+          "better": "higher",
+          "values": { "old": 31.2, "new": 33.9 },
+          "trend": [30.1, 30.8, 31.4, 31.2, 33.9]
+        },
+        {
+          "id": "m-errors",
+          "title": "Failed requests",
+          "better": "lower",
+          "values": { "old": 12, "new": 31 },
+          "threshold": { "warn": 10, "bad": 50 },
+          "detail": "All 19 new ones are timeouts of `rates-service`. The page shows the last known price, so no shopper saw an error."
+        }
+      ]
+    },
+    {
+      "id": "m-one",
+      "type": "metrics",
+      "title": "One measure, one column",
+      "columns": [{ "id": "now", "title": "Today" }],
+      "measures": [{ "id": "m-parcels", "title": "Parcels waiting", "values": { "now": 412 } }]
+    },
+    {
+      "id": "m-forced",
+      "type": "metrics",
+      "title": "Two measures, shown as a table",
+      "layout": "table",
+      "columns": [
+        { "id": "mon", "title": "Monday" },
+        { "id": "tue", "title": "Tuesday" }
+      ],
+      "measures": [
+        {
+          "id": "m-in",
+          "title": "Parcels in",
+          "better": "none",
+          "values": { "mon": 310, "tue": 295 }
+        },
+        {
+          "id": "m-out",
+          "title": "Parcels out",
+          "better": "higher",
+          "values": { "mon": 288, "tue": 305 }
+        }
+      ]
+    },
+    {
+      "id": "m-many",
+      "type": "metrics",
+      "title": "Three depots, eight measures",
+      "compare": ["north", "hill"],
+      "columns": [
+        { "id": "north", "title": "Harbour north" },
+        { "id": "south", "title": "Harbour south" },
+        { "id": "hill", "title": "Hill depot, which opened in June" }
+      ],
+      "measures": [
+        {
+          "id": "d-day",
+          "title": "Parcels a day",
+          "better": "higher",
+          "values": { "north": 412, "south": 198, "hill": 33 }
+        },
+        {
+          "id": "d-late",
+          "title": "Late parcels",
+          "unit": "%",
+          "better": "lower",
+          "values": { "north": 2.1, "south": 1.8, "hill": 6.4 },
+          "threshold": { "warn": 10, "bad": 100 },
+          "detail": "The hill road was closed for four days in November."
+        },
+        {
+          "id": "d-scan",
+          "title": "Time from van to scan",
+          "unit": "min",
+          "better": "lower",
+          "values": { "north": 14, "south": 11, "hill": 9 },
+          "trend": [22, 20, 17, 14, 9]
+        },
+        {
+          "id": "d-lost",
+          "title": "Lost parcels",
+          "better": "lower",
+          "values": { "north": 0, "south": 1, "hill": 0 }
+        },
+        {
+          "id": "d-cost",
+          "title": "Cost for each parcel",
+          "unit": "EUR",
+          "better": "lower",
+          "values": { "north": 3.42, "south": 3.61, "hill": 7.95 }
+        },
+        {
+          "id": "d-temp",
+          "title": "Coldest night indoors",
+          "unit": "°C",
+          "better": "none",
+          "values": { "north": 4, "hill": -6 }
+        },
+        {
+          "id": "d-long",
+          "title": "AverageDistanceWalkedBetweenConsecutivePicksPerShift",
+          "unit": "m",
+          "better": "lower",
+          "values": { "north": 18250.75, "south": 9120.5, "hill": 1204 }
+        },
+        {
+          "id": "d-none",
+          "title": "Returns opened within a day",
+          "unit": "%",
+          "better": "higher",
+          "values": { "south": 88 }
+        }
+      ]
+    },
+    {
+      "id": "m-edge",
+      "type": "metrics",
+      "title": "Zero, no change, very small and very large",
+      "columns": [
+        { "id": "a", "title": "Before" },
+        { "id": "b", "title": "After" }
+      ],
+      "measures": [
+        { "id": "e-zero", "title": "From zero", "better": "lower", "values": { "a": 0, "b": 3 } },
+        {
+          "id": "e-same",
+          "title": "No change",
+          "unit": "ms",
+          "better": "lower",
+          "values": { "a": 42, "b": 42 }
+        },
+        {
+          "id": "e-small",
+          "title": "Very small",
+          "unit": "s",
+          "better": "lower",
+          "values": { "a": 0.0000004, "b": 0.0000002 }
+        },
+        {
+          "id": "e-large",
+          "title": "Bytes moved",
+          "unit": "B",
+          "better": "none",
+          "values": { "a": 1284992847362, "b": 1384992847362 }
+        },
+        {
+          "id": "e-minus",
+          "title": "Profit on gift wrap",
+          "unit": "EUR",
+          "better": "higher",
+          "values": { "a": -200, "b": -120 }
+        }
+      ]
+    }
+  ]
+}

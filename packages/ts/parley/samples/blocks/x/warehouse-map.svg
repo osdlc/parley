@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="480" viewBox="0 0 1600 480" font-family="system-ui, sans-serif">
+  <rect width="1600" height="480" fill="#fbfaf6"/>
+  <text x="32" y="44" font-size="24" font-weight="700" fill="#1d2b28">Warehouse floor, ground level</text>
+  <g stroke="#7d8c88" stroke-width="2">
+    <rect x="32" y="76" width="260" height="360" fill="#dfeaf3"/>
+    <rect x="1308" y="76" width="260" height="360" fill="#e2f0e6"/>
+    <g fill="#f3e6c9">
+      <rect x="352" y="76" width="100" height="280"/>
+      <rect x="492" y="76" width="100" height="280"/>
+      <rect x="632" y="76" width="100" height="280"/>
+      <rect x="772" y="76" width="100" height="280"/>
+      <rect x="912" y="76" width="100" height="280"/>
+    </g>
+    <rect x="1072" y="76" width="176" height="280" fill="#f3d5cd"/>
+  </g>
+  <path d="M292 400H1290" fill="none" stroke="#14453d" stroke-width="5" stroke-dasharray="14 9"/>
+  <path d="M1284 388l20 12-20 12z" fill="#14453d"/>
+  <g font-size="20" font-weight="600" fill="#1d2b28" text-anchor="middle">
+    <text x="162" y="250">Goods in</text>
+    <text x="402" y="220">A</text>
+    <text x="542" y="220">B</text>
+    <text x="682" y="220">C</text>
+    <text x="822" y="220">D</text>
+    <text x="962" y="220">E</text>
+    <text x="1160" y="210">Oversize</text>
+    <text x="1160" y="236">cage</text>
+    <text x="1438" y="250">Packing</text>
+  </g>
+</svg>

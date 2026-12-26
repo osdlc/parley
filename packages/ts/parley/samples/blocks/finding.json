@@ -1,0 +1,159 @@
+{
+  "id": "finding",
+  "title": "Block sample: finding",
+  "summary": "Audit findings at every severity and status, in several areas, with pictures, a video, a frame sequence and none at all.",
+  "created": "2026-12-26",
+  "keep": true,
+  "blocks": [
+    {
+      "id": "fi-1",
+      "type": "finding",
+      "ref": "CO-1",
+      "summary": "The checkout refuses a postcode but does not say what to do next",
+      "severity": "blocker",
+      "status": "open",
+      "area": "Address",
+      "problem": "The shopper sees that we do not deliver to the postcode. The button goes grey. There is no link to the list of places we deliver to, and none to collection from the shop.\n\nOn the islands, 4 out of 10 sessions end here.",
+      "fix": "Offer collection in the same message, and link the delivery map.",
+      "refs": ["web/checkout/Address.vue:112", "web/checkout/messages.ts"],
+      "evidence": [
+        {
+          "id": "form",
+          "src": "x/address.svg",
+          "alt": "The address form with an error under the postcode and a grey button",
+          "caption": "The message ends the visit",
+          "regions": [
+            {
+              "id": "message",
+              "title": "The message",
+              "box": { "x": 0.055, "y": 0.67, "w": 0.3, "h": 0.045 },
+              "detail": "Says no, and stops."
+            },
+            {
+              "id": "button",
+              "title": "The grey button",
+              "box": { "x": 0.06, "y": 0.785, "w": 0.213, "h": 0.084 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fi-2",
+      "type": "finding",
+      "ref": "CO-2",
+      "summary": "The total changes before the shopper presses Apply",
+      "severity": "should",
+      "status": "open",
+      "area": "Payment",
+      "problem": "The code is checked on each key. The total moves while the shopper is still typing.",
+      "fix": "Check the code only when Apply is pressed.",
+      "refs": ["web/checkout/DiscountCode.vue:41"],
+      "evidence": [
+        {
+          "id": "clip",
+          "src": "x/apply-code.webm",
+          "alt": "A video: the total goes from 230.45 to 207.90 while the code is typed",
+          "caption": "Three seconds, in real time"
+        },
+        {
+          "id": "before-after",
+          "caption": "The two pages, one after the other",
+          "frames": [
+            {
+              "id": "basket",
+              "src": "x/cart.svg",
+              "alt": "The basket with a total of 230.45",
+              "caption": "Basket"
+            },
+            {
+              "id": "pay",
+              "src": "x/payment.svg",
+              "alt": "The payment page with a discount field",
+              "caption": "Payment",
+              "detail": "The field looks finished, with no sign that it is still checking.",
+              "regions": [
+                {
+                  "id": "field",
+                  "title": "Discount field",
+                  "box": { "x": 0.7, "y": 0.265, "w": 0.24, "h": 0.08 }
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "fi-3",
+      "type": "finding",
+      "ref": "CO-3",
+      "summary": "The basket count in the header is hard to read on a phone",
+      "severity": "nice",
+      "status": "wontfix",
+      "area": "Basket",
+      "problem": "The count is 14 pixels high and pale green on dark green.",
+      "fix": "Left as it is: the new header, due in spring, replaces it."
+    },
+    {
+      "id": "fi-4",
+      "type": "finding",
+      "ref": "CO-4",
+      "summary": "The order page showed the day in the time zone of the server",
+      "severity": "blocker",
+      "status": "fixed",
+      "area": "Order page",
+      "problem": "A shopper who ordered after 23:00 saw the wrong day.",
+      "fix": "The page now uses the time zone of the delivery address.",
+      "refs": ["web/order/ArrivalDay.vue"],
+      "evidence": [
+        {
+          "id": "after",
+          "src": "x/confirmation.svg",
+          "alt": "The order page, which says Thursday 14 May",
+          "caption": "After the fix"
+        }
+      ]
+    },
+    {
+      "id": "fi-5",
+      "type": "finding",
+      "ref": "CO-5",
+      "summary": "Only a summary and a severity",
+      "severity": "should"
+    },
+    {
+      "id": "fi-6",
+      "type": "finding",
+      "ref": "WAREHOUSE-DISPATCH-0106",
+      "summary": "DispatchLabelPrinterConfigurationSynchronisation overwrites the paper size that a person set by hand at the dock, each night at two, and nobody at the dock is told that it did",
+      "severity": "should",
+      "status": "open",
+      "area": "Warehouse and dispatch",
+      "problem": "The first 30 labels of the morning come out on the wrong paper.",
+      "fix": "Keep a size that was set by hand for 7 days.",
+      "refs": [
+        "services/dispatch/printers/configuration/synchronisation/overwrite_paper_size_from_central_settings.py:1204"
+      ]
+    },
+    {
+      "id": "fi-7",
+      "type": "finding",
+      "title": "A finding with a block title",
+      "ref": "CO-7",
+      "summary": "The phone bar covers the last item",
+      "severity": "nice",
+      "area": "Basket",
+      "problem": "The bar at the bottom is 120 pixels high, and the list has no space below it.",
+      "fix": "Add 120 pixels of space under the list.",
+      "evidence": [
+        {
+          "id": "phone",
+          "src": "x/phone-basket.svg",
+          "alt": "The basket on a phone with a bar at the bottom",
+          "caption": "With three items it just fits"
+        }
+      ]
+    }
+  ]
+}

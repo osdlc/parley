@@ -1,0 +1,282 @@
+{
+  "id": "schema",
+  "title": "Block sample: schema",
+  "summary": "One small table, then a shop database with groups, relations, indexes and notes, then long names and wide types.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "sc-one",
+      "type": "schema",
+      "title": "One table",
+      "tables": [
+        {
+          "id": "tb-hours",
+          "name": "opening_hours",
+          "purpose": "One row for each day of the week.",
+          "columns": [
+            { "name": "weekday", "type": "int", "pk": true, "purpose": "1 is Monday." },
+            { "name": "opens", "type": "time", "nullable": true },
+            { "name": "closes", "type": "time", "nullable": true }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sc-shop",
+      "type": "schema",
+      "title": "Baskets, orders and parcels",
+      "dialect": "postgres",
+      "groups": [
+        {
+          "id": "gp-sell",
+          "title": "Selling",
+          "tables": ["shoppers", "baskets", "basket_lines", "orders"]
+        },
+        { "id": "gp-send", "title": "Sending", "tables": ["depots", "parcels"] },
+        { "id": "gp-goods", "title": "Goods", "tables": ["products"] }
+      ],
+      "tables": [
+        {
+          "id": "tb-shoppers",
+          "name": "shoppers",
+          "schema": "shop",
+          "purpose": "People with an account.",
+          "rows": 84000,
+          "columns": [
+            { "name": "id", "type": "bigint", "pk": true },
+            {
+              "name": "email",
+              "type": "citext",
+              "flags": ["unique"],
+              "purpose": "Sign-in and receipts."
+            },
+            { "name": "club_since", "type": "date", "nullable": true },
+            { "name": "created_at", "type": "timestamptz", "default": "now()" }
+          ]
+        },
+        {
+          "id": "tb-products",
+          "name": "products",
+          "schema": "shop",
+          "purpose": "What the shop sells.",
+          "rows": 2300,
+          "columns": [
+            { "name": "id", "type": "bigint", "pk": true },
+            { "name": "name", "type": "text" },
+            { "name": "price_cents", "type": "integer", "flags": ["check: price_cents >= 0"] },
+            { "name": "in_sale", "type": "boolean", "default": false },
+            { "name": "stock", "type": "integer", "default": 0 }
+          ]
+        },
+        {
+          "id": "tb-baskets",
+          "name": "baskets",
+          "schema": "shop",
+          "purpose": "One for each shopper and visit.",
+          "rows": 310000,
+          "source": { "uri": "services/basket/migrations/0001_baskets.sql" },
+          "columns": [
+            { "name": "id", "type": "uuid", "pk": true, "default": "gen_random_uuid()" },
+            {
+              "name": "shopper_id",
+              "type": "bigint",
+              "nullable": true,
+              "references": { "table": "shoppers", "column": "id" },
+              "purpose": "Empty until the shopper signs in."
+            },
+            { "name": "updated_at", "type": "timestamptz", "flags": ["indexed"] },
+            { "name": "checked_out_at", "type": "timestamptz", "nullable": true }
+          ],
+          "indexes": [
+            {
+              "id": "ix-open",
+              "name": "baskets_open_idx",
+              "columns": ["shopper_id", "updated_at"],
+              "where": "checked_out_at IS NULL",
+              "purpose": "The reminder email reads it."
+            }
+          ]
+        },
+        {
+          "id": "tb-lines",
+          "name": "basket_lines",
+          "schema": "shop",
+          "purpose": "One product in a basket.",
+          "rows": 920000,
+          "primaryKey": ["basket_id", "product_id"],
+          "columns": [
+            {
+              "name": "basket_id",
+              "type": "uuid",
+              "pk": true,
+              "references": { "table": "baskets", "column": "id" }
+            },
+            {
+              "name": "product_id",
+              "type": "bigint",
+              "pk": true,
+              "references": { "table": "products", "column": "id" }
+            },
+            {
+              "name": "quantity",
+              "type": "smallint",
+              "default": 1,
+              "flags": ["check: quantity > 0"]
+            }
+          ],
+          "notes": [
+            "A line with quantity 0 is deleted, not kept.",
+            "At most 40 lines in a basket. The service checks it, and the database does not."
+          ]
+        },
+        {
+          "id": "tb-orders",
+          "name": "orders",
+          "schema": "shop",
+          "purpose": "A basket that was paid.",
+          "rows": 141000,
+          "columns": [
+            { "name": "id", "type": "bigint", "pk": true },
+            {
+              "name": "number",
+              "type": "text",
+              "flags": ["unique", "generated"],
+              "purpose": "What the shopper sees: TT-20418."
+            },
+            {
+              "name": "basket_id",
+              "type": "uuid",
+              "references": { "table": "baskets", "column": "id" }
+            },
+            { "name": "total_cents", "type": "integer" },
+            { "name": "placed_at", "type": "timestamptz" }
+          ],
+          "indexes": [
+            { "name": "orders_number_key", "columns": ["number"], "unique": true },
+            {
+              "name": "orders_basket_key",
+              "columns": ["basket_id"],
+              "unique": true,
+              "purpose": "One order for each basket, even when the button is pressed twice."
+            }
+          ]
+        },
+        {
+          "id": "tb-depots",
+          "name": "depots",
+          "schema": "dispatch",
+          "purpose": "Where parcels leave from.",
+          "rows": 3,
+          "columns": [
+            { "name": "id", "type": "integer", "pk": true },
+            { "name": "name", "type": "text" }
+          ]
+        },
+        {
+          "id": "tb-parcels",
+          "name": "parcels",
+          "schema": "dispatch",
+          "purpose": "One box. An order can have several.",
+          "rows": 168000,
+          "columns": [
+            { "name": "id", "type": "bigint", "pk": true },
+            {
+              "name": "order_id",
+              "type": "bigint",
+              "references": { "table": "orders", "column": "id" }
+            },
+            {
+              "name": "depot_id",
+              "type": "integer",
+              "references": { "table": "depots", "column": "id" }
+            },
+            { "name": "weight_grams", "type": "integer", "nullable": true },
+            { "name": "promised_at", "type": "timestamptz" },
+            { "name": "delivered_at", "type": "timestamptz", "nullable": true }
+          ],
+          "notes": ["`order_id` crosses to another schema, so the database does not enforce it."]
+        }
+      ],
+      "relations": [
+        {
+          "id": "rl-shopper",
+          "from": { "table": "baskets", "column": "shopper_id" },
+          "to": { "table": "shoppers", "column": "id" },
+          "cardinality": "1-n"
+        },
+        {
+          "id": "rl-basket",
+          "from": { "table": "basket_lines", "column": "basket_id" },
+          "to": { "table": "baskets", "column": "id" },
+          "cardinality": "1-n"
+        },
+        {
+          "id": "rl-product",
+          "from": { "table": "basket_lines", "column": "product_id" },
+          "to": { "table": "products", "column": "id" },
+          "cardinality": "1-n"
+        },
+        {
+          "id": "rl-order",
+          "from": { "table": "orders", "column": "basket_id" },
+          "to": { "table": "baskets", "column": "id" },
+          "cardinality": "1-1",
+          "detail": "Held by a unique index."
+        },
+        {
+          "id": "rl-parcel",
+          "from": { "table": "parcels", "column": "order_id" },
+          "to": { "table": "orders", "column": "id" },
+          "cardinality": "1-n"
+        },
+        {
+          "id": "rl-depot",
+          "from": { "table": "parcels", "column": "depot_id" },
+          "to": { "table": "depots", "column": "id" },
+          "cardinality": "1-n"
+        }
+      ]
+    },
+    {
+      "id": "sc-long",
+      "type": "schema",
+      "title": "Long names and wide types",
+      "dialect": "postgres",
+      "tables": [
+        {
+          "id": "tb-long",
+          "name": "dispatch_label_printer_configuration_synchronisation_results",
+          "schema": "warehouse_operations_reporting",
+          "purpose": "One row for each printer and night, which says what the job found, what it wrote, and why it thinks that this was right.",
+          "rows": 1204000000,
+          "columns": [
+            { "name": "id", "type": "bigint", "pk": true },
+            {
+              "name": "paper_size_that_was_set_by_hand_before_the_synchronisation",
+              "type": "numeric(12, 4)[]",
+              "nullable": true,
+              "flags": [
+                "indexed",
+                "check: cardinality(paper_size_that_was_set_by_hand_before_the_synchronisation) = 2"
+              ],
+              "purpose": "Width and height in millimetres, or empty when nobody had set one."
+            },
+            {
+              "name": "state",
+              "type": "enum('written', 'skipped', 'failed', 'printer-not-found', 'printer-switched-off')",
+              "default": "'written'::synchronisation_state"
+            },
+            { "name": "settings", "type": "jsonb", "default": "'{}'::jsonb" }
+          ],
+          "indexes": [
+            {
+              "name": "dispatch_label_printer_configuration_synchronisation_results_state_idx",
+              "columns": ["state", "paper_size_that_was_set_by_hand_before_the_synchronisation"],
+              "where": "state IN ('failed', 'printer-not-found')"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

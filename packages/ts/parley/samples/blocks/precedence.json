@@ -1,0 +1,104 @@
+{
+  "id": "precedence",
+  "title": "Block sample: precedence",
+  "summary": "Lists where the first match wins: two rungs, eight rungs with examples, and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "pc-two",
+      "type": "precedence",
+      "title": "Two rungs, no examples",
+      "rungs": [
+        { "id": "tw-sign", "title": "What the sign on the door says" },
+        { "id": "tw-site", "title": "What the site says" }
+      ]
+    },
+    {
+      "id": "pc-discount",
+      "type": "precedence",
+      "title": "Which discount a basket gets",
+      "source": { "uri": "services/basket/discounts.ts" },
+      "rungs": [
+        {
+          "id": "di-staff",
+          "title": "Staff",
+          "detail": "30%, on everything, for people who work here."
+        },
+        {
+          "id": "di-hand",
+          "title": "Set by support",
+          "detail": "Any amount, with a reason, for one order."
+        },
+        {
+          "id": "di-code",
+          "title": "A code the shopper typed",
+          "detail": "The last one typed. It does not add to another.",
+          "source": { "uri": "services/basket/codes.ts" }
+        },
+        { "id": "di-club", "title": "Club member", "detail": "10%, after the third order." },
+        { "id": "di-bulk", "title": "Ten or more of one thing" },
+        {
+          "id": "di-season",
+          "title": "End of season",
+          "detail": "Set on the product, in January and July."
+        },
+        { "id": "di-first", "title": "First order", "detail": "5%, once for each email address." },
+        { "id": "di-none", "title": "No discount" }
+      ],
+      "examples": [
+        {
+          "id": "ex-staff",
+          "title": "A colleague types TIDE10",
+          "matches": "di-staff",
+          "reason": "The staff discount wins, even when a code gives more."
+        },
+        {
+          "id": "ex-code",
+          "title": "A club member types TIDE5",
+          "matches": "di-code",
+          "reason": "The code gives 5% and the club would give 10%. The code still wins, and shoppers complain about it."
+        },
+        { "id": "ex-club", "title": "A club member buys twelve tent pegs", "matches": "di-club" },
+        {
+          "id": "ex-bulk",
+          "title": "A school buys 30 whistles",
+          "matches": "di-bulk",
+          "reason": "The school has no account."
+        },
+        { "id": "ex-none", "title": "A second order in spring", "matches": "di-none" },
+        {
+          "id": "ex-none-2",
+          "title": "A gift card",
+          "matches": "di-none",
+          "reason": "Gift cards are never cheaper."
+        }
+      ]
+    },
+    {
+      "id": "pc-long",
+      "type": "precedence",
+      "title": "Long names",
+      "rungs": [
+        {
+          "id": "lo-env",
+          "title": "DISPATCH_LABEL_PRINTER_CONFIGURATION_OVERRIDE_FOR_THIS_DOCK_ONLY",
+          "detail": "An environment variable, for the case where the network is down and the person at the dock must print now."
+        },
+        {
+          "id": "lo-hand",
+          "title": "A size that somebody set by hand on the printer during the last seven days, as long as it is still one of the sizes that the carrier accepts",
+          "detail": "The printer remembers it."
+        },
+        { "id": "lo-central", "title": "Central settings" }
+      ],
+      "examples": [
+        {
+          "id": "lx-dock",
+          "title": "dock-2.harbour-north.warehouse.internal.example.com on the morning after the synchronisation",
+          "matches": "lo-central",
+          "reason": "The hand-set size was overwritten at two in the night, which is the fault that CO-6 describes."
+        }
+      ]
+    }
+  ]
+}

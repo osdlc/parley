@@ -125,6 +125,7 @@ dependencies; `moon run :check` runs every check from a fresh clone.
 | `src/lib/reference-md.ts` | The field reference as markdown, one section per part and block type, each with an example. `parley schema --md` prints it |
 | `src/blocks/<type>.ts` | One field shape, renderer, checker and markdown writer per type; `src/blocks/index.ts` is the registry |
 | `examples/` | Reference documents: SQL, code, process, routing and UI-review pages |
+| `samples/` | Documents for testing the page by hand: one per block type and one long one. They ship nowhere |
 | `scripts/bundle.ts` | Writes the field reference, builds the skill's `parley.mjs` and copies `examples/` and the docs; `--out <dir>` builds the skill folder there and leaves `build/skill/` and the reference alone; `--check` compares; `--dist` builds the npm package's `dist/` |
 | `scripts/reference.ts` | Writes `docs/guide/blocks.md`, every section of `src/lib/reference-md.ts`, and `docs/guide/schema.json` |
 | `scripts/gallery.ts`, `scripts/gallery-cases.ts` | The block gallery dev page (`pnpm run gallery`) and the cases it derives from the catalogue and `examples/`. Outside the bundle; see [The block gallery](#the-block-gallery) |

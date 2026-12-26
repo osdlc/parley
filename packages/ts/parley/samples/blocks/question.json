@@ -1,0 +1,222 @@
+{
+  "id": "question",
+  "title": "Block sample: question",
+  "summary": "Every kind, priority and state of a question: in blocks, in the document, with pictures, with long options, and closed ones.",
+  "created": "2026-12-26",
+  "revision": 2,
+  "questions": [
+    {
+      "id": "d-hours",
+      "prompt": "Which hours should the phone line keep over the holidays?",
+      "kind": "text",
+      "group": "Support",
+      "about": "context"
+    },
+    {
+      "id": "d-low",
+      "prompt": "Which colour should the holiday banner have?",
+      "kind": "single",
+      "priority": "low",
+      "group": "Look",
+      "options": [
+        { "id": "green", "title": "The green of the shop" },
+        { "id": "amber", "title": "Amber" }
+      ],
+      "recommended": "green"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "context",
+      "type": "prose",
+      "title": "What this page asks",
+      "text": "Tern & Tide plans its holiday season. Each block below asks something in another way. Two more questions belong to the document itself: one is about this paragraph, and one shows in the Questions tab only."
+    },
+    {
+      "id": "b-single",
+      "type": "question",
+      "title": "One choice, with a suggestion",
+      "questions": [
+        {
+          "id": "cutoff",
+          "prompt": "When is the last order day for delivery before the holidays?",
+          "kind": "single",
+          "priority": "blocking",
+          "group": "Dates",
+          "options": [
+            {
+              "id": "d18",
+              "title": "18 December",
+              "detail": "Two days of slack for snow. We lose about 300 orders."
+            },
+            {
+              "id": "d20",
+              "title": "20 December",
+              "detail": "The carrier promises it, but broke the promise last year.\n\nSupport had 210 calls in two days."
+            },
+            {
+              "id": "d21",
+              "title": "21 December",
+              "detail": "Only for the mainland, and only with the dearer service."
+            }
+          ],
+          "recommended": "d18"
+        }
+      ]
+    },
+    {
+      "id": "b-multi",
+      "type": "question",
+      "title": "Any number of choices",
+      "questions": [
+        {
+          "id": "channels",
+          "prompt": "Where do we announce the last order day?",
+          "kind": "multi",
+          "priority": "high",
+          "group": "Dates",
+          "options": [
+            { "id": "banner", "title": "A banner on every page" },
+            { "id": "mail", "title": "An email to people with an open basket" },
+            { "id": "product", "title": "On each product page, next to the price" },
+            { "id": "shop", "title": "A sign in the shop window" },
+            { "id": "none", "title": "Nowhere; the checkout says it" }
+          ],
+          "recommended": "banner"
+        }
+      ]
+    },
+    {
+      "id": "b-text",
+      "type": "question",
+      "title": "Free text",
+      "questions": [
+        {
+          "id": "wording",
+          "prompt": "How should the banner say that a parcel may be late?",
+          "kind": "text",
+          "group": "Look"
+        }
+      ]
+    },
+    {
+      "id": "b-several",
+      "type": "question",
+      "title": "Several questions in one block",
+      "questions": [
+        {
+          "id": "gift",
+          "prompt": "Do we offer gift wrap?",
+          "kind": "single",
+          "options": [
+            { "id": "yes", "title": "Yes" },
+            { "id": "no", "title": "No" }
+          ]
+        },
+        {
+          "id": "gift-price",
+          "prompt": "What does gift wrap cost?",
+          "kind": "single",
+          "priority": "low",
+          "options": [
+            { "id": "free", "title": "Nothing" },
+            { "id": "three", "title": "3.00 for each parcel" },
+            { "id": "item", "title": "1.50 for each item" }
+          ]
+        },
+        { "id": "gift-note", "prompt": "Who writes the cards?", "kind": "text", "priority": "low" }
+      ]
+    },
+    {
+      "id": "b-pictures",
+      "type": "question",
+      "title": "Options with pictures",
+      "questions": [
+        {
+          "id": "summary-place",
+          "prompt": "Where does the basket show its total on a phone?",
+          "kind": "single",
+          "group": "Look",
+          "shots": [{ "path": "x/cart.svg", "caption": "The wide screen, for comparison" }],
+          "options": [
+            {
+              "id": "bar",
+              "title": "In a bar at the bottom",
+              "detail": "Always in view.",
+              "shots": [{ "path": "x/phone-basket.svg", "caption": "With the bar" }]
+            },
+            {
+              "id": "end",
+              "title": "At the end of the list",
+              "detail": "Hides nothing, but needs a scroll.",
+              "shots": ["x/confirmation.svg"]
+            }
+          ],
+          "recommended": "bar"
+        }
+      ]
+    },
+    {
+      "id": "b-closed",
+      "type": "question",
+      "title": "Questions that are settled",
+      "questions": [
+        {
+          "id": "returns-days",
+          "prompt": "How long can people return a gift?",
+          "kind": "single",
+          "status": "closed",
+          "group": "Dates",
+          "options": [
+            { "id": "r30", "title": "30 days" },
+            { "id": "r60", "title": "60 days" },
+            { "id": "jan", "title": "Until 31 January" }
+          ],
+          "recommended": "jan",
+          "resolution": "Until 31 January. The shop has done so for years, and nobody has misused it."
+        },
+        {
+          "id": "opening",
+          "prompt": "What time does the shop open on the 24th?",
+          "kind": "text",
+          "status": "closed",
+          "resolution": "At 9, and it closes at 14."
+        }
+      ]
+    },
+    {
+      "id": "b-long",
+      "type": "question",
+      "title": "Long words and many options",
+      "questions": [
+        {
+          "id": "carrier",
+          "prompt": "When harbour-north is full and the hill depot has no van free, which carrier takes the parcels that were promised for the next day, given that the dearer service costs more than most of the goods in them?",
+          "kind": "single",
+          "source": { "uri": "services/dispatch/overflow.ts" },
+          "options": [
+            {
+              "id": "c1",
+              "title": "InternationalOvernightExpressConsolidatedFreightForwarding",
+              "detail": "A name with nowhere to break."
+            },
+            {
+              "id": "c2",
+              "title": "The carrier we use now, on its slower service, with an email to each shopper that says the parcel comes one day later than we promised and offers the delivery price back"
+            },
+            { "id": "c3", "title": "Gannet Post", "detail": "Collects until 19:00." },
+            { "id": "c4", "title": "Two carriers, split by postcode" },
+            {
+              "id": "c5",
+              "title": "Our own van, twice",
+              "source": { "uri": "services/dispatch/vans.ts" }
+            },
+            { "id": "c6", "title": "A taxi" },
+            { "id": "c7", "title": "Hold them for a day" },
+            { "id": "c8", "title": "Ask each shopper" }
+          ]
+        }
+      ]
+    }
+  ]
+}

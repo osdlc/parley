@@ -1,0 +1,86 @@
+{
+  "id": "code",
+  "title": "Block sample: code",
+  "summary": "Listings in several languages, a console session, a log, long lines, tabs, line numbers and plain text.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "c-ts",
+      "type": "code",
+      "title": "Price of a basket",
+      "language": "ts",
+      "code": "/** Adds the lines and takes the discount off, in cents. */\nexport function basketTotal(lines: Line[], discount?: Discount): number {\n  const goods = lines.reduce((sum, l) => sum + l.unitCents * l.quantity, 0)\n  if (!discount) return goods\n  return Math.max(0, goods - Math.round(goods * (discount.percent / 100)))\n}",
+      "caption": "The total is never below zero. `percent` runs from 0 to 100."
+    },
+    { "id": "c-one", "type": "code", "language": "ts", "code": "basketTotal([], undefined) // 0" },
+    {
+      "id": "c-numbered",
+      "type": "code",
+      "title": "Numbered from its source",
+      "language": "py",
+      "source": {
+        "uri": "services/rates/bands.py",
+        "range": { "start": { "line": 87, "character": 0 }, "end": { "line": 96, "character": 0 } }
+      },
+      "code": "def band_for(grams: int) -> str:\n    \"\"\"The rate band of a parcel, by weight.\"\"\"\n    if grams <= 0:\n        raise ValueError(f\"weight must be above 0, got {grams}\")\n    for name, limit in BANDS:\n        if grams <= limit:\n            return name\n    # Over 30 kg goes by pallet, which has its own table.\n    return \"pallet\"",
+      "caption": "The numbers start at line 88, where the function starts in the file."
+    },
+    {
+      "id": "c-sql",
+      "type": "code",
+      "title": "Late parcels by depot",
+      "language": "sql",
+      "code": "-- Parcels past their promised day, newest first\nSELECT d.name, count(*) AS late, max(now() - p.promised_at) AS worst\nFROM parcels p\nJOIN depots d ON d.id = p.depot_id\nWHERE p.delivered_at IS NULL\n  AND p.promised_at < now()\nGROUP BY d.name\nHAVING count(*) > 5\nORDER BY late DESC;"
+    },
+    {
+      "id": "c-console",
+      "type": "code",
+      "title": "A console session",
+      "language": "console",
+      "code": "$ shopctl deploy basket-service --to staging\nBuilding basket-service 4.18.0\nwarning: 2 settings have no value in staging: RATE_LIMIT, MAIL_FROM\nPushing image\n$ shopctl status basket-service\nstaging     4.18.0  healthy\nproduction  4.17.2  healthy\n$ shopctl deploy basket-service --to production\nerror: production needs an approval; ask with shopctl approve --request\n",
+      "caption": "Prompts, a warning and an error."
+    },
+    {
+      "id": "c-log",
+      "type": "code",
+      "title": "A log",
+      "language": "log",
+      "code": "2026-12-04T09:12:01.114Z INFO  dispatch-worker started, 8 consumers\n2026-12-04T09:12:01.342Z DEBUG lease taken shard=3 ttl=30s\n2026-12-04T09:12:04.870Z TRACE poll shard=3 messages=0\n2026-12-04T09:12:09.021Z WARN  rates-service slow, 1840 ms for parcel 88213\n2026-12-04T09:12:14.377Z ERROR label print failed parcel=88213 printer=dock-2 reason=\"out of paper\"\n2026-12-04T09:12:14.380Z INFO  parcel 88213 back in queue, attempt 2 of 5"
+    },
+    {
+      "id": "c-long-lines",
+      "type": "code",
+      "title": "Lines wider than the column",
+      "language": "json",
+      "code": "{\n  \"event\": \"parcel.dispatched\", \"parcel\": 88213, \"depot\": \"harbour-north\", \"service\": \"next-day-signed-for-with-photograph\", \"promised_at\": \"2026-12-05T18:00:00Z\", \"weight_grams\": 1840,\n  \"trace\": \"00-4bf92f3577b34da6a3ce929d0e0e4736-00f067aa0ba902b7-01-9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08\"\n}"
+    },
+    {
+      "id": "c-tabs",
+      "type": "code",
+      "title": "Tabs, blank lines and no trailing newline",
+      "language": "go",
+      "code": "package dispatch\n\nimport \"errors\"\n\n// ErrNoVan means that no van has room for the parcel today.\nvar ErrNoVan = errors.New(\"no van has room\")\n\nfunc (p *Planner) Place(parcel Parcel) (Van, error) {\n\tfor _, v := range p.vans {\n\t\tif v.Free() >= parcel.Volume {\n\t\t\treturn v, nil\n\t\t}\n\t}\n\n\treturn Van{}, ErrNoVan\n}"
+    },
+    {
+      "id": "c-plain",
+      "type": "code",
+      "title": "No language",
+      "code": "  harbour-north   412 parcels   ############\n  harbour-south   198 parcels   ######\n  hill-depot       33 parcels   #"
+    },
+    {
+      "id": "c-markup",
+      "type": "code",
+      "title": "Text that looks like markup",
+      "language": "html",
+      "code": "<p class=\"total\">Total: <strong>{{ total }}</strong></p>\n<!-- **not bold**, `not code`, [not a link](https://example.com) -->\n<script>alert('shown, not run')</script>"
+    },
+    {
+      "id": "c-long",
+      "type": "code",
+      "title": "A longer listing",
+      "language": "ts",
+      "code": "import { createServer } from './http.ts'\nimport { loadRates, type Rate } from './rates.ts'\n\nconst CACHE_MS = 60_000\nconst cache = new Map<string, { rate: Rate; at: number }>()\n\nclass UnknownPostcode extends Error {\n  constructor(readonly postcode: string) {\n    super(`no rate for ${postcode}`)\n  }\n}\n\n/** The rate for a postcode and band, from the cache when it is fresh. */\nasync function rateFor(postcode: string, band: string): Promise<Rate> {\n  const key = `${postcode.slice(0, 4)}/${band}`\n  const hit = cache.get(key)\n  if (hit && Date.now() - hit.at < CACHE_MS) return hit.rate\n\n  const rate = (await loadRates(postcode)).find((r) => r.band === band)\n  if (!rate) throw new UnknownPostcode(postcode)\n\n  cache.set(key, { rate, at: Date.now() })\n  return rate\n}\n\ncreateServer(async (req) => {\n  const url = new URL(req.url, 'http://rates')\n  const postcode = url.searchParams.get('postcode')\n  const band = url.searchParams.get('band') ?? 'small'\n  if (!postcode) return { status: 400, body: { error: 'postcode is required' } }\n\n  try {\n    return { status: 200, body: await rateFor(postcode, band) }\n  } catch (e) {\n    if (e instanceof UnknownPostcode) return { status: 404, body: { error: e.message } }\n    throw e\n  }\n}).listen(8080)",
+      "caption": "The whole of `rates-service`, apart from its table of rates."
+    }
+  ]
+}

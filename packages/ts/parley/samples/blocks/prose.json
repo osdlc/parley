@@ -1,0 +1,90 @@
+{
+  "id": "prose",
+  "title": "Block sample: prose",
+  "summary": "Plain paragraphs, lists, tables, every tone and a long read, on the returns desk of a made-up outdoor shop.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "short",
+      "type": "prose",
+      "title": "One short paragraph",
+      "text": "Tern & Tide takes returns for 60 days. The returns desk opens each parcel, checks the item and starts the refund."
+    },
+    {
+      "id": "inline",
+      "type": "prose",
+      "title": "Inline marks",
+      "text": "The desk scans the label, which calls `POST /returns/:id/received`. The order moves to **received** and the shopper gets an email. The rules are in the [returns policy](https://example.com/returns), and `return_reason` holds the shopper's own words.\n\nA link whose label is code: [`refund_cents`](https://example.com/docs/refund-cents), and **bold text can hold `code` too**."
+    },
+    {
+      "id": "bullets",
+      "type": "prose",
+      "title": "A list",
+      "text": "The desk refuses a parcel when:\n\n- the item was worn outdoors and has mud on it\n- the seal on a **water filter** is broken\n- the order number on the slip does not match `orders.number`, and the shopper does not answer two emails sent three days apart\n- the parcel is empty\n\nEverything else is accepted, and a person decides the amount."
+    },
+    {
+      "id": "pipe-table",
+      "type": "prose",
+      "title": "A table written in the text",
+      "text": "Refund share by condition:\n\n| Condition | Share | Who decides | Example |\n| --- | --: | :-: | --- |\n| Unopened | 100% | Desk | A jacket still in its bag |\n| Opened, clean | 100% | Desk | A tent put up once indoors |\n| Marked | 60% | Lead | A stove with **scorch marks** |\n| Broken in use | 0% | Lead | A snapped pole; see `warranty` |\n\nThe lead writes a reason for any share below 100%."
+    },
+    {
+      "id": "tone-note",
+      "type": "prose",
+      "tone": "note",
+      "title": "A note",
+      "text": "The desk is closed on public holidays. Parcels that arrive then count as received on the next working day."
+    },
+    {
+      "id": "tone-tip",
+      "type": "prose",
+      "tone": "tip",
+      "text": "Scan the slip, not the parcel label. The slip holds the return number, so `returns-api` finds the order in one call."
+    },
+    {
+      "id": "tone-warn",
+      "type": "prose",
+      "tone": "warn",
+      "title": "A warning with two paragraphs and a list",
+      "text": "The refund job runs at 02:00 and does not check for a refund made by hand.\n\nBefore you refund by hand:\n\n- set `hold_refund` on the return\n- write who asked for it\n- clear the hold only after the bank shows the payment"
+    },
+    {
+      "id": "tone-danger",
+      "type": "prose",
+      "tone": "danger",
+      "text": "Never delete a row from `returns`. The finance export counts rows, and a missing one **stops the month from closing**."
+    },
+    {
+      "id": "tone-quote",
+      "type": "prose",
+      "tone": "quote",
+      "text": "I sent the boots back on the 3rd. It is the 21st. Nobody can tell me if you have them.",
+      "cite": "A shopper, in support ticket [4471](https://example.com/tickets/4471)"
+    },
+    {
+      "id": "quote-no-cite",
+      "type": "prose",
+      "tone": "quote",
+      "title": "A quote with no source",
+      "text": "A return is finished when the money is back, not when the parcel is."
+    },
+    {
+      "id": "long-words",
+      "type": "prose",
+      "title": "Long words and addresses that do not break",
+      "text": "The job name is `returns-desk-refund-reconciliation-nightly-full-comparison-with-bank-statement`, and its setting is RETURNS_DESK_REFUND_RECONCILIATION_MAXIMUM_DIFFERENCE_IN_MINOR_UNITS, which has no space or hyphen to break at.\n\nIts last report is at https://example.com/reports/returns/2026/12/refund-reconciliation-nightly-full-comparison-with-bank-statement.html?difference=minor-units&order=descending and the German depot calls the form Rücksendungsempfangsbestätigungsformular."
+    },
+    {
+      "id": "as-typed",
+      "type": "prose",
+      "title": "Marks that show as typed",
+      "text": "Single stars stay as they are: *not italic*. So does 1. a numbered start, and a # sign. Characters that HTML uses are safe: 3 < 5, a & b, <b>not bold</b>."
+    },
+    {
+      "id": "long-read",
+      "type": "prose",
+      "title": "A long read",
+      "text": "In spring the returns desk had one table and two people. A parcel came in, somebody opened it, and the refund went out the same day. The desk had no queue, so nobody needed to count one.\n\nIn autumn the shop started to sell boots. People order two sizes of boot and send one back, and the number of parcels went from about 40 a day to about 300. The same two people now opened parcels until four in the afternoon and typed refunds until seven.\n\nThe first change was a shelf for each day of the week. It helped for two weeks. A shelf shows how many parcels wait, but not which of them belongs to a person who has written to support three times. The team put a red sticker on those. By November half of the parcels had a red sticker, and the sticker meant nothing.\n\nThe second change was the scan. Each parcel gets a scan when it arrives, before anybody opens it. The scan does three things: it sets `received_at`, it sends the email, and it puts the return in a queue that a program can sort. Tickets that ask **where is my parcel** went from 31 a day to 6.\n\nThe scan did not make refunds faster. A person still looks at each item, because a program cannot see mud. What changed is the order: a return that is close to its promised date is now first, and the desk works from the top.\n\nWhat is still slow is the day after a holiday. Three days of parcels come in one van, the scan takes two hours, and the queue is not sorted until all of them are in. The next step is a second scanner, which costs less than one day of overtime.\n\nWe also learned what not to measure. For a month the desk had a target for parcels per hour, and the number went up. So did the share of refunds that finance had to correct, because a quick look misses a broken zip. The target is now the share of refunds that are right the first time and sent before the promised day."
+    }
+  ]
+}

@@ -1,0 +1,124 @@
+{
+  "id": "diff",
+  "title": "Block sample: diff",
+  "summary": "A small change, several files with findings of every severity, added, deleted, renamed and binary files, long lines and a diff with no findings.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "df-small",
+      "type": "diff",
+      "title": "One line",
+      "diff": "diff --git a/services/rates/config.ts b/services/rates/config.ts\n--- a/services/rates/config.ts\n+++ b/services/rates/config.ts\n@@ -1,4 +1,4 @@\n export const config = {\n-  timeoutMs: 5000,\n+  timeoutMs: 800,\n   retries: 1,\n }\n",
+      "findings": [
+        {
+          "id": "ds-1",
+          "title": "Say why 800",
+          "file": "services/rates/config.ts",
+          "line": 2,
+          "severity": "nit",
+          "category": "comments",
+          "summary": "The number comes from the p99 of last month. Write that next to it."
+        }
+      ]
+    },
+    {
+      "id": "df-review",
+      "type": "diff",
+      "title": "Discount codes are checked on Apply",
+      "base": "main",
+      "head": "discount-on-apply",
+      "severities": { "question": "skip", "praise": "ok" },
+      "diff": "diff --git a/web/checkout/DiscountCode.vue b/web/checkout/DiscountCode.vue\n--- a/web/checkout/DiscountCode.vue\n+++ b/web/checkout/DiscountCode.vue\n@@ -1,13 +1,17 @@\n <script setup lang=\"ts\">\n-import { watch, ref } from 'vue'\n+import { ref } from 'vue'\n import { applyCode } from './api'\n \n const code = ref('')\n-const total = defineModel<number>('total')\n+const busy = ref(false)\n+const emit = defineEmits<{ total: [cents: number] }>()\n \n-watch(code, async (value) => {\n-  total.value = await applyCode(value)\n-})\n+async function apply() {\n+  busy.value = true\n+  const cents = await applyCode(code.value)\n+  emit('total', cents)\n+  busy.value = false\n+}\n </script>\n \n <template>\n@@ -20,5 +24,6 @@\n   <label>\n     Discount code\n     <input v-model=\"code\" />\n+    <button :disabled=\"busy\" @click=\"apply\">Apply</button>\n   </label>\n </template>\ndiff --git a/services/basket/codes.ts b/services/basket/codes.ts\n--- a/services/basket/codes.ts\n+++ b/services/basket/codes.ts\n@@ -30,8 +30,11 @@ export async function applyCode(basketId: string, code: string) {\n   const basket = await baskets.get(basketId)\n-  const found = await codes.find(code.trim())\n+  const found = await codes.find(code.trim().toUpperCase())\n   if (!found) throw new UnknownCode(code)\n \n+  if (found.usedBy.includes(basket.shopperId)) {\n+    throw new CodeUsed(code)\n+  }\n   basket.discount = found.percent\n   await baskets.save(basket)\n   return basketTotal(basket.lines, basket.discount)\n }\ndiff --git a/services/basket/codes.test.ts b/services/basket/codes.test.ts\nnew file mode 100644\n--- /dev/null\n+++ b/services/basket/codes.test.ts\n@@ -0,0 +1,7 @@\n+import { expect, test } from 'vitest'\n+import { applyCode } from './codes.ts'\n+\n+test('small letters work too', async () => {\n+  const total = await applyCode('basket-1', 'tide10')\n+  expect(total).toBe(20790)\n+})\ndiff --git a/web/checkout/useDebounce.ts b/web/checkout/useDebounce.ts\ndeleted file mode 100644\n--- a/web/checkout/useDebounce.ts\n+++ /dev/null\n@@ -1,5 +0,0 @@\n-export function useDebounce(run: () => void, ms = 200) {\n-  let timer: number\n-  clearTimeout(timer)\n-  timer = window.setTimeout(run, ms)\n-}\n",
+      "findings": [
+        {
+          "id": "dr-busy",
+          "title": "The button stays off after an error",
+          "file": "web/checkout/DiscountCode.vue",
+          "line": 9,
+          "endLine": 14,
+          "severity": "blocker",
+          "category": "errors",
+          "summary": "`applyCode` throws for an unknown code, so `busy` is never set back.",
+          "detail": "One wrong code and the shopper cannot try again without a reload.\n\nPut the reset in a `finally`.",
+          "suggestion": "async function apply() {\n  busy.value = true\n  try {\n    emit('total', await applyCode(code.value))\n  } finally {\n    busy.value = false\n  }\n}",
+          "warnings": [
+            "The unknown code also needs a message, and none of the changed files shows one."
+          ]
+        },
+        {
+          "id": "dr-race",
+          "title": "Two baskets can use one code at the same time",
+          "file": "services/basket/codes.ts",
+          "line": 34,
+          "endLine": 36,
+          "severity": "major",
+          "category": "concurrency",
+          "summary": "The check and the save are two steps.",
+          "detail": "A unique index on code and shopper closes the gap."
+        },
+        {
+          "id": "dr-test",
+          "title": "Nothing tests a used code",
+          "file": "services/basket/codes.test.ts",
+          "line": 4,
+          "severity": "minor",
+          "category": "tests",
+          "summary": "The new branch has no test."
+        },
+        {
+          "id": "dr-old",
+          "title": "Why did it wait 200 ms?",
+          "file": "web/checkout/useDebounce.ts",
+          "line": 1,
+          "side": "old",
+          "severity": "question",
+          "summary": "If another page used this file, it breaks now."
+        },
+        {
+          "id": "dr-good",
+          "title": "Good: small letters work",
+          "file": "services/basket/codes.ts",
+          "line": 31,
+          "severity": "praise",
+          "summary": "Support had a ticket about this every week."
+        },
+        {
+          "id": "dr-removed",
+          "title": "The two-way binding is gone",
+          "file": "web/checkout/DiscountCode.vue",
+          "line": 6,
+          "side": "old",
+          "severity": "minor",
+          "category": "api",
+          "summary": "The parent page must listen for `total` now."
+        }
+      ]
+    },
+    {
+      "id": "df-none",
+      "type": "diff",
+      "title": "A rename, a picture and no findings",
+      "diff": "diff --git a/web/assets/logo.png b/web/assets/logo.png\nindex 3b18e51..a94a8fe 100644\nBinary files a/web/assets/logo.png and b/web/assets/logo.png differ\ndiff --git a/web/pages/Hours.vue b/web/pages/OpeningHours.vue\nsimilarity index 88%\nrename from web/pages/Hours.vue\nrename to web/pages/OpeningHours.vue\n--- a/web/pages/Hours.vue\n+++ b/web/pages/OpeningHours.vue\n@@ -1,4 +1,4 @@\n <template>\n-  <h1>Hours</h1>\n+  <h1>Opening hours</h1>\n   <HoursTable />\n </template>\n",
+      "findings": []
+    },
+    {
+      "id": "df-long",
+      "type": "diff",
+      "title": "Long lines and a long path",
+      "diff": "diff --git a/services/dispatch/printers/configuration/synchronisation/overwrite_paper_size_from_central_settings.py b/services/dispatch/printers/configuration/synchronisation/overwrite_paper_size_from_central_settings.py\n--- a/services/dispatch/printers/configuration/synchronisation/overwrite_paper_size_from_central_settings.py\n+++ b/services/dispatch/printers/configuration/synchronisation/overwrite_paper_size_from_central_settings.py\n@@ -1202,4 +1202,5 @@ class DispatchLabelPrinterConfigurationSynchronisation:\n     for printer in self.repository.find_all_by_depot_and_dock(depot=depot, dock=dock, include_printers_that_are_switched_off=True):\n-        printer.put(PrinterSettings.from_central_settings(central_settings).with_paper_size(central_settings.default_paper_size))\n+        if printer.paper_size_was_set_by_hand_within(days=self.settings.number_of_days_to_keep_a_paper_size_that_was_set_by_hand):\n+            continue\n         self.log.info(\"printer settings written\", extra={\"depot\": depot.name, \"dock\": dock.name, \"printer\": printer.address, \"paper_size\": printer.paper_size})\n     return None\n",
+      "findings": [
+        {
+          "id": "dl-1",
+          "title": "TheSettingsAreNoLongerWrittenAtAllForAnyPrinter",
+          "file": "services/dispatch/printers/configuration/synchronisation/overwrite_paper_size_from_central_settings.py",
+          "line": 1203,
+          "endLine": 1204,
+          "severity": "critical",
+          "category": "correctness",
+          "summary": "The change removes the call to put and only adds the exception to it, so no printer gets the central settings any more, and the log line below still says that they were written.",
+          "suggestion": "        if printer.paper_size_was_set_by_hand_within(days=self.settings.number_of_days_to_keep_a_paper_size_that_was_set_by_hand):\n            continue\n        printer.put(PrinterSettings.from_central_settings(central_settings).with_paper_size(central_settings.default_paper_size))"
+        }
+      ]
+    }
+  ]
+}

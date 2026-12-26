@@ -1,0 +1,100 @@
+{
+  "id": "heading",
+  "title": "Block sample: heading",
+  "summary": "Headings at all three levels, one straight after another, very long and very short, with a little text under some of them.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "opening",
+      "type": "prose",
+      "text": "The text here is short on purpose. This page is about how the headings nest, fold and show in the contents panel."
+    },
+    { "id": "s-shop", "type": "heading", "title": "The shop floor", "level": 1 },
+    {
+      "id": "p-shop",
+      "type": "prose",
+      "text": "Tern & Tide has one shop, on the harbour. It sells what the site sells."
+    },
+    { "id": "s-tills", "type": "heading", "title": "Tills", "level": 2 },
+    {
+      "id": "p-tills",
+      "type": "prose",
+      "text": "Three tills share one stock count with the site."
+    },
+    { "id": "s-card", "type": "heading", "title": "Card reader", "level": 3 },
+    {
+      "id": "p-card",
+      "type": "prose",
+      "text": "The reader keeps working for 20 minutes with no network."
+    },
+    { "id": "s-cash", "type": "heading", "title": "Cash", "level": 3 },
+    { "id": "p-cash", "type": "prose", "text": "Cash is counted at closing, by two people." },
+    { "id": "s-stock", "type": "heading", "title": "Stock count", "level": 2 },
+    { "id": "s-stock-daily", "type": "heading", "title": "Every day", "level": 3 },
+    {
+      "id": "p-stock-daily",
+      "type": "prose",
+      "text": "The heading above this one follows its parent with no text between them."
+    },
+    { "id": "s-stock-year", "type": "heading", "title": "Once a year", "level": 3 },
+    { "id": "s-warehouse", "type": "heading", "title": "The warehouse", "level": 1 },
+    {
+      "id": "s-long",
+      "type": "heading",
+      "title": "What happens to a parcel that arrives after the last van has left, on a day before a public holiday, when the night shift is also off",
+      "level": 2
+    },
+    {
+      "id": "p-long",
+      "type": "prose",
+      "text": "It waits. The heading above is long enough to wrap in the reading column and in the contents panel."
+    },
+    {
+      "id": "s-word",
+      "type": "heading",
+      "title": "WarehouseManagementSynchronisationConfigurationOverrides",
+      "level": 2
+    },
+    {
+      "id": "p-word",
+      "type": "prose",
+      "text": "That heading is a single word with nowhere to break."
+    },
+    {
+      "id": "s-code",
+      "type": "heading",
+      "title": "The `dispatch-worker` queue & its <limits>",
+      "level": 2
+    },
+    {
+      "id": "p-code",
+      "type": "prose",
+      "text": "That heading holds backticks, an ampersand and angle brackets."
+    },
+    {
+      "id": "s-source",
+      "type": "heading",
+      "title": "A heading with a source",
+      "level": 3,
+      "source": { "uri": "services/dispatch/worker.ts" }
+    },
+    { "id": "p-source", "type": "prose", "text": "It names the file it is about." },
+    { "id": "s-a", "type": "heading", "title": "A", "level": 1 },
+    { "id": "p-a", "type": "prose", "text": "One letter." },
+    { "id": "s-default", "type": "heading", "title": "No level given, so level 1" },
+    { "id": "s-skip", "type": "heading", "title": "Level 3 straight under level 1", "level": 3 },
+    { "id": "p-skip", "type": "prose", "text": "No level 2 comes between them." },
+    { "id": "s-again", "type": "heading", "title": "Tills", "level": 2 },
+    {
+      "id": "p-again",
+      "type": "prose",
+      "text": "The same words as an earlier heading, in another section."
+    },
+    {
+      "id": "s-last",
+      "type": "heading",
+      "title": "The last heading has nothing under it",
+      "level": 1
+    }
+  ]
+}

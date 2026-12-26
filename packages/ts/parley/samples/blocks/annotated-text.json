@@ -1,0 +1,188 @@
+{
+  "id": "annotated-text",
+  "title": "Block sample: annotated-text",
+  "summary": "Numbered notes on a query, a function, a config file and a policy, with costs, warnings, touched columns and both kinds of anchor.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "at-query",
+      "type": "annotated-text",
+      "title": "Which shoppers get the reminder email",
+      "language": "sql",
+      "text": "SELECT s.id, s.email, max(b.updated_at) AS last_seen\nFROM shoppers s\nJOIN baskets b ON b.shopper_id = s.id\nWHERE b.checked_out_at IS NULL\n  AND b.updated_at BETWEEN now() - interval '3 days' AND now() - interval '1 day'\n  AND NOT EXISTS (\n    SELECT 1 FROM emails e\n    WHERE e.shopper_id = s.id AND e.kind = 'reminder' AND e.sent_at > now() - interval '30 days'\n  )\nGROUP BY s.id, s.email\nORDER BY last_seen DESC\nLIMIT 500;",
+      "steps": [
+        {
+          "id": "q-join",
+          "title": "Join each shopper to their baskets",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "JOIN baskets b ON b.shopper_id = s.id"
+          },
+          "summary": "One shopper can have several open baskets.",
+          "detail": "The site makes a new basket on each device. The `GROUP BY` further down turns them back into one row.",
+          "touches": [
+            { "table": "baskets", "column": "shopper_id" },
+            { "table": "shoppers", "column": "id" }
+          ],
+          "cost": { "rows": 48000, "detail": "An index scan on `baskets_shopper_idx`." }
+        },
+        {
+          "id": "q-window",
+          "title": "Baskets left between one and three days ago",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "b.updated_at BETWEEN now() - interval '3 days' AND now() - interval '1 day'"
+          },
+          "summary": "Not too early, and not when they have forgotten.",
+          "detail": "A mail in the first day felt like being followed, in the words of one shopper. After three days almost nobody comes back.\n\nBoth ends of the window move with `now()`, so two runs on one day pick different people.",
+          "touches": ["baskets.updated_at"],
+          "cost": { "rows": 2100 },
+          "warnings": ["The clock of the database decides the window, and it runs on UTC."]
+        },
+        {
+          "id": "q-not-again",
+          "title": "Leave out people we wrote to this month",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "e.sent_at > now() - interval '30 days'"
+          },
+          "summary": "At most one reminder in 30 days.",
+          "detail": "This is a promise in the privacy page, so it is a rule and not a setting.",
+          "touches": [
+            { "table": "emails", "column": "sent_at" },
+            { "table": "emails", "column": "kind" }
+          ],
+          "warnings": [
+            "The row is written after the mail is sent. A crash between the two sends the mail twice.",
+            "Two runs at the same time can both pick one shopper."
+          ]
+        },
+        {
+          "id": "q-limit",
+          "title": "Stop at 500",
+          "anchor": { "type": "TextQuoteSelector", "exact": "LIMIT 500" },
+          "summary": "The mail provider accepts 500 in one call.",
+          "detail": "The rest wait for the next run, an hour later."
+        }
+      ]
+    },
+    {
+      "id": "at-function",
+      "type": "annotated-text",
+      "title": "Retry with a pause",
+      "language": "ts",
+      "source": { "uri": "packages/http/src/retry.ts" },
+      "text": "export async function retry<T>(work: () => Promise<T>, tries = 4): Promise<T> {\n  let pause = 200\n  for (let n = 1; ; n++) {\n    try {\n      return await work()\n    } catch (e) {\n      if (n === tries || !isTemporary(e)) throw e\n      await sleep(pause + Math.random() * pause)\n      pause *= 2\n    }\n  }\n}",
+      "steps": [
+        {
+          "id": "f-tries",
+          "title": "Four tries, unless the caller says otherwise",
+          "anchor": { "type": "TextQuoteSelector", "exact": "tries = 4" },
+          "summary": "The first call counts as a try.",
+          "detail": "Four tries take about three seconds at worst."
+        },
+        {
+          "id": "f-pause-first",
+          "title": "The first pause",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "pause",
+            "prefix": "let ",
+            "suffix": " = 200"
+          },
+          "summary": "Found with a prefix and a suffix, because the word is in the text five times.",
+          "detail": "200 ms is longer than a restart of the load balancer."
+        },
+        {
+          "id": "f-temporary",
+          "title": "Only errors that can pass",
+          "anchor": { "type": "TextQuoteSelector", "exact": "!isTemporary(e)" },
+          "summary": "A 400 fails at once; a 503 is tried again.",
+          "detail": "`isTemporary` accepts 429, 502, 503, 504 and a closed connection.",
+          "source": [
+            {
+              "uri": "packages/http/src/errors.ts",
+              "range": {
+                "start": { "line": 11, "character": 0 },
+                "end": { "line": 19, "character": 1 }
+              }
+            },
+            { "uri": "packages/http/src/status.ts" }
+          ]
+        },
+        {
+          "id": "f-random",
+          "title": "A random part, so callers do not wake together",
+          "anchor": { "type": "TextQuoteSelector", "exact": "Math.random() * pause" },
+          "summary": "Spreads the load after an outage.",
+          "detail": "Without it, every client that failed in the same second comes back in the same second."
+        }
+      ]
+    },
+    {
+      "id": "at-config",
+      "type": "annotated-text",
+      "title": "A config file, with anchors by position",
+      "language": "yaml",
+      "text": "service: dispatch-worker\nreplicas: 3\nqueue:\n  name: parcels\n  visibility: 30s\n",
+      "steps": [
+        {
+          "id": "y-replicas",
+          "title": "Three copies",
+          "anchor": { "type": "TextPositionSelector", "start": 25, "end": 36 },
+          "summary": "One for each printer dock.",
+          "detail": "A fourth copy has nothing to do."
+        },
+        {
+          "id": "y-visibility",
+          "title": "How long a message is hidden",
+          "anchor": { "type": "TextPositionSelector", "start": 62, "end": 77 },
+          "summary": "Must be longer than the slowest print.",
+          "detail": "The slowest print last month took 11 seconds."
+        }
+      ]
+    },
+    {
+      "id": "at-policy",
+      "type": "annotated-text",
+      "title": "Plain text with long names",
+      "text": "A parcel that has been scanned at DEPOT_HARBOUR_NORTH_LOADING_BAY_SECONDARY_CONVEYOR but not at a van within four working hours is treated as mislaid. The depot lead looks for it. After one more working day the shop sends a replacement and does not ask the shopper to wait.",
+      "steps": [
+        {
+          "id": "p-place",
+          "title": "DEPOT_HARBOUR_NORTH_LOADING_BAY_SECONDARY_CONVEYOR",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "DEPOT_HARBOUR_NORTH_LOADING_BAY_SECONDARY_CONVEYOR"
+          },
+          "summary": "The scanner name, exactly as the depot system writes it, with no space to break at.",
+          "detail": "Names come from the conveyor supplier and cannot be changed."
+        },
+        {
+          "id": "p-hours",
+          "title": "Four working hours, which is not the same as four hours for a parcel that is scanned late on a Friday afternoon",
+          "anchor": { "type": "TextQuoteSelector", "exact": "four working hours" },
+          "summary": "A working hour is an hour between 07:00 and 19:00 from Monday to Saturday, apart from public holidays in the country of the depot.",
+          "detail": "A parcel scanned on Friday at 17:00 is mislaid on Saturday at 09:00."
+        },
+        {
+          "id": "p-overlap",
+          "title": "A note inside a longer note",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "the shop sends a replacement and does not ask the shopper to wait"
+          },
+          "summary": "The whole promise.",
+          "detail": "Support reads this sentence out on the phone."
+        },
+        {
+          "id": "p-inner",
+          "title": "The inner one",
+          "anchor": { "type": "TextQuoteSelector", "exact": "a replacement" },
+          "summary": "This step sits inside the words of the step before it.",
+          "detail": "Overlapping steps are allowed; each has its own number."
+        }
+      ]
+    }
+  ]
+}

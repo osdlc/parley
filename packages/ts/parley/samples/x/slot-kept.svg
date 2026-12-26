@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520" font-family="system-ui, sans-serif">
+  <rect width="800" height="520" fill="#f7f5f1"/>
+  <rect width="800" height="56" fill="#5a2a4e"/>
+  <text x="28" y="36" font-size="18" font-weight="700" fill="#fff">Larkspur Grocery</text>
+  <rect x="28" y="80" width="744" height="60" rx="8" fill="#e4f1e6" stroke="#4d8f5b"/>
+  <text x="48" y="116" font-size="15" font-weight="700" fill="#1f5230">Tuesday 9, 16:00 to 18:00 is yours</text>
+  <text x="752" y="116" font-size="14" fill="#1f5230" text-anchor="end">Held for 9:41</text>
+  <rect x="28" y="164" width="470" height="300" rx="8" fill="#fff" stroke="#d9cfd6"/>
+  <text x="48" y="198" font-size="16" font-weight="700" fill="#2b2028">Before you pay</text>
+  <g fill="#fff" stroke="#9c8d97">
+    <rect x="48" y="220" width="20" height="20" rx="4"/>
+    <rect x="48" y="264" width="20" height="20" rx="4"/>
+  </g>
+  <g font-size="14" fill="#2b2028">
+    <text x="82" y="235">Leave the bags with a neighbour if I am out</text>
+    <text x="82" y="279">Swap an item that is out of stock</text>
+  </g>
+  <text x="48" y="330" font-size="13" fill="#6b5c66">Note for the driver</text>
+  <rect x="48" y="342" width="430" height="70" rx="4" fill="#fff" stroke="#9c8d97"/>
+  <rect x="526" y="164" width="246" height="220" rx="8" fill="#fff" stroke="#d9cfd6"/>
+  <g font-size="14" fill="#6b5c66">
+    <text x="546" y="200">Goods</text>
+    <text x="546" y="228">Delivery</text>
+  </g>
+  <g font-size="14" fill="#2b2028" text-anchor="end">
+    <text x="752" y="200">84.12</text>
+    <text x="752" y="228">4.50</text>
+  </g>
+  <text x="546" y="274" font-size="16" font-weight="700" fill="#2b2028">Total</text>
+  <text x="752" y="274" font-size="16" font-weight="700" fill="#2b2028" text-anchor="end">88.62</text>
+  <rect x="546" y="318" width="206" height="42" rx="6" fill="#5a2a4e"/>
+  <text x="649" y="344" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">Go to payment</text>
+</svg>

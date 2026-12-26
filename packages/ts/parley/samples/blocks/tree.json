@@ -1,0 +1,227 @@
+{
+  "id": "tree",
+  "title": "Block sample: tree",
+  "summary": "A short tree, files with sizes and states, a deep tree that starts closed, a query plan and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "tr-short",
+      "type": "tree",
+      "title": "The catalogue",
+      "nodes": [
+        { "id": "cat-out", "title": "Outdoors" },
+        { "id": "cat-tents", "parent": "cat-out", "title": "Tents" },
+        { "id": "cat-stoves", "parent": "cat-out", "title": "Stoves" },
+        { "id": "cat-wear", "title": "Clothes" },
+        { "id": "cat-rain", "parent": "cat-wear", "title": "Rain jackets" }
+      ]
+    },
+    {
+      "id": "tr-files",
+      "type": "tree",
+      "title": "Files in the change",
+      "bar": "lines",
+      "columns": [
+        { "id": "lines", "title": "Lines", "kind": "number" },
+        { "id": "size", "title": "Size", "kind": "bytes", "unit": "B" },
+        { "id": "delta", "title": "Change", "kind": "delta", "unit": "B", "better": "lower" }
+      ],
+      "states": { "added": "ok", "changed": "warn", "deleted": "bad", "moved": "skip" },
+      "nodes": [
+        {
+          "id": "tf-web",
+          "title": "web/checkout",
+          "cells": { "lines": 214, "size": 7420, "delta": 610 }
+        },
+        {
+          "id": "tf-code",
+          "parent": "tf-web",
+          "title": "DiscountCode.vue",
+          "state": "changed",
+          "cells": { "lines": 29, "size": 812, "delta": 140 },
+          "detail": "The code is checked when Apply is pressed.",
+          "href": "https://example.com/files/DiscountCode.vue"
+        },
+        {
+          "id": "tf-debounce",
+          "parent": "tf-web",
+          "title": "useDebounce.ts",
+          "state": "deleted",
+          "cells": { "lines": 0, "size": 0, "delta": -190 }
+        },
+        {
+          "id": "tf-pay",
+          "parent": "tf-web",
+          "title": "Payment.vue",
+          "state": "changed",
+          "cells": { "lines": 185, "size": 6608, "delta": 660 }
+        },
+        {
+          "id": "tf-services",
+          "title": "services",
+          "cells": { "lines": 96, "size": 3105, "delta": 1204 }
+        },
+        {
+          "id": "tf-basket",
+          "parent": "tf-services",
+          "title": "basket",
+          "cells": { "lines": 96, "size": 3105, "delta": 1204 }
+        },
+        {
+          "id": "tf-codes",
+          "parent": "tf-basket",
+          "title": "codes.ts",
+          "state": "changed",
+          "cells": { "lines": 89, "size": 2890, "delta": 989 },
+          "source": { "uri": "services/basket/codes.ts" }
+        },
+        {
+          "id": "tf-test",
+          "parent": "tf-basket",
+          "title": "codes.test.ts",
+          "state": "added",
+          "cells": { "lines": 7, "size": 215, "delta": 215 }
+        },
+        { "id": "tf-readme", "title": "NOTES.txt", "state": "moved" }
+      ]
+    },
+    {
+      "id": "tr-deep",
+      "type": "tree",
+      "title": "Places in the warehouse, first level open",
+      "open": 1,
+      "columns": [
+        { "id": "boxes", "title": "Boxes", "kind": "number" },
+        { "id": "full", "title": "Full", "kind": "percent" }
+      ],
+      "nodes": [
+        { "id": "lv-0", "title": "Harbour north", "cells": { "boxes": 4120, "full": 71 } },
+        {
+          "id": "lv-1",
+          "parent": "lv-0",
+          "title": "Ground floor",
+          "cells": { "boxes": 3300, "full": 78 }
+        },
+        {
+          "id": "lv-2",
+          "parent": "lv-1",
+          "title": "Aisle B",
+          "cells": { "boxes": 810, "full": 92 }
+        },
+        {
+          "id": "lv-3",
+          "parent": "lv-2",
+          "title": "Rack 4",
+          "cells": { "boxes": 160, "full": 100 }
+        },
+        {
+          "id": "lv-4",
+          "parent": "lv-3",
+          "title": "Shelf 2",
+          "cells": { "boxes": 40, "full": 100 }
+        },
+        { "id": "lv-5", "parent": "lv-4", "title": "Bin 17", "cells": { "boxes": 4, "full": 100 } },
+        { "id": "lv-6", "parent": "lv-5", "title": "Box 88213", "cells": { "boxes": 1 } },
+        {
+          "id": "lv-aisle-c",
+          "parent": "lv-1",
+          "title": "Aisle C",
+          "cells": { "boxes": 420, "full": 40 }
+        },
+        {
+          "id": "lv-up",
+          "parent": "lv-0",
+          "title": "Upper floor",
+          "cells": { "boxes": 820, "full": 52 }
+        },
+        { "id": "lv-south", "title": "Harbour south", "cells": { "boxes": 1900, "full": 44 } }
+      ]
+    },
+    {
+      "id": "tr-plan",
+      "type": "tree",
+      "title": "A query plan",
+      "bar": "ms",
+      "columns": [
+        { "id": "rows", "title": "Rows", "kind": "number" },
+        { "id": "ms", "title": "Time", "kind": "duration", "unit": "ms" },
+        { "id": "on", "title": "On", "kind": "code" }
+      ],
+      "states": { "slow": "bad", "fine": "ok" },
+      "nodes": [
+        { "id": "qp-limit", "title": "Limit", "cells": { "rows": 500, "ms": 412 } },
+        {
+          "id": "qp-sort",
+          "parent": "qp-limit",
+          "title": "Sort",
+          "state": "fine",
+          "cells": { "rows": 2100, "ms": 409, "on": "last_seen DESC" }
+        },
+        {
+          "id": "qp-anti",
+          "parent": "qp-sort",
+          "title": "Hash anti join",
+          "cells": { "rows": 2100, "ms": 398 }
+        },
+        {
+          "id": "qp-nested",
+          "parent": "qp-anti",
+          "title": "Nested loop",
+          "cells": { "rows": 2600, "ms": 61 }
+        },
+        {
+          "id": "qp-emails",
+          "parent": "qp-anti",
+          "title": "Seq scan",
+          "state": "slow",
+          "cells": { "rows": 4100000, "ms": 331, "on": "emails" },
+          "detail": "No index holds `kind` and `sent_at` together, so the whole table is read."
+        },
+        {
+          "id": "qp-baskets",
+          "parent": "qp-nested",
+          "title": "Index scan",
+          "state": "fine",
+          "cells": { "rows": 2600, "ms": 22, "on": "baskets_open_idx" }
+        },
+        {
+          "id": "qp-shoppers",
+          "parent": "qp-nested",
+          "title": "Index scan",
+          "state": "fine",
+          "cells": { "rows": 1, "ms": 0.01, "on": "shoppers_pkey" }
+        }
+      ]
+    },
+    {
+      "id": "tr-long",
+      "type": "tree",
+      "title": "Long names",
+      "states": { "needs-another-look": "warn" },
+      "columns": [
+        { "id": "owner", "title": "Who looks after it" },
+        { "id": "lines", "title": "Lines", "kind": "number" }
+      ],
+      "nodes": [
+        {
+          "id": "ln-root",
+          "title": "services/dispatch/printers/configuration/synchronisation",
+          "cells": { "owner": "Warehouse operations coordination" }
+        },
+        {
+          "id": "ln-file",
+          "parent": "ln-root",
+          "title": "overwrite_paper_size_from_central_settings_unless_it_was_set_by_hand.py",
+          "state": "needs-another-look",
+          "cells": { "owner": "Nobody since Teodora moved to the returns desk", "lines": 1311 }
+        },
+        {
+          "id": "ln-text",
+          "parent": "ln-root",
+          "title": "A note that says why the job runs at two in the night and not at six, when somebody would be there to see it",
+          "cells": { "lines": 12 }
+        }
+      ]
+    }
+  ]
+}

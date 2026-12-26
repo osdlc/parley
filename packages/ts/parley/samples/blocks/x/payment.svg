@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="500" viewBox="0 0 800 500" font-family="system-ui, sans-serif">
+  <rect width="800" height="500" fill="#f4f6f5"/>
+  <rect width="800" height="56" fill="#14453d"/>
+  <text x="28" y="36" font-size="18" font-weight="700" fill="#fff">Tern &amp; Tide</text>
+  <text x="28" y="96" font-size="20" font-weight="700" fill="#1d2b28">Payment</text>
+  <rect x="28" y="116" width="490" height="300" rx="8" fill="#fff" stroke="#d5dedb"/>
+  <circle cx="58" cy="150" r="8" fill="#14453d"/>
+  <circle cx="58" cy="322" r="8" fill="#fff" stroke="#8fa09b" stroke-width="2"/>
+  <circle cx="58" cy="372" r="8" fill="#fff" stroke="#8fa09b" stroke-width="2"/>
+  <g font-size="15" font-weight="600" fill="#1d2b28">
+    <text x="78" y="155">Card</text>
+    <text x="78" y="327">Bank transfer</text>
+    <text x="78" y="377">Pay on collection</text>
+  </g>
+  <g fill="#fff" stroke="#8fa09b">
+    <rect x="78" y="176" width="420" height="36" rx="4"/>
+    <rect x="78" y="232" width="200" height="36" rx="4"/>
+    <rect x="298" y="232" width="200" height="36" rx="4"/>
+  </g>
+  <g font-size="13" fill="#8a9995">
+    <text x="90" y="199">Card number</text>
+    <text x="90" y="255">Expiry</text>
+    <text x="310" y="255">Security code</text>
+  </g>
+  <rect x="546" y="116" width="226" height="210" rx="8" fill="#fff" stroke="#d5dedb"/>
+  <rect x="564" y="136" width="130" height="34" rx="4" fill="#fff" stroke="#8fa09b"/>
+  <text x="574" y="158" font-size="13" fill="#8a9995">Discount code</text>
+  <text x="708" y="158" font-size="13" font-weight="600" fill="#14453d">Apply</text>
+  <text x="564" y="216" font-size="16" font-weight="700" fill="#1d2b28">Total</text>
+  <text x="754" y="216" font-size="16" font-weight="700" fill="#1d2b28" text-anchor="end">230.45</text>
+  <rect x="564" y="262" width="190" height="42" rx="6" fill="#14453d"/>
+  <text x="659" y="288" font-size="14" font-weight="600" fill="#fff" text-anchor="middle">Pay 230.45</text>
+</svg>
