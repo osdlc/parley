@@ -141,10 +141,19 @@ export const ANNOTATIONS_JS = `\
     const target = targetOf(range); if (!target) { hideAnno(); return; }
     const sel = selectorFor(range, target.scope, target.id); if (!sel) { hideAnno(); return; }
     pendingSel = { node: target.id, selector: sel };
-    const r = range.getBoundingClientRect(); anno.hidden = false;
-    const w = anno.offsetWidth || 110;
+    // WebKit measures words in a drawing at the drawing's top (their left and width are right), so
+    // a box above or below the element holding the words takes that element's height, and an empty
+    // box takes the element's box.
+    let r = range.getBoundingClientRect(); anno.hidden = false;
+    let at = range.commonAncestorContainer; if (at.nodeType !== 1) at = at.parentElement;
+    const box = at.getBoundingClientRect();
+    if (!r.width || !r.height) r = box;
+    else if (r.bottom < box.top || r.top > box.bottom) r = { left: r.left, width: r.width, top: box.top, bottom: box.bottom };
+    const w = anno.offsetWidth || 110, h = anno.offsetHeight;
     anno.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left + r.width / 2 - w / 2)) + 'px';
-    anno.style.top = Math.max(8, r.top - anno.offsetHeight - 8) + 'px';
+    // Above the words, or below them when above would put it under the top chrome: the islands, or the bar in Bars.
+    const clear = Math.max(islandBtn.getBoundingClientRect().bottom, $('.bar').getBoundingClientRect().bottom) + 8;
+    anno.style.top = (r.top - h - 8 >= clear ? r.top - h - 8 : Math.max(clear, r.bottom + 8)) + 'px';
   });
   $('#anno-start').addEventListener('mousedown', (e) => e.preventDefault());
   /** The button and c: a new thread on the selected words. */

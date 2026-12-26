@@ -61,7 +61,7 @@
     "clean": "rm -rf dist",
     "test": "vitest run",
     "test:unit": "vitest run",
-    "test:browser": "playwright install chromium && playwright test --config tests/playwright.config.ts",
+    "test:browser": "playwright install chromium webkit && playwright test --config tests/playwright.config.ts",
     "test:e2e": "playwright test --config tests/playwright.config.ts",
     "coverage": "vitest run --coverage",
     "check:extra": "pnpm run bundle:check && pnpm run bundle && pnpm run conformance && pnpm run size",
