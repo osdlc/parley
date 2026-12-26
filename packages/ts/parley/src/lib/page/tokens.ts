@@ -22,7 +22,7 @@ export const THEME_CSS = `\
 @media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
   --bg: #1c1c1e; --pane: #242426; --fg: #f2f2f7; --muted: #98989f; --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.16);
   --accent: #6cb4ff; --accent-soft: rgba(64,156,255,.16); --accent-fill: #0a6cdf; --warn: #ffb340; --warn-soft: rgba(255,179,64,.16);
-  --danger: #ff6961; --danger-soft: rgba(255,105,97,.16); --code-bg: #1a1a1c; --hi: rgba(255,214,10,.22); --hi-strong: rgba(255,214,10,.42);
+  --danger: #ff6961; --danger-soft: rgba(255,105,97,.16); --code-bg: #1a1a1c; --hi: rgba(255,214,10,.22); --hi-strong: rgba(255,214,10,.24);
   --ok: #30d158; --ok-soft: rgba(48,209,88,.18); --kw: #c4a4ff; --badge: #e5e5ea; --glass: rgba(28,28,30,.72); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.45);
   --ok-text: #30d158; --warn-text: #ffb340; --danger-text: #ff8a84;
   --lane-1: #d4a8f7; --lane-4: #6fd2ff; --lane-5: #ff8aa5;
@@ -31,7 +31,7 @@ export const THEME_CSS = `\
 @media screen { :root[data-theme="dark"] {
   --bg: #1c1c1e; --pane: #242426; --fg: #f2f2f7; --muted: #98989f; --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.16);
   --accent: #6cb4ff; --accent-soft: rgba(64,156,255,.16); --accent-fill: #0a6cdf; --warn: #ffb340; --warn-soft: rgba(255,179,64,.16);
-  --danger: #ff6961; --danger-soft: rgba(255,105,97,.16); --code-bg: #1a1a1c; --hi: rgba(255,214,10,.22); --hi-strong: rgba(255,214,10,.42);
+  --danger: #ff6961; --danger-soft: rgba(255,105,97,.16); --code-bg: #1a1a1c; --hi: rgba(255,214,10,.22); --hi-strong: rgba(255,214,10,.24);
   --ok: #30d158; --ok-soft: rgba(48,209,88,.18); --kw: #c4a4ff; --badge: #e5e5ea; --glass: rgba(28,28,30,.72); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.45);
   --ok-text: #30d158; --warn-text: #ffb340; --danger-text: #ff8a84;
   --lane-1: #d4a8f7; --lane-4: #6fd2ff; --lane-5: #ff8aa5;

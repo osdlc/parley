@@ -12,7 +12,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { type Comment, emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { dragOver } from './panes.ts'
+import { dragOver, SETTLED } from './panes.ts'
 
 const AT = '2026-10-20T10:00:00.000Z'
 const PX =
@@ -289,6 +289,17 @@ test('in the expanded figure the callout opens there, follows the zoom, and Esc 
 
 /** Select the first words of the open callout's detail, comment on them, and give back the saved comment. */
 async function quote(page: Page, id: string, text: string): Promise<Comment> {
+  // The page may still be moving the reading to the callout: the drag needs it to stay where it is.
+  await page.waitForFunction(SETTLED)
+  await page.evaluate(`new Promise((done) => {
+    let last = '', same = 0
+    const look = () => {
+      const b = document.querySelector('.node-pop .more-body').getBoundingClientRect(), now = [b.left, b.top] + ''
+      same = now === last ? same + 1 : 0; last = now
+      if (same > 9) done(); else requestAnimationFrame(look)
+    }
+    look()
+  })`)
   await dragOver(page, '.node-pop .more-body')
   await page.locator('#anno-start').click()
   await page.locator('#composer textarea').fill(text)
