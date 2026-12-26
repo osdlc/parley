@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="800" height="520" viewBox="0 0 800 520" font-family="system-ui, sans-serif">
+  <rect width="800" height="520" fill="#f7f5f1"/>
+  <rect width="800" height="56" fill="#5a2a4e"/>
+  <text x="28" y="36" font-size="18" font-weight="700" fill="#fff">Larkspur Grocery</text>
+  <rect x="28" y="80" width="744" height="86" rx="8" fill="#fdf1dc" stroke="#d99a2b"/>
+  <text x="48" y="114" font-size="16" font-weight="700" fill="#6e4708">Your slot was released</text>
+  <text x="48" y="142" font-size="14" fill="#6e4708">The 10 minutes ran out. Your basket is safe; pick a slot again to go on.</text>
+  <rect x="28" y="190" width="470" height="290" rx="8" fill="#fff" stroke="#d9cfd6"/>
+  <text x="48" y="224" font-size="16" font-weight="700" fill="#2b2028">Nearest free slots</text>
+  <g fill="#fff" stroke="#5a2a4e">
+    <rect x="48" y="244" width="430" height="52" rx="6"/>
+    <rect x="48" y="308" width="430" height="52" rx="6"/>
+    <rect x="48" y="372" width="430" height="52" rx="6"/>
+  </g>
+  <g font-size="14" fill="#2b2028">
+    <text x="66" y="275">Wed 10, 10:00 to 12:00</text>
+    <text x="66" y="339">Wed 10, 16:00 to 18:00</text>
+    <text x="66" y="403">Thu 11, 08:00 to 10:00</text>
+  </g>
+  <g font-size="14" fill="#2b2028" text-anchor="end">
+    <text x="460" y="275">2.00</text>
+    <text x="460" y="339">4.50</text>
+    <text x="460" y="403">3.50</text>
+  </g>
+  <text x="48" y="456" font-size="13" font-weight="600" fill="#5a2a4e">See every slot</text>
+  <rect x="526" y="190" width="246" height="150" rx="8" fill="#fff" stroke="#d9cfd6"/>
+  <text x="546" y="224" font-size="16" font-weight="700" fill="#2b2028">Basket</text>
+  <text x="546" y="256" font-size="14" fill="#6b5c66">27 items</text>
+  <text x="546" y="308" font-size="16" font-weight="700" fill="#2b2028">Goods</text>
+  <text x="752" y="308" font-size="16" font-weight="700" fill="#2b2028" text-anchor="end">84.12</text>
+</svg>

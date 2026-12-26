@@ -1,0 +1,229 @@
+{
+  "id": "tradeoffs",
+  "title": "Block sample: tradeoffs",
+  "summary": "Options scored against criteria: a small one, a large one with long names, a scale where lower is better, and a question that is closed.",
+  "created": "2026-12-26",
+  "questions": [
+    {
+      "id": "q-old",
+      "prompt": "Which queue carries the parcels?",
+      "kind": "single",
+      "status": "closed",
+      "resolution": "The table in the database. Revisit at 100 parcels a second.",
+      "recommended": "table",
+      "options": [
+        { "id": "table", "title": "A table in the database" },
+        { "id": "broker", "title": "A message broker" }
+      ]
+    }
+  ],
+  "blocks": [
+    {
+      "id": "tr-small",
+      "type": "tradeoffs",
+      "title": "Where the basket lives",
+      "question": "q-basket",
+      "criteria": [
+        {
+          "id": "k-devices",
+          "title": "Same basket on every device",
+          "weight": 3,
+          "detail": "Four out of ten shoppers start on a phone and pay on a laptop."
+        },
+        { "id": "k-speed", "title": "Speed", "weight": 1 },
+        {
+          "id": "k-work",
+          "title": "Work to build",
+          "weight": 2,
+          "detail": "Counted in days for two people."
+        }
+      ],
+      "scores": [
+        {
+          "criterion": "k-devices",
+          "option": "server",
+          "score": 5,
+          "reason": "One basket for each shopper."
+        },
+        {
+          "criterion": "k-devices",
+          "option": "browser",
+          "score": 1,
+          "reason": "Each device has its own."
+        },
+        { "criterion": "k-speed", "option": "server", "score": 3 },
+        { "criterion": "k-speed", "option": "browser", "score": 5, "reason": "No network at all." },
+        { "criterion": "k-work", "option": "server", "score": 3, "reason": "About 6 days." },
+        { "criterion": "k-work", "option": "browser", "score": 4, "reason": "About 4 days." }
+      ]
+    },
+    {
+      "id": "ask-basket",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-basket",
+          "prompt": "Where do we keep the basket?",
+          "kind": "single",
+          "options": [
+            { "id": "server", "title": "On the server" },
+            { "id": "browser", "title": "In the browser" }
+          ],
+          "recommended": "server"
+        }
+      ]
+    },
+    {
+      "id": "tr-large",
+      "type": "tradeoffs",
+      "title": "Which search to use: five options, seven criteria, long names",
+      "question": "q-search",
+      "criteria": [
+        {
+          "id": "s-typos",
+          "title": "Finds the product when the word is misspelt",
+          "weight": 3,
+          "detail": "One search in six has a typing error."
+        },
+        { "id": "s-langs", "title": "Three languages", "weight": 2 },
+        { "id": "s-fresh", "title": "New stock shows within a minute", "weight": 2 },
+        {
+          "id": "s-run",
+          "title": "OperationalResponsibilityOutsideWorkingHours",
+          "weight": 2.5,
+          "detail": "Who gets up at night when it stops."
+        },
+        { "id": "s-cost", "title": "Monthly cost", "weight": 1 },
+        {
+          "id": "s-leave",
+          "title": "How hard it is to leave again, including the export of the synonyms and the ranking rules that the shop team writes by hand",
+          "weight": 0.5
+        },
+        { "id": "s-known", "title": "The team knows it", "weight": 1 }
+      ],
+      "scores": [
+        {
+          "criterion": "s-typos",
+          "option": "db",
+          "score": 3,
+          "reason": "With trigrams, for words of five letters or more."
+        },
+        { "criterion": "s-typos", "option": "own", "score": 5 },
+        { "criterion": "s-typos", "option": "hosted", "score": 5 },
+        { "criterion": "s-typos", "option": "browser", "score": 2 },
+        { "criterion": "s-typos", "option": "like", "score": 1 },
+        { "criterion": "s-langs", "option": "db", "score": 4 },
+        { "criterion": "s-langs", "option": "own", "score": 5 },
+        { "criterion": "s-langs", "option": "hosted", "score": 4 },
+        { "criterion": "s-langs", "option": "browser", "score": 2 },
+        { "criterion": "s-langs", "option": "like", "score": 2 },
+        { "criterion": "s-fresh", "option": "db", "score": 5, "reason": "The same row." },
+        { "criterion": "s-fresh", "option": "own", "score": 4 },
+        { "criterion": "s-fresh", "option": "hosted", "score": 3 },
+        {
+          "criterion": "s-fresh",
+          "option": "browser",
+          "score": 1,
+          "reason": "The index is built at night."
+        },
+        { "criterion": "s-fresh", "option": "like", "score": 5 },
+        { "criterion": "s-run", "option": "db", "score": 5, "reason": "Nothing new to run." },
+        {
+          "criterion": "s-run",
+          "option": "own",
+          "score": 1,
+          "reason": "Three machines, and nobody has run one before."
+        },
+        { "criterion": "s-run", "option": "hosted", "score": 4 },
+        { "criterion": "s-run", "option": "browser", "score": 5 },
+        { "criterion": "s-run", "option": "like", "score": 5 },
+        { "criterion": "s-cost", "option": "db", "score": 5 },
+        { "criterion": "s-cost", "option": "own", "score": 2 },
+        { "criterion": "s-cost", "option": "hosted", "score": 2 },
+        { "criterion": "s-cost", "option": "browser", "score": 5 },
+        { "criterion": "s-cost", "option": "like", "score": 5 },
+        { "criterion": "s-leave", "option": "db", "score": 4 },
+        { "criterion": "s-leave", "option": "own", "score": 3 },
+        { "criterion": "s-leave", "option": "hosted", "score": 1 },
+        { "criterion": "s-leave", "option": "browser", "score": 5 },
+        { "criterion": "s-leave", "option": "like", "score": 5 },
+        { "criterion": "s-known", "option": "db", "score": 5 },
+        { "criterion": "s-known", "option": "own", "score": 1 },
+        { "criterion": "s-known", "option": "hosted", "score": 2 },
+        { "criterion": "s-known", "option": "browser", "score": 3 },
+        { "criterion": "s-known", "option": "like", "score": 5 }
+      ]
+    },
+    {
+      "id": "ask-search",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-search",
+          "prompt": "Which search does the site use?",
+          "kind": "single",
+          "options": [
+            { "id": "db", "title": "Full-text search in the database" },
+            { "id": "own", "title": "A search server that we run" },
+            { "id": "hosted", "title": "A search service that somebody else runs" },
+            { "id": "browser", "title": "An index in the browser" },
+            { "id": "like", "title": "What we have now" }
+          ],
+          "recommended": "db"
+        }
+      ]
+    },
+    {
+      "id": "tr-lower",
+      "type": "tradeoffs",
+      "title": "Points of pain from 0 to 10, lower is better",
+      "question": "q-print",
+      "scale": { "min": 0, "max": 10, "better": "lower" },
+      "criteria": [
+        { "id": "n-jam", "title": "Time lost to paper jams" },
+        { "id": "n-ink", "title": "Ink on hands" }
+      ],
+      "scores": [
+        { "criterion": "n-jam", "option": "thermal", "score": 1.5, "reason": "One jam a month." },
+        { "criterion": "n-jam", "option": "laser", "score": 7 },
+        { "criterion": "n-jam", "option": "hand", "score": 0, "reason": "A pen does not jam." },
+        { "criterion": "n-ink", "option": "thermal", "score": 0 },
+        { "criterion": "n-ink", "option": "laser", "score": 3 },
+        { "criterion": "n-ink", "option": "hand", "score": 10 }
+      ]
+    },
+    {
+      "id": "ask-print",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-print",
+          "prompt": "How do we print the labels?",
+          "kind": "single",
+          "options": [
+            { "id": "thermal", "title": "Thermal printer" },
+            { "id": "laser", "title": "Laser printer" },
+            { "id": "hand", "title": "By hand" }
+          ],
+          "recommended": "thermal"
+        }
+      ]
+    },
+    {
+      "id": "tr-closed",
+      "type": "tradeoffs",
+      "title": "A decision that is already made",
+      "question": "q-old",
+      "criteria": [
+        { "id": "o-run", "title": "Things to run", "weight": 2 },
+        { "id": "o-rate", "title": "Parcels a second" }
+      ],
+      "scores": [
+        { "criterion": "o-run", "option": "table", "score": 5 },
+        { "criterion": "o-run", "option": "broker", "score": 2 },
+        { "criterion": "o-rate", "option": "table", "score": 3 },
+        { "criterion": "o-rate", "option": "broker", "score": 5 }
+      ]
+    }
+  ]
+}

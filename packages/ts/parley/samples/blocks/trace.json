@@ -1,0 +1,132 @@
+{
+  "id": "trace",
+  "title": "Block sample: trace",
+  "summary": "Requests walked through candidates: a short one, a long one with its own outcome words, one where nothing fits, and one with long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "tc-price",
+      "type": "trace",
+      "title": "Where the delivery price came from",
+      "input": "Postcode TR9 4AA, 1,840 g, Tuesday 09:12",
+      "steps": [
+        {
+          "id": "pr-basket",
+          "title": "The basket",
+          "outcome": "skip",
+          "reason": "Holds no price yet."
+        },
+        {
+          "id": "pr-cache",
+          "title": "The cache",
+          "outcome": "cooling",
+          "reason": "The entry is 70 seconds old, and 60 is the limit."
+        },
+        {
+          "id": "pr-rates",
+          "title": "rates-service",
+          "outcome": "error",
+          "reason": "No answer in 800 ms.",
+          "detail": "The service was loading its table again. It does so after each deploy, and the load takes 40 seconds.",
+          "source": { "uri": "services/rates/client.ts" }
+        },
+        {
+          "id": "pr-table",
+          "title": "The table in the page",
+          "outcome": "chosen",
+          "reason": "4.95, the price for the mainland."
+        },
+        { "id": "pr-none", "title": "No price", "outcome": "skip", "reason": "Not reached." }
+      ]
+    },
+    {
+      "id": "tc-van",
+      "type": "trace",
+      "title": "Which van takes the parcel",
+      "input": "Parcel 88213: 60 x 40 x 40 cm, signed for, promised by 18:00",
+      "outcomes": {
+        "full": "bad",
+        "too-far": "warn",
+        "no-licence": "bad",
+        "fits": "ok",
+        "off-duty": "skip"
+      },
+      "steps": [
+        {
+          "id": "va-1",
+          "title": "Van 1",
+          "outcome": "full",
+          "reason": "4 litres free, and the parcel needs 96."
+        },
+        {
+          "id": "va-2",
+          "title": "Van 2",
+          "outcome": "off-duty",
+          "reason": "Back at the depot at 13:00."
+        },
+        {
+          "id": "va-3",
+          "title": "Van 3",
+          "outcome": "too-far",
+          "reason": "Would arrive at 18:40."
+        },
+        {
+          "id": "va-4",
+          "title": "Van 4",
+          "outcome": "no-licence",
+          "reason": "The parcel holds a gas bottle, and this driver has no paper for it."
+        },
+        {
+          "id": "va-5",
+          "title": "Van 5",
+          "outcome": "full",
+          "reason": "Room for the volume, not for the length."
+        },
+        {
+          "id": "va-6",
+          "title": "Van 6",
+          "outcome": "fits",
+          "reason": "Arrives at 16:20, with 210 litres free.",
+          "detail": "It is not the nearest van. Van 5 is nearer by 3 km.\n\nThe planner does not try to swap parcels between vans, so it never sees that one swap would free Van 5."
+        },
+        { "id": "va-7", "title": "Van 7", "outcome": "skip", "reason": "Not tried." },
+        { "id": "va-8", "title": "The bicycle", "outcome": "skip", "reason": "Not tried." }
+      ]
+    },
+    {
+      "id": "tc-none",
+      "type": "trace",
+      "title": "Nothing fits",
+      "steps": [
+        { "id": "no-stock", "title": "Our shelves", "outcome": "fail", "reason": "0 left." },
+        {
+          "id": "no-shop",
+          "title": "The shop",
+          "outcome": "fail",
+          "reason": "The last one is on the dummy in the window."
+        },
+        { "id": "no-maker", "title": "The maker", "outcome": "warn", "reason": "Three weeks." }
+      ]
+    },
+    {
+      "id": "tc-long",
+      "type": "trace",
+      "title": "Long names and long reasons",
+      "input": "A shopper searches for wasserdichtewanderstiefelfürbreitefüße on the German site, with the filter for wide feet set, and expects to see the boots that the start page shows in its largest picture",
+      "steps": [
+        {
+          "id": "lg-exact",
+          "title": "ExactProductNameMatchingStrategyWithLanguageSpecificNormalisation",
+          "outcome": "skip",
+          "reason": "No product has that name, because the shop team writes the name with spaces and the shopper wrote it as one word, which is right in German."
+        },
+        {
+          "id": "lg-parts",
+          "title": "Split the word into parts",
+          "outcome": "ok",
+          "reason": "wasserdichte, wanderstiefel, breite, füße: 14 boots."
+        }
+      ]
+    }
+  ]
+}

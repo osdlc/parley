@@ -1,0 +1,185 @@
+{
+  "id": "plan",
+  "title": "Block sample: plan",
+  "summary": "A one-phase plan, a plan with four phases in every status, gates and milestones, and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "pl-small",
+      "type": "plan",
+      "title": "New sign for the shop",
+      "phases": [
+        {
+          "id": "sp-1",
+          "title": "This week",
+          "workstreams": [
+            {
+              "id": "sw-1",
+              "title": "Sign",
+              "tasks": [
+                { "id": "st-1", "title": "Choose the words" },
+                { "id": "st-2", "title": "Order it" },
+                { "id": "st-3", "title": "Hang it" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pl-large",
+      "type": "plan",
+      "title": "The second warehouse",
+      "phases": [
+        {
+          "id": "p-plan",
+          "title": "Find the place",
+          "status": "done",
+          "milestone": "Lease signed",
+          "detail": "From March to May.",
+          "workstreams": [
+            {
+              "id": "w-place",
+              "title": "Building",
+              "tasks": [
+                { "id": "k-visit", "title": "Visit five buildings", "status": "done" },
+                {
+                  "id": "k-lease",
+                  "title": "Agree the lease",
+                  "status": "done",
+                  "milestone": "Lease signed",
+                  "gate": "The bank says yes"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p-build",
+          "title": "Fit it out",
+          "status": "doing",
+          "gate": "Lease signed",
+          "milestone": "First shelf in use",
+          "detail": "Three teams work side by side.",
+          "workstreams": [
+            {
+              "id": "w-floor",
+              "title": "Floor",
+              "detail": "Racks, doors and light.",
+              "tasks": [
+                { "id": "k-racks", "title": "Put up racks A to E", "status": "done" },
+                {
+                  "id": "k-cage",
+                  "title": "Build the oversize cage",
+                  "status": "doing",
+                  "detail": "The door came in the wrong size."
+                },
+                {
+                  "id": "k-dock",
+                  "title": "Paint the docks",
+                  "status": "todo",
+                  "gate": "The cage is finished"
+                }
+              ]
+            },
+            {
+              "id": "w-system",
+              "title": "Systems",
+              "detail": "What must run on the first day.",
+              "tasks": [
+                {
+                  "id": "k-net",
+                  "title": "Network to every dock",
+                  "status": "blocked",
+                  "detail": "The cable company has moved the date twice.",
+                  "gate": "Permit from the town"
+                },
+                {
+                  "id": "k-print",
+                  "title": "Label printers",
+                  "status": "todo",
+                  "source": { "uri": "services/dispatch/printers.ts" }
+                },
+                {
+                  "id": "k-stock",
+                  "title": "Stock count for two places",
+                  "status": "doing",
+                  "milestone": "Two counts, one number"
+                }
+              ]
+            },
+            {
+              "id": "w-people",
+              "title": "People",
+              "tasks": [
+                { "id": "k-hire", "title": "Hire six people", "status": "doing" },
+                { "id": "k-train", "title": "Train them at harbour north", "status": "todo" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p-trial",
+          "title": "Trial",
+          "status": "blocked",
+          "gate": "Network to every dock",
+          "milestone": "100 parcels in a day",
+          "workstreams": [
+            {
+              "id": "w-trial",
+              "title": "Trial run",
+              "tasks": [
+                { "id": "k-ten", "title": "Send ten parcels to ourselves", "status": "blocked" },
+                { "id": "k-hundred", "title": "Send 100 real parcels", "status": "todo" }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "p-open",
+          "title": "Open",
+          "status": "todo",
+          "gate": "No parcel lost in the trial",
+          "workstreams": [
+            {
+              "id": "w-open",
+              "title": "Opening",
+              "tasks": [
+                { "id": "k-half", "title": "Move half of the orders", "status": "todo" },
+                { "id": "k-party", "title": "Cake", "status": "todo" }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pl-long",
+      "type": "plan",
+      "title": "Long names",
+      "phases": [
+        {
+          "id": "lp-1",
+          "title": "PreparationOfTheCarrierContractRenewalNegotiation",
+          "gate": "The carrier has sent the new conditions in writing, and somebody who knows the old ones has marked each clause that is not the same",
+          "milestone": "A list of the clauses that we do not accept, with a sentence for each that says why",
+          "status": "todo",
+          "workstreams": [
+            {
+              "id": "lw-1",
+              "title": "Contracts and purchasing department, together with the people who load the vans",
+              "tasks": [
+                {
+                  "id": "lt-1",
+                  "title": "Compare CarrierContractWeightLimitDefinitionsForPalletisedGoods with the signs on the walls of all three depots",
+                  "status": "blocked",
+                  "gate": "Somebody finds last year's contract"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

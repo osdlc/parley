@@ -1,0 +1,214 @@
+{
+  "id": "checklist",
+  "title": "Block sample: checklist",
+  "summary": "All three layouts: a list, progress bars and a board, flat and in groups, with every state, weights, owners, links and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "cl-list",
+      "type": "checklist",
+      "title": "Before we close for the day",
+      "items": [
+        {
+          "id": "li-tills",
+          "title": "The three tills are counted",
+          "state": "done",
+          "owner": "Mara",
+          "evidence": "Till sheet 340"
+        },
+        { "id": "li-door", "title": "The back door is locked", "state": "doing", "owner": "Jonas" },
+        { "id": "li-alarm", "title": "The alarm is on", "state": "todo" },
+        {
+          "id": "li-goose",
+          "title": "The goose is out of the yard",
+          "state": "blocked",
+          "owner": "Jonas",
+          "detail": "It does not want to go.\n\nThe neighbour comes at seven."
+        },
+        {
+          "id": "li-snow",
+          "title": "The step is free of snow",
+          "state": "skip",
+          "detail": "No snow today."
+        }
+      ]
+    },
+    {
+      "id": "cl-groups",
+      "type": "checklist",
+      "title": "Ready to open the second warehouse",
+      "groups": [
+        {
+          "id": "cg-safe",
+          "title": "Safety",
+          "target": "2027-01-15",
+          "items": [
+            {
+              "id": "ga-exit",
+              "title": "Two ways out, both marked",
+              "state": "done",
+              "weight": 3,
+              "owner": "Ines",
+              "evidence": "Inspection of 4 December",
+              "href": "https://example.com/inspections/12"
+            },
+            {
+              "id": "ga-fire",
+              "title": "Extinguishers on every rack",
+              "state": "done",
+              "owner": "Ines"
+            },
+            { "id": "ga-drill", "title": "A drill with everybody", "state": "todo", "weight": 2 }
+          ]
+        },
+        {
+          "id": "cg-system",
+          "title": "Systems",
+          "target": "2027-02-01",
+          "items": [
+            {
+              "id": "gb-net",
+              "title": "Network at every dock",
+              "state": "blocked",
+              "weight": 3,
+              "owner": "Pavel",
+              "detail": "The cable company has moved the date twice."
+            },
+            {
+              "id": "gb-print",
+              "title": "Labels print at dock 1 to 4",
+              "state": "doing",
+              "owner": "Pavel",
+              "evidence": "services/dispatch/printers.test.ts",
+              "source": { "uri": "services/dispatch/printers.ts" }
+            },
+            { "id": "gb-old", "title": "The old printer is moved", "state": "skip" }
+          ]
+        },
+        {
+          "id": "cg-people",
+          "title": "People",
+          "items": [
+            { "id": "gc-hire", "title": "Six people hired", "state": "done" },
+            { "id": "gc-train", "title": "All of them trained", "state": "done" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl-progress",
+      "type": "checklist",
+      "title": "Progress by depot",
+      "layout": "progress",
+      "groups": [
+        {
+          "id": "pg-north",
+          "title": "Harbour north",
+          "target": "2026-12-20",
+          "items": [
+            { "id": "n1", "title": "New scanners", "state": "done" },
+            { "id": "n2", "title": "New labels", "state": "done" },
+            { "id": "n3", "title": "New vans", "state": "done" }
+          ]
+        },
+        {
+          "id": "pg-south",
+          "title": "Harbour south",
+          "target": "2027-01-31",
+          "items": [
+            { "id": "o1", "title": "New scanners", "state": "done", "weight": 2 },
+            { "id": "o2", "title": "New labels", "state": "doing" },
+            { "id": "o3", "title": "New vans", "state": "blocked" },
+            { "id": "o4", "title": "New floor", "state": "todo" }
+          ]
+        },
+        {
+          "id": "pg-hill",
+          "title": "The depot on the hill, which has one van, one door and no mobile network",
+          "items": [
+            { "id": "q1", "title": "New scanners", "state": "todo" },
+            { "id": "q2", "title": "New labels", "state": "skip" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cl-board",
+      "type": "checklist",
+      "title": "A board",
+      "layout": "board",
+      "items": [
+        {
+          "id": "bo-copy",
+          "title": "Words for the banner",
+          "state": "done",
+          "owner": "Mara",
+          "evidence": "web/content/banner.md"
+        },
+        {
+          "id": "bo-days",
+          "title": "Order days for each carrier",
+          "state": "done",
+          "owner": "Pavel"
+        },
+        { "id": "bo-mail", "title": "Email to open baskets", "state": "doing", "owner": "Mara" },
+        { "id": "bo-sign", "title": "Sign in the window", "state": "todo" },
+        { "id": "bo-wrap", "title": "Buy paper", "state": "todo", "owner": "Jonas" },
+        {
+          "id": "bo-price",
+          "title": "Price of gift wrap",
+          "state": "blocked",
+          "owner": "Ines",
+          "detail": "Waits for the answer to a question."
+        },
+        {
+          "id": "bo-music",
+          "title": "Music in the shop",
+          "state": "skip",
+          "detail": "Everybody said no."
+        }
+      ]
+    },
+    {
+      "id": "cl-board-groups",
+      "type": "checklist",
+      "title": "A board with groups and long names",
+      "layout": "board",
+      "groups": [
+        {
+          "id": "bg-web",
+          "title": "Site",
+          "target": "2027-03-01",
+          "items": [
+            {
+              "id": "bw-1",
+              "title": "DeliveryAreaPostcodeAvailabilityValidationService answers with the nearest shop",
+              "state": "doing",
+              "owner": "Checkout team, first half of the week",
+              "evidence": "services/delivery/areas/postcodes/availability/validation/service.integration.test.ts"
+            },
+            { "id": "bw-2", "title": "The message offers collection", "state": "todo" }
+          ]
+        },
+        {
+          "id": "bg-shop",
+          "title": "Shop",
+          "items": [
+            {
+              "id": "bs-1",
+              "title": "A shelf for parcels to collect, near the door but not in front of it, with room for a tent bag of 120 cm",
+              "state": "blocked",
+              "owner": "Jonas"
+            },
+            {
+              "id": "bs-2",
+              "title": "Collection hours on the door",
+              "state": "done",
+              "owner": "Mara"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

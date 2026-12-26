@@ -1,0 +1,114 @@
+{
+  "id": "steps",
+  "title": "Block sample: steps",
+  "summary": "Slide shows of two, four and five frames, with regions, folded text, a video frame and pictures of different shapes.",
+  "created": "2026-12-26",
+  "keep": true,
+  "blocks": [
+    {
+      "id": "walk",
+      "type": "steps",
+      "title": "From basket to order",
+      "caption": "The checkout, one page at a time",
+      "detail": "The shopper can go back at every step. Nothing is charged before the last button.",
+      "frames": [
+        {
+          "id": "basket",
+          "src": "x/cart.svg",
+          "alt": "A basket with three items and a total of 230.45",
+          "caption": "The basket",
+          "detail": "Three items. The delivery price is already in the total.",
+          "regions": [
+            {
+              "id": "total",
+              "title": "Total",
+              "box": { "x": 0.69, "y": 0.46, "w": 0.27, "h": 0.06 },
+              "detail": "Goods and delivery."
+            },
+            {
+              "id": "go",
+              "title": "Go to checkout",
+              "box": { "x": 0.705, "y": 0.58, "w": 0.238, "h": 0.084 }
+            }
+          ]
+        },
+        {
+          "id": "address",
+          "src": "x/address.svg",
+          "alt": "The address form with an error under the postcode",
+          "caption": "The address, with a postcode we do not deliver to",
+          "regions": [
+            {
+              "id": "error",
+              "title": "The error",
+              "box": { "x": 0.055, "y": 0.58, "w": 0.3, "h": 0.13 },
+              "detail": "Says what is wrong, not what to do."
+            }
+          ]
+        },
+        {
+          "id": "payment",
+          "src": "x/payment.svg",
+          "alt": "The payment page with card, bank transfer and pay on collection",
+          "caption": "Payment",
+          "source": { "uri": "web/checkout/Payment.vue" }
+        },
+        {
+          "id": "done",
+          "src": "x/confirmation.svg",
+          "alt": "The order page with a green tick",
+          "caption": "The order is placed"
+        }
+      ]
+    },
+    {
+      "id": "two",
+      "type": "steps",
+      "title": "Only two frames, no captions",
+      "frames": [
+        { "id": "wide", "src": "x/cart.svg", "alt": "The basket on a wide screen" },
+        { "id": "narrow", "src": "x/phone-basket.svg", "alt": "The basket on a phone" }
+      ]
+    },
+    {
+      "id": "mixed",
+      "type": "steps",
+      "title": "Pictures of different shapes, and a video",
+      "caption": "The frame should not jump as you step through",
+      "frames": [
+        {
+          "id": "map",
+          "src": "x/warehouse-map.svg",
+          "alt": "The floor plan of the warehouse",
+          "caption": "Very wide"
+        },
+        {
+          "id": "tall",
+          "src": "x/phone-basket.svg",
+          "alt": "The basket on a phone",
+          "caption": "Very tall"
+        },
+        {
+          "id": "clip",
+          "src": "x/apply-code.webm",
+          "alt": "A video: a discount code is typed and the total goes down",
+          "caption": "A video, three seconds long",
+          "detail": "The total changes when the last character is typed, before Apply is pressed."
+        },
+        {
+          "id": "still",
+          "src": "x/payment.svg",
+          "alt": "The payment page",
+          "caption": "The same page as a picture"
+        },
+        {
+          "id": "long",
+          "src": "x/address.svg",
+          "alt": "The address form",
+          "caption": "A long caption: the message comes from DeliveryAreaPostcodeAvailabilityValidationService, wraps over several lines on a phone, and must not push the buttons that move between the frames out of reach",
+          "detail": "Folded text under one frame only."
+        }
+      ]
+    }
+  ]
+}

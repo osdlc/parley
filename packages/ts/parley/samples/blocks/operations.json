@@ -1,0 +1,166 @@
+{
+  "id": "operations",
+  "title": "Block sample: operations",
+  "summary": "A small migration, a phased release with every risk level, locks and rollbacks, and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "op-small",
+      "type": "operations",
+      "title": "Add one column",
+      "language": "sql",
+      "operations": [
+        {
+          "id": "os-add",
+          "kind": "add-column",
+          "target": "returns.condition",
+          "title": "Add the column",
+          "code": "ALTER TABLE returns ADD COLUMN condition text;",
+          "before": "No column",
+          "after": "A column that is empty everywhere",
+          "detail": "It can be null, so the table is not rewritten.",
+          "risk": "low",
+          "locks": "A short exclusive lock, under 50 ms",
+          "reversible": true,
+          "rollback": "ALTER TABLE returns DROP COLUMN condition;"
+        },
+        {
+          "id": "os-fill",
+          "kind": "backfill",
+          "target": "returns.condition",
+          "title": "Fill in the old rows",
+          "code": "UPDATE returns SET condition = 'unknown' WHERE condition IS NULL;",
+          "detail": "About 90,000 rows, in one statement.",
+          "risk": "medium",
+          "reversible": true
+        }
+      ]
+    },
+    {
+      "id": "op-phases",
+      "type": "operations",
+      "title": "Move the parcels to a new database",
+      "phases": [
+        {
+          "id": "ph-copy",
+          "title": "Copy",
+          "detail": "The shop stays open.",
+          "ops": ["mv-create", "mv-copy", "mv-both"]
+        },
+        {
+          "id": "ph-switch",
+          "title": "Switch",
+          "detail": "On a Tuesday at 05:00.",
+          "ops": ["mv-stop", "mv-read", "mv-start"]
+        },
+        { "id": "ph-clean", "title": "Clean up", "ops": ["mv-drop"] }
+      ],
+      "operations": [
+        {
+          "id": "mv-create",
+          "kind": "create",
+          "target": "parcels-2",
+          "title": "Start the new database",
+          "code": "shopctl db create parcels-2 --size medium",
+          "detail": "Empty, and closed to everything but the copy job.",
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": "mv-copy",
+          "kind": "copy",
+          "target": "parcels",
+          "title": "Copy every row",
+          "code": "shopctl db copy parcels parcels-2 --batch 5000",
+          "before": "0 rows in the new database",
+          "after": "About 14 million rows",
+          "detail": "Takes 6 hours. It reads from the replica, so the shop does not slow down.\n\nIf it stops, start it again; it goes on from the last batch.",
+          "risk": "medium",
+          "locks": "None",
+          "reversible": true,
+          "rollback": "Drop the new database and start over.",
+          "source": { "uri": "services/dispatch/jobs/copy_parcels.ts" }
+        },
+        {
+          "id": "mv-both",
+          "kind": "deploy",
+          "target": "dispatch-worker",
+          "title": "Write to both",
+          "detail": "From here on each change goes to both databases, the old one first.",
+          "risk": "medium",
+          "reversible": true,
+          "rollback": "Set `PARCELS_WRITE` to `old`.",
+          "warnings": [
+            "A write that fails in the new database is logged and not tried again.",
+            "Compare the two before the switch."
+          ]
+        },
+        {
+          "id": "mv-stop",
+          "kind": "pause",
+          "target": "dispatch-worker",
+          "title": "Stop the worker",
+          "code": "shopctl scale dispatch-worker 0",
+          "detail": "No labels print for about four minutes.",
+          "risk": "low",
+          "locks": "The queue holds all messages",
+          "reversible": true
+        },
+        {
+          "id": "mv-read",
+          "kind": "switch",
+          "target": "PARCELS_READ",
+          "title": "Read from the new database",
+          "code": "shopctl set PARCELS_READ=new PARCELS_WRITE=new",
+          "before": "Reads from the old one",
+          "after": "Reads and writes in the new one",
+          "detail": "This is the moment that counts.",
+          "risk": "high",
+          "reversible": false,
+          "rollback": "Copy the rows written since the switch back by hand. There are about 40 a minute, so decide within ten minutes.",
+          "warnings": ["After this, the old database is out of date."]
+        },
+        {
+          "id": "mv-start",
+          "kind": "resume",
+          "target": "dispatch-worker",
+          "title": "Start the worker again",
+          "code": "shopctl scale dispatch-worker 3",
+          "detail": "The queue empties in about two minutes.",
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": "mv-drop",
+          "kind": "drop",
+          "target": "parcels",
+          "title": "Drop the old database",
+          "code": "shopctl db drop parcels --yes",
+          "detail": "After 30 days.",
+          "risk": "high",
+          "reversible": false,
+          "rollback": "Restore last night's backup, which takes 3 hours."
+        }
+      ]
+    },
+    {
+      "id": "op-long",
+      "type": "operations",
+      "title": "Long names",
+      "operations": [
+        {
+          "id": "ol-one",
+          "kind": "configuration-synchronisation-override",
+          "target": "services.dispatch.printers.configuration.synchronisation.overwrite_paper_size_from_central_settings",
+          "title": "Switch off the nightly synchronisation of the paper size for every printer at every dock, until the fault that loses a size set by hand is repaired",
+          "code": "shopctl set DISPATCH_LABEL_PRINTER_CONFIGURATION_SYNCHRONISATION_OVERWRITE_PAPER_SIZE_FROM_CENTRAL_SETTINGS=false --service dispatch-worker --environment production --reason \"first 30 labels of the morning come out on the wrong paper\"",
+          "detail": "The line above is one command.",
+          "risk": "low",
+          "locks": "None",
+          "reversible": true,
+          "rollback": "Set it to true."
+        }
+      ]
+    }
+  ]
+}

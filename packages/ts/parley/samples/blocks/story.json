@@ -1,0 +1,116 @@
+{
+  "id": "story",
+  "title": "Block sample: story",
+  "summary": "Screenshots side by side: one, two, four, a video, marked regions and long captions. The last block names a live Storybook story, which needs a Storybook on port 6006.",
+  "created": "2026-12-26",
+  "keep": true,
+  "storybook": "http://localhost:6006",
+  "storybookStart": "npm run storybook",
+  "blocks": [
+    {
+      "id": "st-two",
+      "type": "story",
+      "title": "Before and after an error",
+      "caption": "The same form, filled in and refused",
+      "detail": "The button goes grey as soon as the postcode is known to be wrong.",
+      "shots": [
+        { "path": "x/payment.svg", "caption": "All is well" },
+        { "path": "x/address.svg", "caption": "The postcode is refused" }
+      ]
+    },
+    {
+      "id": "st-one",
+      "type": "story",
+      "title": "One shot, written as a path",
+      "shots": ["x/confirmation.svg"]
+    },
+    {
+      "id": "st-four",
+      "type": "story",
+      "title": "Four shots: the whole checkout",
+      "caption": "Read from left to right",
+      "shots": [
+        { "path": "x/cart.svg", "caption": "1. Basket" },
+        { "path": "x/address.svg", "caption": "2. Address" },
+        { "path": "x/payment.svg", "caption": "3. Payment" },
+        { "path": "x/confirmation.svg", "caption": "4. Done" }
+      ]
+    },
+    {
+      "id": "st-video",
+      "type": "story",
+      "title": "A short video beside a picture",
+      "caption": "A discount code takes the total from 230.45 to 207.90",
+      "shots": [
+        { "path": "x/apply-code.webm", "caption": "Typing the code" },
+        { "path": "x/payment.svg", "caption": "Before" }
+      ]
+    },
+    {
+      "id": "st-regions",
+      "type": "story",
+      "title": "Shots with marked regions",
+      "shots": [
+        {
+          "id": "desk",
+          "path": "x/cart.svg",
+          "caption": "On a wide screen",
+          "regions": [
+            {
+              "id": "summary",
+              "title": "Summary beside the list",
+              "box": { "x": 0.68, "y": 0.23, "w": 0.29, "h": 0.48 },
+              "detail": "Stays in view."
+            }
+          ]
+        },
+        {
+          "id": "phone",
+          "path": "x/phone-basket.svg",
+          "caption": "On a phone",
+          "regions": [
+            {
+              "id": "bar",
+              "title": "Summary in a bar at the bottom",
+              "box": { "x": 0, "y": 0.857, "w": 1, "h": 0.143 },
+              "detail": "Only the total and the button fit."
+            },
+            {
+              "id": "list",
+              "title": "The list",
+              "box": { "x": 0.05, "y": 0.175, "w": 0.9, "h": 0.4 }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "st-long",
+      "type": "story",
+      "title": "Long captions",
+      "shots": [
+        {
+          "path": "x/address.svg",
+          "caption": "The error comes from DeliveryAreaPostcodeAvailabilityValidationService and shows under the field, not at the top of the page"
+        },
+        { "path": "x/cart.svg", "caption": "Basket" }
+      ]
+    },
+    {
+      "id": "st-live",
+      "type": "story",
+      "title": "A live story",
+      "caption": "With no Storybook running, the page says how to start one",
+      "stories": [
+        {
+          "id": "checkout-discount-code--applied",
+          "title": "Code applied",
+          "height": 320,
+          "width": 800,
+          "globals": "theme:dark"
+        }
+      ],
+      "shots": [{ "path": "x/payment.svg", "caption": "The same state as a picture" }]
+    }
+  ]
+}

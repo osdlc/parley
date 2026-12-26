@@ -1,0 +1,199 @@
+{
+  "id": "workflow",
+  "title": "Block sample: workflow",
+  "summary": "Flowcharts with one lane, four lanes, every kind of step, branches, loops back, durations, artifacts and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "wf-small",
+      "type": "workflow",
+      "title": "Opening the shop",
+      "trigger": "08:45 on a working day",
+      "lanes": [{ "id": "sm-lead", "title": "Shop lead" }],
+      "steps": [
+        {
+          "id": "sm-alarm",
+          "title": "Switch off the alarm",
+          "lane": "sm-lead",
+          "kind": "start",
+          "summary": "Within 30 seconds of the door."
+        },
+        {
+          "id": "sm-tills",
+          "title": "Start the tills",
+          "lane": "sm-lead",
+          "kind": "action",
+          "summary": "All three, left to right.",
+          "duration": "5 min"
+        },
+        {
+          "id": "sm-open",
+          "title": "Turn the sign",
+          "lane": "sm-lead",
+          "kind": "end",
+          "summary": "At nine, not before."
+        }
+      ]
+    },
+    {
+      "id": "wf-return",
+      "type": "workflow",
+      "title": "What happens to a returned parcel",
+      "trigger": "a van unloads at goods in",
+      "lanes": [
+        { "id": "ln-shopper", "title": "Shopper" },
+        { "id": "ln-desk", "title": "Returns desk", "detail": "Two people, from 07:00 to 16:00." },
+        { "id": "ln-lead", "title": "Lead" },
+        {
+          "id": "ln-system",
+          "title": "returns-api",
+          "detail": "The service, and its job at night."
+        }
+      ],
+      "steps": [
+        {
+          "id": "rt-scan",
+          "title": "Scan the slip",
+          "lane": "ln-desk",
+          "kind": "start",
+          "summary": "Sets `received_at` and sends the email.",
+          "duration": "10 s",
+          "artifacts": ["A scan", "An email to the shopper"]
+        },
+        {
+          "id": "rt-match",
+          "title": "Does the order exist?",
+          "lane": "ln-system",
+          "kind": "decision",
+          "summary": "Looks for the number on the slip.",
+          "next": [
+            { "to": "rt-open", "when": "yes" },
+            { "to": "rt-ask", "when": "no" }
+          ]
+        },
+        {
+          "id": "rt-ask",
+          "title": "Ask the shopper",
+          "lane": "ln-shopper",
+          "kind": "wait",
+          "summary": "Two emails, three days apart.",
+          "duration": "≤ 6 days",
+          "next": [
+            { "to": "rt-match", "when": "answered" },
+            { "to": "rt-shelf", "when": "no answer" }
+          ],
+          "warnings": ["The refund date we promised does not move while we wait."]
+        },
+        {
+          "id": "rt-open",
+          "title": "Open it and look",
+          "lane": "ln-desk",
+          "kind": "action",
+          "summary": "A person decides if the item can be sold again.",
+          "detail": "The desk looks at the seams, the zips and the soles.\n\nA water filter with a broken seal is always refused.",
+          "duration": "4 min",
+          "artifacts": ["A condition", "Two photos"]
+        },
+        {
+          "id": "rt-good",
+          "title": "In good order?",
+          "lane": "ln-desk",
+          "kind": "decision",
+          "summary": "Unopened and clean items go straight on.",
+          "next": [
+            { "to": "rt-refund", "when": "yes" },
+            { "to": "rt-lead", "when": "marked or broken" }
+          ]
+        },
+        {
+          "id": "rt-lead",
+          "title": "Hand it to the lead",
+          "lane": "ln-lead",
+          "kind": "handoff",
+          "summary": "The lead sets the share and writes the reason.",
+          "duration": "≤ 1 day",
+          "next": [
+            { "to": "rt-refund", "when": "any refund" },
+            { "to": "rt-back", "when": "none" }
+          ]
+        },
+        {
+          "id": "rt-refund",
+          "title": "Send the refund",
+          "lane": "ln-system",
+          "kind": "action",
+          "summary": "The job at 02:00 sends all of them in one file.",
+          "source": { "uri": "services/returns/refund_job.ts" },
+          "artifacts": ["A line in the bank file"],
+          "next": [{ "to": "rt-done" }]
+        },
+        {
+          "id": "rt-back",
+          "title": "Send the item back",
+          "lane": "ln-desk",
+          "kind": "action",
+          "summary": "With a letter that gives the reason.",
+          "next": [{ "to": "rt-done" }]
+        },
+        {
+          "id": "rt-shelf",
+          "title": "Put it on the lost shelf",
+          "lane": "ln-desk",
+          "kind": "end",
+          "summary": "For 90 days, then to charity."
+        },
+        {
+          "id": "rt-done",
+          "title": "Close the return",
+          "lane": "ln-system",
+          "kind": "end",
+          "summary": "The shopper sees it as finished."
+        }
+      ]
+    },
+    {
+      "id": "wf-long",
+      "type": "workflow",
+      "title": "Long names in every place",
+      "trigger": "the carrier sends a CarrierContractRenewalNotificationWithChangedConditions, which happens once a year in the second week of November",
+      "lanes": [
+        { "id": "lo-legal", "title": "Contracts and purchasing department" },
+        { "id": "lo-word", "title": "WarehouseOperationsCoordination" }
+      ],
+      "steps": [
+        {
+          "id": "lo-read",
+          "title": "Read the whole contract, and compare each clause with the one from last year",
+          "lane": "lo-legal",
+          "kind": "start",
+          "summary": "Every clause, because the carrier does not mark what it changed, and last year clause 14.2 moved from 25 to 30 kilograms with no word about it."
+        },
+        {
+          "id": "lo-decide",
+          "title": "DoesAnyClauseChangeTheWeightLimits?",
+          "lane": "lo-word",
+          "kind": "decision",
+          "summary": "The weight limits are printed on the walls.",
+          "next": [
+            { "to": "lo-print", "when": "at least one weight limit is not the same as last year" },
+            { "to": "lo-sign", "when": "no" }
+          ]
+        },
+        {
+          "id": "lo-print",
+          "title": "Print the wall signs again",
+          "lane": "lo-word",
+          "kind": "action",
+          "summary": "Eleven signs in two languages."
+        },
+        {
+          "id": "lo-sign",
+          "title": "Sign",
+          "lane": "lo-legal",
+          "kind": "end",
+          "summary": "Before 1 December."
+        }
+      ]
+    }
+  ]
+}

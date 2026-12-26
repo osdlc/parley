@@ -1,0 +1,191 @@
+{
+  "id": "matrix",
+  "title": "Block sample: matrix",
+  "summary": "Small and wide grids with every cell state, reasons, hints, links, a default state and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "mx-small",
+      "type": "matrix",
+      "title": "Which delivery works where",
+      "rowsTitle": "Service",
+      "columnsTitle": "Area",
+      "rows": [
+        { "id": "r-next", "title": "Next day", "detail": "Ordered before 16:00." },
+        { "id": "r-slow", "title": "Three days" },
+        { "id": "r-collect", "title": "Collect from the shop" }
+      ],
+      "columns": [
+        { "id": "c-main", "title": "Mainland" },
+        { "id": "c-isles", "title": "Islands", "detail": "All of them, by ferry." },
+        { "id": "c-abroad", "title": "Abroad" }
+      ],
+      "cells": [
+        { "row": "r-next", "column": "c-main", "state": "valid" },
+        {
+          "row": "r-next",
+          "column": "c-isles",
+          "state": "warn",
+          "reason": "The ferry does not sail in a storm.",
+          "hint": "Say two days from November to March."
+        },
+        {
+          "row": "r-next",
+          "column": "c-abroad",
+          "state": "error",
+          "reason": "The checkout offers it, and no carrier does it.",
+          "hint": "Hide it when the country is not ours.",
+          "href": "https://example.com/issues/881"
+        },
+        { "row": "r-slow", "column": "c-main", "state": "valid" },
+        {
+          "row": "r-slow",
+          "column": "c-isles",
+          "state": "valid",
+          "href": "https://example.com/carriers/ferry"
+        },
+        {
+          "row": "r-slow",
+          "column": "c-abroad",
+          "state": "warn",
+          "reason": "Customs can add a week."
+        },
+        { "row": "r-collect", "column": "c-main", "state": "valid" }
+      ]
+    },
+    {
+      "id": "mx-wide",
+      "type": "matrix",
+      "title": "Which service uses which part: 10 by 12",
+      "rowsTitle": "Service",
+      "columnsTitle": "Shared part",
+      "default": "valid",
+      "rows": [
+        { "id": "w-web", "title": "web" },
+        { "id": "w-basket", "title": "basket-service" },
+        { "id": "w-rates", "title": "rates-service" },
+        { "id": "w-dispatch", "title": "dispatch-worker" },
+        { "id": "w-returns", "title": "returns-api" },
+        { "id": "w-mail", "title": "mail-sender" },
+        { "id": "w-search", "title": "search" },
+        { "id": "w-stock", "title": "stock-count" },
+        { "id": "w-till", "title": "till-sync" },
+        { "id": "w-report", "title": "reports" }
+      ],
+      "columns": [
+        { "id": "p-log", "title": "Logging" },
+        { "id": "p-trace", "title": "Tracing" },
+        { "id": "p-metrics", "title": "Metrics" },
+        { "id": "p-retry", "title": "Retry" },
+        { "id": "p-auth", "title": "Sign-in" },
+        { "id": "p-flags", "title": "Flags" },
+        { "id": "p-config", "title": "Config" },
+        { "id": "p-health", "title": "Health check" },
+        { "id": "p-limits", "title": "Rate limits" },
+        { "id": "p-money", "title": "Money type" },
+        { "id": "p-dates", "title": "Date rules" },
+        { "id": "p-backup", "title": "Backup" }
+      ],
+      "cells": [
+        { "row": "w-web", "column": "p-backup", "state": "skip", "reason": "Holds no data." },
+        {
+          "row": "w-web",
+          "column": "p-money",
+          "state": "warn",
+          "reason": "Two pages still round with floating point numbers."
+        },
+        { "row": "w-rates", "column": "p-backup", "state": "skip" },
+        { "row": "w-rates", "column": "p-auth", "state": "skip" },
+        {
+          "row": "w-dispatch",
+          "column": "p-retry",
+          "state": "error",
+          "reason": "Has its own retry loop, which never stops.",
+          "hint": "Use `retry` from the shared package."
+        },
+        {
+          "row": "w-mail",
+          "column": "p-limits",
+          "state": "error",
+          "reason": "No limit. A loop sent 3,000 mails in October."
+        },
+        { "row": "w-mail", "column": "p-money", "state": "skip" },
+        {
+          "row": "w-search",
+          "column": "p-trace",
+          "state": "warn",
+          "reason": "Drops the trace id."
+        },
+        {
+          "row": "w-till",
+          "column": "p-health",
+          "state": "warn",
+          "reason": "Says it is healthy with no network."
+        },
+        {
+          "row": "w-till",
+          "column": "p-config",
+          "state": "error",
+          "reason": "The settings are typed into each till."
+        },
+        { "row": "w-report", "column": "p-limits", "state": "skip" },
+        {
+          "row": "w-report",
+          "column": "p-dates",
+          "state": "warn",
+          "reason": "Weeks start on Sunday."
+        }
+      ]
+    },
+    {
+      "id": "mx-long",
+      "type": "matrix",
+      "title": "Long names on both sides",
+      "rowsTitle": "Rule from the carrier contract",
+      "columnsTitle": "Place that must follow it",
+      "rows": [
+        {
+          "id": "l-weight",
+          "title": "A parcel heavier than 30 kilograms travels on a pallet and needs a person at the door who can sign for it",
+          "detail": "Clause 14.2."
+        },
+        {
+          "id": "l-word",
+          "title": "HazardousMaterialsDeclarationRequirement",
+          "detail": "Gas for camping stoves."
+        },
+        { "id": "l-photo", "title": "Photograph" }
+      ],
+      "columns": [
+        { "id": "l-check", "title": "Checkout, before the shopper pays" },
+        { "id": "l-label", "title": "DispatchLabelPrinterConfiguration" },
+        { "id": "l-van", "title": "Van" }
+      ],
+      "cells": [
+        {
+          "row": "l-weight",
+          "column": "l-check",
+          "state": "error",
+          "reason": "The checkout does not know the weight of a set, because the weight belongs to its parts and nobody adds them up.",
+          "hint": "Add up the parts when the set is saved in the catalogue."
+        },
+        { "row": "l-weight", "column": "l-label", "state": "valid" },
+        {
+          "row": "l-word",
+          "column": "l-label",
+          "state": "warn",
+          "reason": "The label has the sign, but it is 8 mm high and the contract says 10 mm."
+        },
+        { "row": "l-photo", "column": "l-van", "state": "valid" }
+      ]
+    },
+    {
+      "id": "mx-one",
+      "type": "matrix",
+      "title": "One row, one column",
+      "rows": [{ "id": "o-row", "title": "Shop" }],
+      "columns": [{ "id": "o-col", "title": "Open" }],
+      "cells": [{ "row": "o-row", "column": "o-col", "state": "valid" }]
+    }
+  ]
+}

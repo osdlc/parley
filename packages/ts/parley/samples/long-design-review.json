@@ -1,0 +1,2575 @@
+{
+  "id": "long-design-review",
+  "title": "Hold a delivery slot while the shopper pays",
+  "summary": "Design review for Larkspur Grocery: a shopper who picks a delivery slot keeps it for ten minutes. It covers the problem, the design, the data, the screens, the rollout and the points that are still open.",
+  "created": "2026-12-26",
+  "revision": 3,
+  "questions": [
+    {
+      "id": "q-approve",
+      "prompt": "Can Mill Street start on 16 February?",
+      "kind": "single",
+      "priority": "blocking",
+      "group": "Verdict",
+      "options": [
+        {
+          "id": "yes",
+          "title": "Yes, as written"
+        },
+        {
+          "id": "changes",
+          "title": "Yes, after the changes I ask for"
+        },
+        {
+          "id": "no",
+          "title": "No"
+        }
+      ]
+    },
+    {
+      "id": "q-missing",
+      "prompt": "What did this review forget?",
+      "kind": "text",
+      "group": "Verdict"
+    },
+    {
+      "id": "q-abuse",
+      "prompt": "What should we do about a person who holds slots and never pays?",
+      "kind": "text",
+      "priority": "low",
+      "group": "Behaviour",
+      "about": "fa-abuse"
+    },
+    {
+      "id": "q-owner",
+      "prompt": "Who looks after `slots-api` after the launch?",
+      "kind": "single",
+      "group": "Rollout",
+      "about": "pn-phase-text",
+      "options": [
+        {
+          "id": "checkout",
+          "title": "The checkout team"
+        },
+        {
+          "id": "delivery",
+          "title": "The delivery team"
+        },
+        {
+          "id": "both",
+          "title": "Both, one month each"
+        }
+      ],
+      "recommended": "delivery"
+    }
+  ],
+  "blocks": [
+    {
+      "id": "h-short",
+      "type": "heading",
+      "level": 1,
+      "title": "The short version"
+    },
+    {
+      "id": "sv-text",
+      "type": "prose",
+      "text": "A shopper fills a basket, picks a slot, and goes to pay. Payment takes four minutes on average. In that time somebody else can take the last place in the slot, and the shopper hears about it only after typing the card number.\n\nWe want to **hold** the place for ten minutes from the moment the shopper picks it. If the shopper pays, the hold becomes a booking. If not, it ends by itself and the place is free again."
+    },
+    {
+      "id": "sv-ask",
+      "type": "prose",
+      "tone": "note",
+      "title": "What we ask of you",
+      "text": "Read the first four sections, then answer the two blocking questions. The rest can wait for a second reading; each question sits next to the part it is about."
+    },
+    {
+      "id": "sv-numbers",
+      "type": "metrics",
+      "title": "What we expect",
+      "columns": [
+        {
+          "id": "now",
+          "title": "Today"
+        },
+        {
+          "id": "goal",
+          "title": "Goal"
+        }
+      ],
+      "measures": [
+        {
+          "id": "mx-lost",
+          "title": "Orders that lose their slot",
+          "unit": "%",
+          "better": "lower",
+          "values": {
+            "now": 3.1,
+            "goal": 0.2
+          }
+        },
+        {
+          "id": "mx-left",
+          "title": "Of those, shoppers who leave",
+          "unit": "%",
+          "better": "lower",
+          "values": {
+            "now": 41,
+            "goal": 41
+          }
+        },
+        {
+          "id": "mx-calls",
+          "title": "Calls to support a week",
+          "better": "lower",
+          "values": {
+            "now": 180,
+            "goal": 30
+          }
+        },
+        {
+          "id": "mx-full",
+          "title": "Places used in a slot",
+          "unit": "%",
+          "better": "higher",
+          "values": {
+            "now": 94,
+            "goal": 93
+          },
+          "threshold": {
+            "warn": 2,
+            "bad": 5
+          }
+        }
+      ]
+    },
+    {
+      "id": "h-problem",
+      "type": "heading",
+      "level": 1,
+      "title": "The problem"
+    },
+    {
+      "id": "h-shopper",
+      "type": "heading",
+      "level": 2,
+      "title": "What the shopper sees"
+    },
+    {
+      "id": "pr-story",
+      "type": "prose",
+      "text": "Larkspur has 14 stores and delivers about 9,400 orders a day. A slot is two hours long. Each store has a number of places in each slot, which is the number of vans times the stops a van can make.\n\nThe page shows a slot as free when at least one place is left. It shows the state at the moment the page was opened. A shopper who reads the list for three minutes looks at old news."
+    },
+    {
+      "id": "pr-quote",
+      "type": "prose",
+      "tone": "quote",
+      "text": "I chose Sunday morning. I paid. Then it said that Sunday was gone and would Wednesday be fine. It was for a birthday. On Sunday.",
+      "cite": "A shopper, in a call on 22 November"
+    },
+    {
+      "id": "pr-chart",
+      "type": "chart",
+      "title": "Orders that lost their slot, by day",
+      "mark": "bar",
+      "x": "day",
+      "y": ["lost"],
+      "columns": [
+        {
+          "id": "day",
+          "title": "Day"
+        },
+        {
+          "id": "lost",
+          "title": "Lost slots",
+          "kind": "number"
+        }
+      ],
+      "rows": [
+        {
+          "id": "lo-mon",
+          "cells": {
+            "day": "Mon",
+            "lost": 140
+          }
+        },
+        {
+          "id": "lo-tue",
+          "cells": {
+            "day": "Tue",
+            "lost": 118
+          }
+        },
+        {
+          "id": "lo-wed",
+          "cells": {
+            "day": "Wed",
+            "lost": 131
+          }
+        },
+        {
+          "id": "lo-thu",
+          "cells": {
+            "day": "Thu",
+            "lost": 262
+          }
+        },
+        {
+          "id": "lo-fri",
+          "cells": {
+            "day": "Fri",
+            "lost": 604
+          }
+        },
+        {
+          "id": "lo-sat",
+          "cells": {
+            "day": "Sat",
+            "lost": 571
+          }
+        },
+        {
+          "id": "lo-sun",
+          "cells": {
+            "day": "Sun",
+            "lost": 214
+          }
+        }
+      ],
+      "lines": [
+        {
+          "id": "ln-avg",
+          "title": "average",
+          "at": 291
+        }
+      ]
+    },
+    {
+      "id": "pr-chart-text",
+      "type": "prose",
+      "text": "Friday and Saturday make more than half of it. On those days people order for the weekend, and everybody wants the same three slots."
+    },
+    {
+      "id": "h-cost",
+      "type": "heading",
+      "level": 2,
+      "title": "What it costs"
+    },
+    {
+      "id": "co-text",
+      "type": "prose",
+      "text": "About 290 orders a day lose their slot. In 41% of the cases the shopper leaves and does not come back that day. With an average basket of 84, that is about 10,000 a day in orders that were ready to be paid."
+    },
+    {
+      "id": "co-table",
+      "type": "table",
+      "title": "Where the money goes",
+      "columns": [
+        {
+          "id": "what",
+          "title": "What"
+        },
+        {
+          "id": "count",
+          "title": "A day",
+          "kind": "number"
+        },
+        {
+          "id": "each",
+          "title": "Each",
+          "kind": "number",
+          "unit": "EUR"
+        },
+        {
+          "id": "sure",
+          "title": "How sure",
+          "kind": "state"
+        }
+      ],
+      "states": {
+        "measured": "ok",
+        "estimate": "warn",
+        "guess": "skip"
+      },
+      "rows": [
+        {
+          "id": "cr-orders",
+          "cells": {
+            "what": "Orders that are given up",
+            "count": 119,
+            "each": 84,
+            "sure": "measured"
+          }
+        },
+        {
+          "id": "cr-calls",
+          "cells": {
+            "what": "Calls to support",
+            "count": 26,
+            "each": 6.5,
+            "sure": "measured"
+          }
+        },
+        {
+          "id": "cr-refund",
+          "cells": {
+            "what": "Refunds of a payment that went through",
+            "count": 31,
+            "each": 1.2,
+            "sure": "estimate"
+          },
+          "detail": "The bank charges for each refund. We took the price from the contract, not from the bills."
+        },
+        {
+          "id": "cr-trust",
+          "cells": {
+            "what": "Shoppers who never come back",
+            "sure": "guess"
+          }
+        }
+      ]
+    },
+    {
+      "id": "h-today",
+      "type": "heading",
+      "level": 1,
+      "title": "How it works today"
+    },
+    {
+      "id": "td-text",
+      "type": "prose",
+      "text": "The slot is a field on the basket until the payment goes through. Only then does `orders-api` ask `slots-api` for a place. Between the two, nothing is reserved."
+    },
+    {
+      "id": "h-path",
+      "type": "heading",
+      "level": 2,
+      "title": "The path of one order"
+    },
+    {
+      "id": "td-flow",
+      "type": "code-flow",
+      "title": "From the pay button to a booking",
+      "language": "ts",
+      "entry": "POST /orders, from the payment page",
+      "steps": [
+        {
+          "id": "tf-route",
+          "title": "Read the order",
+          "symbol": "orders.create",
+          "kind": "call",
+          "depth": 0,
+          "summary": "The slot id comes from the basket."
+        },
+        {
+          "id": "tf-pay",
+          "title": "Take the money",
+          "symbol": "payments.charge",
+          "kind": "await",
+          "depth": 1,
+          "summary": "About two seconds, more when the bank asks for a code."
+        },
+        {
+          "id": "tf-book",
+          "title": "Ask for a place",
+          "symbol": "slots.book",
+          "kind": "await",
+          "depth": 1,
+          "summary": "The first moment at which the slot can say no.",
+          "code": "const booked = await slots.book(basket.slotId, order.id)",
+          "source": {
+            "uri": "services/orders/create.ts",
+            "range": {
+              "start": {
+                "line": 57,
+                "character": 0
+              },
+              "end": {
+                "line": 58,
+                "character": 0
+              }
+            }
+          },
+          "next": [
+            {
+              "to": "tf-full",
+              "when": "no place left"
+            },
+            {
+              "to": "tf-ok"
+            }
+          ],
+          "warnings": ["The money is already taken."]
+        },
+        {
+          "id": "tf-full",
+          "title": "The slot is full",
+          "symbol": "payments.refund",
+          "kind": "error",
+          "depth": 1,
+          "summary": "Refund, and tell the shopper to pick again."
+        },
+        {
+          "id": "tf-ok",
+          "title": "Done",
+          "symbol": "orders.create",
+          "kind": "return",
+          "depth": 0,
+          "summary": "The order has a place."
+        }
+      ]
+    },
+    {
+      "id": "td-warn",
+      "type": "prose",
+      "tone": "warn",
+      "text": "The refund in step 4 can fail. Last month 11 shoppers paid, got no slot, and waited more than a week for their money."
+    },
+    {
+      "id": "h-count",
+      "type": "heading",
+      "level": 2,
+      "title": "How a place is counted"
+    },
+    {
+      "id": "td-count",
+      "type": "prose",
+      "text": "Each row in `slot_capacity` holds a number of places left. Booking takes one off with a condition, so two bookings can never share the last place. This part works well, and the design keeps it."
+    },
+    {
+      "id": "td-sql",
+      "type": "annotated-text",
+      "title": "The query that takes a place",
+      "language": "sql",
+      "text": "UPDATE slot_capacity\nSET places_left = places_left - 1\nWHERE store_id = $1\n  AND slot_id = $2\n  AND places_left > 0\nRETURNING places_left;",
+      "steps": [
+        {
+          "id": "ts-minus",
+          "title": "Take one off",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "places_left = places_left - 1"
+          },
+          "summary": "The database does the sum, not the service.",
+          "detail": "Two requests at the same time wait for each other on the row."
+        },
+        {
+          "id": "ts-guard",
+          "title": "Never below zero",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "places_left > 0"
+          },
+          "summary": "A full slot changes no row.",
+          "detail": "The service reads \"no row\" as \"full\".",
+          "warnings": [
+            "It also gets no row for a slot that does not exist. Both look the same to the shopper."
+          ]
+        },
+        {
+          "id": "ts-return",
+          "title": "Say what is left",
+          "anchor": {
+            "type": "TextQuoteSelector",
+            "exact": "RETURNING places_left"
+          },
+          "summary": "The page can show \"2 left\" with no second query.",
+          "detail": "Nobody uses it yet."
+        }
+      ]
+    },
+    {
+      "id": "h-tried",
+      "type": "heading",
+      "level": 2,
+      "title": "What we tried before"
+    },
+    {
+      "id": "td-tried",
+      "type": "timeline",
+      "title": "Four attempts",
+      "events": [
+        {
+          "id": "te-poll",
+          "at": "2025-09-02",
+          "title": "The page asks for free slots every 30 seconds",
+          "tone": "warn",
+          "summary": "Lost slots went from 3.6% to 3.3%, and the load on slots-api doubled."
+        },
+        {
+          "id": "te-order",
+          "at": "2026-02-17",
+          "title": "Ask for the place before the payment",
+          "tone": "bad",
+          "detail": "A payment that failed left the place taken, with nothing to give it back. On the first Friday 212 places were lost to nobody.\n\nWe took it back after three days."
+        },
+        {
+          "id": "te-poll-off",
+          "at": "2026-03-01",
+          "title": "Ask every 60 seconds instead",
+          "tone": "skip"
+        },
+        {
+          "id": "te-spare",
+          "at": "2026-08-11",
+          "title": "Keep two spare places in each slot",
+          "tone": "warn",
+          "summary": "3.1%, but the vans now drive with empty places."
+        }
+      ]
+    },
+    {
+      "id": "td-lesson",
+      "type": "prose",
+      "tone": "tip",
+      "text": "The second attempt was close. It lacked one thing: a place that is taken for a while must come back by itself."
+    },
+    {
+      "id": "h-proposal",
+      "type": "heading",
+      "level": 1,
+      "title": "The proposal"
+    },
+    {
+      "id": "po-text",
+      "type": "prose",
+      "text": "Picking a slot creates a **hold**. A hold takes a place, belongs to one basket, and has an end time. There are three ways out of it:\n\n- the shopper pays, and the hold becomes a booking\n- the shopper picks another slot, and the old hold ends at once\n- ten minutes pass, and the hold ends by itself"
+    },
+    {
+      "id": "po-words",
+      "type": "table",
+      "title": "Words we use",
+      "layout": "fields",
+      "columns": [
+        {
+          "id": "place",
+          "title": "Place"
+        },
+        {
+          "id": "hold",
+          "title": "Hold"
+        },
+        {
+          "id": "booking",
+          "title": "Booking"
+        },
+        {
+          "id": "release",
+          "title": "Release"
+        }
+      ],
+      "rows": [
+        {
+          "id": "wd-all",
+          "cells": {
+            "place": "Room for one order in one slot of one store",
+            "hold": "A place that is kept for a basket until a time",
+            "booking": "A place that belongs to an order",
+            "release": "The end of a hold with no booking"
+          }
+        }
+      ]
+    },
+    {
+      "id": "h-life",
+      "type": "heading",
+      "level": 2,
+      "title": "The life of a hold"
+    },
+    {
+      "id": "po-flow",
+      "type": "workflow",
+      "title": "From pick to booking",
+      "trigger": "a shopper taps a free slot",
+      "lanes": [
+        {
+          "id": "la-shopper",
+          "title": "Shopper"
+        },
+        {
+          "id": "la-slots",
+          "title": "slots-api"
+        },
+        {
+          "id": "la-orders",
+          "title": "orders-api"
+        }
+      ],
+      "steps": [
+        {
+          "id": "wf-pick",
+          "title": "Pick a slot",
+          "lane": "la-shopper",
+          "kind": "start",
+          "summary": "On the page with the slots."
+        },
+        {
+          "id": "wf-free",
+          "title": "Is a place free?",
+          "lane": "la-slots",
+          "kind": "decision",
+          "summary": "The same query as today.",
+          "next": [
+            {
+              "to": "wf-hold",
+              "when": "yes"
+            },
+            {
+              "to": "wf-pick",
+              "when": "no"
+            }
+          ]
+        },
+        {
+          "id": "wf-hold",
+          "title": "Write the hold",
+          "lane": "la-slots",
+          "kind": "action",
+          "summary": "Ends in ten minutes.",
+          "artifacts": ["A row in slot_holds"]
+        },
+        {
+          "id": "wf-pay",
+          "title": "Pay",
+          "lane": "la-shopper",
+          "kind": "wait",
+          "summary": "Four minutes on average.",
+          "duration": "≤ 10 min",
+          "next": [
+            {
+              "to": "wf-book",
+              "when": "paid"
+            },
+            {
+              "to": "wf-end",
+              "when": "time is up"
+            }
+          ]
+        },
+        {
+          "id": "wf-book",
+          "title": "Turn it into a booking",
+          "lane": "la-orders",
+          "kind": "action",
+          "summary": "The place was already taken, so this cannot fail for lack of room.",
+          "next": [
+            {
+              "to": "wf-done"
+            }
+          ]
+        },
+        {
+          "id": "wf-end",
+          "title": "Release the place",
+          "lane": "la-slots",
+          "kind": "end",
+          "summary": "Someone else can have it."
+        },
+        {
+          "id": "wf-done",
+          "title": "Order placed",
+          "lane": "la-orders",
+          "kind": "end",
+          "summary": "With a slot, always."
+        }
+      ]
+    },
+    {
+      "id": "po-long",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-minutes",
+          "prompt": "How long does a hold last?",
+          "kind": "single",
+          "priority": "blocking",
+          "group": "Behaviour",
+          "options": [
+            {
+              "id": "m5",
+              "title": "5 minutes",
+              "detail": "One payment in four takes longer."
+            },
+            {
+              "id": "m10",
+              "title": "10 minutes",
+              "detail": "Covers 97% of payments. A place that nobody uses is lost for ten minutes at most."
+            },
+            {
+              "id": "m20",
+              "title": "20 minutes",
+              "detail": "Covers 99.6%, but on a Friday evening it would keep about 60 places in each store from people who are ready to pay."
+            }
+          ],
+          "recommended": "m10"
+        },
+        {
+          "id": "q-extend",
+          "prompt": "Can a shopper ask for more time?",
+          "kind": "single",
+          "group": "Behaviour",
+          "options": [
+            {
+              "id": "no",
+              "title": "No"
+            },
+            {
+              "id": "once",
+              "title": "Once, for five minutes",
+              "detail": "A button that appears in the last two minutes."
+            },
+            {
+              "id": "auto",
+              "title": "By itself, while the payment page is open"
+            }
+          ],
+          "recommended": "once"
+        }
+      ]
+    },
+    {
+      "id": "h-options",
+      "type": "heading",
+      "level": 2,
+      "title": "Where the hold lives"
+    },
+    {
+      "id": "po-options",
+      "type": "prose",
+      "text": "We looked at three places. All three can do the job. They differ in what happens on a bad day."
+    },
+    {
+      "id": "h-opt-db",
+      "type": "heading",
+      "level": 3,
+      "title": "In the database"
+    },
+    {
+      "id": "op-db",
+      "type": "prose",
+      "text": "A table beside `slot_capacity`. Taking a place and writing the hold are one transaction, so they cannot disagree. A small job ends the old holds every 15 seconds."
+    },
+    {
+      "id": "h-opt-memory",
+      "type": "heading",
+      "level": 3,
+      "title": "In a memory store"
+    },
+    {
+      "id": "op-memory",
+      "type": "prose",
+      "text": "A key that ends by itself. No job to run. But the count of places is in the database, so there are two truths, and a restart of the store loses every hold at once."
+    },
+    {
+      "id": "h-opt-over",
+      "type": "heading",
+      "level": 3,
+      "title": "No hold: sell a few places too many"
+    },
+    {
+      "id": "op-over",
+      "type": "prose",
+      "text": "Sell 3% more places than we have and drive a little longer when everybody shows up. Airlines do it. Nothing to build, but the drivers pay for it, and on a snowy day nobody can drive longer."
+    },
+    {
+      "id": "po-trade",
+      "type": "tradeoffs",
+      "title": "The three, side by side",
+      "question": "q-store",
+      "criteria": [
+        {
+          "id": "tc-right",
+          "title": "Never loses a paid slot",
+          "weight": 4
+        },
+        {
+          "id": "tc-run",
+          "title": "Easy to run",
+          "weight": 2,
+          "detail": "What a tired person must know at three in the night."
+        },
+        {
+          "id": "tc-speed",
+          "title": "Fast on a Friday evening",
+          "weight": 2
+        },
+        {
+          "id": "tc-build",
+          "title": "Little to build",
+          "weight": 1
+        }
+      ],
+      "scores": [
+        {
+          "criterion": "tc-right",
+          "option": "db",
+          "score": 5,
+          "reason": "One transaction."
+        },
+        {
+          "criterion": "tc-right",
+          "option": "memory",
+          "score": 3,
+          "reason": "A restart loses the holds."
+        },
+        {
+          "criterion": "tc-right",
+          "option": "over",
+          "score": 2
+        },
+        {
+          "criterion": "tc-run",
+          "option": "db",
+          "score": 4,
+          "reason": "One more job."
+        },
+        {
+          "criterion": "tc-run",
+          "option": "memory",
+          "score": 2,
+          "reason": "A new kind of machine for the team."
+        },
+        {
+          "criterion": "tc-run",
+          "option": "over",
+          "score": 4
+        },
+        {
+          "criterion": "tc-speed",
+          "option": "db",
+          "score": 4,
+          "reason": "See the measurements."
+        },
+        {
+          "criterion": "tc-speed",
+          "option": "memory",
+          "score": 5
+        },
+        {
+          "criterion": "tc-speed",
+          "option": "over",
+          "score": 5
+        },
+        {
+          "criterion": "tc-build",
+          "option": "db",
+          "score": 3
+        },
+        {
+          "criterion": "tc-build",
+          "option": "memory",
+          "score": 2
+        },
+        {
+          "criterion": "tc-build",
+          "option": "over",
+          "score": 5
+        }
+      ]
+    },
+    {
+      "id": "po-store",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-store",
+          "prompt": "Where does the hold live?",
+          "kind": "single",
+          "priority": "high",
+          "group": "Design",
+          "options": [
+            {
+              "id": "db",
+              "title": "In the database"
+            },
+            {
+              "id": "memory",
+              "title": "In a memory store"
+            },
+            {
+              "id": "over",
+              "title": "No hold, a few places too many"
+            }
+          ],
+          "recommended": "db"
+        }
+      ]
+    },
+    {
+      "id": "h-rules",
+      "type": "heading",
+      "level": 2,
+      "title": "Which rule wins"
+    },
+    {
+      "id": "po-rules",
+      "type": "precedence",
+      "title": "Can this basket have the slot?",
+      "rungs": [
+        {
+          "id": "ru-closed",
+          "title": "The store is closed",
+          "detail": "No, for everybody."
+        },
+        {
+          "id": "ru-own",
+          "title": "The basket already holds this slot",
+          "detail": "Yes, with the same end time. A second tap does not add time."
+        },
+        {
+          "id": "ru-care",
+          "title": "Kept for people who need care at home",
+          "detail": "Two places in each slot, until the evening before."
+        },
+        {
+          "id": "ru-left",
+          "title": "A place is left",
+          "detail": "Yes."
+        },
+        {
+          "id": "ru-no",
+          "title": "Full"
+        }
+      ],
+      "examples": [
+        {
+          "id": "re-double",
+          "title": "A shopper taps the same slot twice",
+          "matches": "ru-own"
+        },
+        {
+          "id": "re-care",
+          "title": "The last two places on Tuesday morning",
+          "matches": "ru-care",
+          "reason": "The page shows the slot as full to other shoppers."
+        },
+        {
+          "id": "re-snow",
+          "title": "A store that closes for snow at noon",
+          "matches": "ru-closed",
+          "reason": "Holds for that store end at once, with an email."
+        }
+      ]
+    },
+    {
+      "id": "po-care",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-care",
+          "prompt": "Do the two places for care at home stay at two?",
+          "kind": "single",
+          "group": "Behaviour",
+          "status": "closed",
+          "resolution": "Yes. The care partners asked for it, and the contract runs until summer.",
+          "options": [
+            {
+              "id": "two",
+              "title": "Two"
+            },
+            {
+              "id": "share",
+              "title": "5% of the slot"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h-data",
+      "type": "heading",
+      "level": 1,
+      "title": "The data"
+    },
+    {
+      "id": "da-text",
+      "type": "prose",
+      "text": "One new table. `slot_capacity` stays as it is, and so do the bookings."
+    },
+    {
+      "id": "da-schema",
+      "type": "schema",
+      "title": "Tables",
+      "dialect": "postgres",
+      "tables": [
+        {
+          "id": "tb-capacity",
+          "name": "slot_capacity",
+          "purpose": "Places left in each slot of each store.",
+          "rows": 4700,
+          "columns": [
+            {
+              "name": "store_id",
+              "type": "integer",
+              "pk": true
+            },
+            {
+              "name": "slot_id",
+              "type": "bigint",
+              "pk": true
+            },
+            {
+              "name": "places",
+              "type": "smallint"
+            },
+            {
+              "name": "places_left",
+              "type": "smallint",
+              "flags": ["check: places_left >= 0"]
+            }
+          ],
+          "primaryKey": ["store_id", "slot_id"]
+        },
+        {
+          "id": "tb-holds",
+          "name": "slot_holds",
+          "purpose": "A place kept for a basket.",
+          "rows": 900,
+          "columns": [
+            {
+              "name": "id",
+              "type": "uuid",
+              "pk": true,
+              "default": "gen_random_uuid()"
+            },
+            {
+              "name": "basket_id",
+              "type": "uuid",
+              "flags": ["unique"],
+              "purpose": "One hold for each basket."
+            },
+            {
+              "name": "store_id",
+              "type": "integer"
+            },
+            {
+              "name": "slot_id",
+              "type": "bigint",
+              "references": {
+                "table": "slot_capacity",
+                "column": "slot_id"
+              }
+            },
+            {
+              "name": "ends_at",
+              "type": "timestamptz",
+              "flags": ["indexed"]
+            },
+            {
+              "name": "extended",
+              "type": "boolean",
+              "default": false
+            }
+          ],
+          "indexes": [
+            {
+              "name": "slot_holds_ends_idx",
+              "columns": ["ends_at"],
+              "purpose": "The job that ends old holds reads it."
+            }
+          ],
+          "notes": ["A row is deleted when the hold ends. We keep no history here; the events do."]
+        },
+        {
+          "id": "tb-bookings",
+          "name": "slot_bookings",
+          "purpose": "A place that belongs to an order.",
+          "rows": 3400000,
+          "columns": [
+            {
+              "name": "order_id",
+              "type": "bigint",
+              "pk": true
+            },
+            {
+              "name": "store_id",
+              "type": "integer"
+            },
+            {
+              "name": "slot_id",
+              "type": "bigint",
+              "references": {
+                "table": "slot_capacity",
+                "column": "slot_id"
+              }
+            },
+            {
+              "name": "booked_at",
+              "type": "timestamptz",
+              "default": "now()"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h-ending",
+      "type": "heading",
+      "level": 2,
+      "title": "How a hold ends"
+    },
+    {
+      "id": "da-ending",
+      "type": "prose",
+      "text": "The job deletes every hold that is past its time and gives the places back in the same statement. If the job stops, places stay taken, so the booking query also counts a hold that is past its time as free. The job is then only for tidiness."
+    },
+    {
+      "id": "da-job",
+      "type": "code",
+      "title": "The job, all of it",
+      "language": "sql",
+      "code": "WITH ended AS (\n  DELETE FROM slot_holds\n  WHERE ends_at < now()\n  RETURNING store_id, slot_id\n), freed AS (\n  SELECT store_id, slot_id, count(*) AS n\n  FROM ended\n  GROUP BY store_id, slot_id\n)\nUPDATE slot_capacity c\nSET places_left = c.places_left + f.n\nFROM freed f\nWHERE c.store_id = f.store_id\n  AND c.slot_id = f.slot_id;",
+      "caption": "Runs every 15 seconds. It takes 3 ms on the copy of last Friday."
+    },
+    {
+      "id": "da-history",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-history",
+          "prompt": "What do we want to know about holds later?",
+          "kind": "multi",
+          "group": "Data",
+          "options": [
+            {
+              "id": "count",
+              "title": "How many ended with no booking"
+            },
+            {
+              "id": "when",
+              "title": "At which step the shopper stopped"
+            },
+            {
+              "id": "who",
+              "title": "Which shoppers do it often",
+              "detail": "Needs a word with the privacy officer."
+            },
+            {
+              "id": "none",
+              "title": "Nothing; keep it simple"
+            }
+          ],
+          "recommended": "count"
+        }
+      ]
+    },
+    {
+      "id": "h-privacy",
+      "type": "heading",
+      "level": 2,
+      "title": "Privacy"
+    },
+    {
+      "id": "da-privacy",
+      "type": "prose",
+      "text": "A hold names a basket and not a person. The row lives for ten minutes. The privacy officer has read this section and has no objection."
+    },
+    {
+      "id": "h-api",
+      "type": "heading",
+      "level": 1,
+      "title": "The API"
+    },
+    {
+      "id": "ap-text",
+      "type": "prose",
+      "text": "Three calls. The page talks to `slots-api` directly, as it does today for the list."
+    },
+    {
+      "id": "ap-table",
+      "type": "table",
+      "title": "New calls",
+      "columns": [
+        {
+          "id": "call",
+          "title": "Call",
+          "kind": "code"
+        },
+        {
+          "id": "does",
+          "title": "What it does"
+        },
+        {
+          "id": "answers",
+          "title": "Answers"
+        }
+      ],
+      "rows": [
+        {
+          "id": "ac-put",
+          "cells": {
+            "call": "PUT /holds/:basket",
+            "does": "Hold a slot, or move the hold to another one",
+            "answers": "200 with the end time, or 409 when it is full"
+          }
+        },
+        {
+          "id": "ac-more",
+          "cells": {
+            "call": "POST /holds/:basket/extend",
+            "does": "Five more minutes, once",
+            "answers": "200, or 409 the second time"
+          }
+        },
+        {
+          "id": "ac-delete",
+          "cells": {
+            "call": "DELETE /holds/:basket",
+            "does": "Let it go",
+            "answers": "204, even when there was none"
+          }
+        }
+      ]
+    },
+    {
+      "id": "ap-type",
+      "type": "code",
+      "title": "What the page gets back",
+      "language": "ts",
+      "code": "interface Hold {\n  slotId: string\n  /** When the hold ends, by the clock of the server. */\n  endsAt: string\n  /** Seconds left when the answer was sent. The page counts down from here. */\n  secondsLeft: number\n  canExtend: boolean\n}"
+    },
+    {
+      "id": "ap-clock",
+      "type": "prose",
+      "tone": "note",
+      "text": "The page counts from `secondsLeft` and not from `endsAt`. One phone in fifty has a clock that is wrong by more than a minute."
+    },
+    {
+      "id": "h-change",
+      "type": "heading",
+      "level": 2,
+      "title": "The change in the order path"
+    },
+    {
+      "id": "ap-diff",
+      "type": "diff",
+      "title": "services/orders/create.ts",
+      "diff": "diff --git a/services/orders/create.ts b/services/orders/create.ts\n--- a/services/orders/create.ts\n+++ b/services/orders/create.ts\n@@ -50,13 +50,10 @@ export async function create(basket: Basket, card: Card) {\n   const order = await orders.insert(basket)\n \n+  const hold = await slots.lockHold(basket.id)\n+  if (!hold) throw new SlotReleased(basket.slotId)\n   await payments.charge(order.id, basket.total, card)\n-\n-  const booked = await slots.book(basket.slotId, order.id)\n-  if (!booked) {\n-    await payments.refund(order.id)\n-    throw new SlotFull(basket.slotId)\n-  }\n+  await slots.bookHold(hold.id, order.id)\n \n   events.emit('order.placed', { orderId: order.id })\n   return order\n }\n",
+      "findings": [
+        {
+          "id": "df-lock",
+          "title": "The lock is held during the payment",
+          "file": "services/orders/create.ts",
+          "line": 52,
+          "severity": "major",
+          "category": "concurrency",
+          "summary": "A bank that takes 30 seconds keeps the row locked for 30 seconds.",
+          "detail": "Nobody else needs this row, apart from the job that ends holds. The job must skip locked rows, or one slow bank stops it."
+        },
+        {
+          "id": "df-refund",
+          "title": "No refund path is left",
+          "file": "services/orders/create.ts",
+          "line": 56,
+          "side": "old",
+          "severity": "praise",
+          "summary": "The place is ours before we take the money, so the refund is gone."
+        },
+        {
+          "id": "df-crash",
+          "title": "A crash between the charge and the booking",
+          "file": "services/orders/create.ts",
+          "line": 54,
+          "endLine": 55,
+          "severity": "minor",
+          "category": "errors",
+          "summary": "The money is taken and the order has no booking.",
+          "detail": "Today has the same gap. The nightly check finds it."
+        }
+      ]
+    },
+    {
+      "id": "ap-lock",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-lock",
+          "prompt": "Is it fine to keep the row locked during the payment?",
+          "kind": "single",
+          "priority": "high",
+          "group": "Design",
+          "options": [
+            {
+              "id": "fine",
+              "title": "Yes, if the job skips locked rows"
+            },
+            {
+              "id": "mark",
+              "title": "No; mark the hold as paying and let go of the lock",
+              "detail": "One more state, and a rule for what happens when it never leaves that state."
+            }
+          ],
+          "recommended": "fine"
+        }
+      ]
+    },
+    {
+      "id": "h-old",
+      "type": "heading",
+      "level": 2,
+      "title": "Old versions of the app"
+    },
+    {
+      "id": "ap-old",
+      "type": "prose",
+      "text": "The phone app updates slowly. Six weeks after a release, one shopper in eight still has the old one, which knows nothing of holds. For those, `orders-api` makes a hold at the moment of payment. They are no worse off than today."
+    },
+    {
+      "id": "ap-matrix",
+      "type": "matrix",
+      "title": "Which version can do what",
+      "rowsTitle": "Version",
+      "columnsTitle": "Part",
+      "rows": [
+        {
+          "id": "vr-web",
+          "title": "Web"
+        },
+        {
+          "id": "vr-new",
+          "title": "App 7"
+        },
+        {
+          "id": "vr-six",
+          "title": "App 6"
+        },
+        {
+          "id": "vr-five",
+          "title": "App 5",
+          "detail": "Four years old, 0.4% of orders."
+        }
+      ],
+      "columns": [
+        {
+          "id": "vc-hold",
+          "title": "Holds a slot"
+        },
+        {
+          "id": "vc-clock",
+          "title": "Shows the time left"
+        },
+        {
+          "id": "vc-more",
+          "title": "More time"
+        },
+        {
+          "id": "vc-pay",
+          "title": "Can still pay"
+        }
+      ],
+      "cells": [
+        {
+          "row": "vr-web",
+          "column": "vc-hold",
+          "state": "valid"
+        },
+        {
+          "row": "vr-web",
+          "column": "vc-clock",
+          "state": "valid"
+        },
+        {
+          "row": "vr-web",
+          "column": "vc-more",
+          "state": "valid"
+        },
+        {
+          "row": "vr-web",
+          "column": "vc-pay",
+          "state": "valid"
+        },
+        {
+          "row": "vr-new",
+          "column": "vc-hold",
+          "state": "valid"
+        },
+        {
+          "row": "vr-new",
+          "column": "vc-clock",
+          "state": "valid"
+        },
+        {
+          "row": "vr-new",
+          "column": "vc-more",
+          "state": "warn",
+          "reason": "The button comes in 7.1, two weeks later."
+        },
+        {
+          "row": "vr-new",
+          "column": "vc-pay",
+          "state": "valid"
+        },
+        {
+          "row": "vr-six",
+          "column": "vc-hold",
+          "state": "warn",
+          "reason": "Only at the moment of payment."
+        },
+        {
+          "row": "vr-six",
+          "column": "vc-pay",
+          "state": "valid"
+        },
+        {
+          "row": "vr-five",
+          "column": "vc-pay",
+          "state": "error",
+          "reason": "It does not understand the new answer and shows a blank page.",
+          "hint": "Ask people to update from 1 January."
+        }
+      ]
+    },
+    {
+      "id": "ap-five",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-five",
+          "prompt": "Do we stop App 5?",
+          "kind": "single",
+          "group": "Rollout",
+          "options": [
+            {
+              "id": "stop",
+              "title": "Yes, with a message to update"
+            },
+            {
+              "id": "keep",
+              "title": "No; send it the old answer",
+              "detail": "About three days of work, for 0.4% of orders."
+            }
+          ],
+          "recommended": "stop"
+        }
+      ]
+    },
+    {
+      "id": "h-screens",
+      "type": "heading",
+      "level": 1,
+      "title": "The screens"
+    },
+    {
+      "id": "sc-text",
+      "type": "prose",
+      "text": "Two screens change and one is new. The words on them went past eight shoppers in the Mill Street store."
+    },
+    {
+      "id": "h-pick",
+      "type": "heading",
+      "level": 2,
+      "title": "Picking a slot"
+    },
+    {
+      "id": "sc-pick",
+      "type": "figure",
+      "src": "x/slot-picker.svg",
+      "alt": "A grid of slots for four days, with prices, full slots in grey and Tuesday 16:00 to 18:00 picked",
+      "caption": "The grid, with one slot picked",
+      "regions": [
+        {
+          "id": "picked",
+          "title": "The picked slot",
+          "box": {
+            "x": 0.385,
+            "y": 0.525,
+            "w": 0.165,
+            "h": 0.1
+          },
+          "detail": "The hold starts with this tap."
+        },
+        {
+          "id": "promise",
+          "title": "The promise",
+          "box": {
+            "x": 0.03,
+            "y": 0.82,
+            "w": 0.5,
+            "h": 0.06
+          },
+          "detail": "Seven of eight shoppers read it without being asked."
+        },
+        {
+          "id": "keep",
+          "title": "The button",
+          "box": {
+            "x": 0.735,
+            "y": 0.8,
+            "w": 0.165,
+            "h": 0.09
+          }
+        }
+      ]
+    },
+    {
+      "id": "sc-words",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-words",
+          "prompt": "Which sentence goes under the grid?",
+          "kind": "single",
+          "group": "Screens",
+          "priority": "low",
+          "options": [
+            {
+              "id": "hold",
+              "title": "We hold Tuesday 16:00 to 18:00 for you for 10 minutes."
+            },
+            {
+              "id": "yours",
+              "title": "Tuesday 16:00 to 18:00 is yours until 14:20."
+            },
+            {
+              "id": "plain",
+              "title": "Pay within 10 minutes to keep this slot.",
+              "detail": "Clear, but three of eight shoppers felt hurried."
+            }
+          ],
+          "recommended": "hold"
+        }
+      ]
+    },
+    {
+      "id": "h-paying",
+      "type": "heading",
+      "level": 2,
+      "title": "While paying"
+    },
+    {
+      "id": "sc-steps",
+      "type": "steps",
+      "title": "The good case and the bad one",
+      "caption": "Step through with the arrows",
+      "frames": [
+        {
+          "id": "pick",
+          "src": "x/slot-picker.svg",
+          "alt": "The grid with one slot picked",
+          "caption": "The shopper picks a slot"
+        },
+        {
+          "id": "kept",
+          "src": "x/slot-kept.svg",
+          "alt": "A green bar says that the slot is held for 9 minutes and 41 seconds, above the last questions before payment",
+          "caption": "The green bar stays on every page until the payment",
+          "detail": "The time is quiet: small, and with no seconds until the last minute."
+        },
+        {
+          "id": "expired",
+          "src": "x/slot-expired.svg",
+          "alt": "An amber message says that the slot was released, above three other free slots",
+          "caption": "The time ran out",
+          "detail": "The basket is safe. The three nearest free slots are one tap away."
+        }
+      ]
+    },
+    {
+      "id": "sc-clock",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-clock",
+          "prompt": "When does the page start to show the time left?",
+          "kind": "single",
+          "group": "Screens",
+          "shots": [
+            {
+              "path": "x/slot-kept.svg",
+              "caption": "The bar as drawn"
+            }
+          ],
+          "options": [
+            {
+              "id": "always",
+              "title": "From the start"
+            },
+            {
+              "id": "last",
+              "title": "In the last three minutes",
+              "detail": "Less hurry, but a surprise for those who took a call."
+            },
+            {
+              "id": "never",
+              "title": "Never; only the end time"
+            }
+          ],
+          "recommended": "always"
+        }
+      ]
+    },
+    {
+      "id": "h-reader",
+      "type": "heading",
+      "level": 2,
+      "title": "For people who use a screen reader"
+    },
+    {
+      "id": "sc-reader",
+      "type": "checklist",
+      "title": "What must hold",
+      "items": [
+        {
+          "id": "sr-start",
+          "title": "The hold is read out once, when it starts",
+          "state": "done",
+          "evidence": "Tried with two readers"
+        },
+        {
+          "id": "sr-quiet",
+          "title": "The clock is not read out every second",
+          "state": "done"
+        },
+        {
+          "id": "sr-two",
+          "title": "Two minutes before the end, it is read out once more",
+          "state": "doing",
+          "owner": "Noor"
+        },
+        {
+          "id": "sr-focus",
+          "title": "The focus moves to the message when the time runs out",
+          "state": "todo",
+          "owner": "Noor",
+          "detail": "Today it stays in a field that is no longer on the page."
+        },
+        {
+          "id": "sr-colour",
+          "title": "No meaning by colour alone",
+          "state": "done"
+        }
+      ]
+    },
+    {
+      "id": "sc-finding",
+      "type": "finding",
+      "ref": "SL-1",
+      "summary": "The three free slots after a release do not say which one is nearest to the old one",
+      "severity": "should",
+      "status": "open",
+      "area": "Released slot",
+      "problem": "The list is sorted by day. A shopper who had Tuesday evening gets Wednesday morning first.",
+      "fix": "Sort by distance to the slot that was lost, evenings with evenings.",
+      "refs": ["web/slots/Released.vue:64"],
+      "evidence": [
+        {
+          "id": "list",
+          "src": "x/slot-expired.svg",
+          "alt": "The message that the slot was released, with three other slots",
+          "caption": "Wednesday 10:00 is first",
+          "regions": [
+            {
+              "id": "first",
+              "title": "First in the list",
+              "box": {
+                "x": 0.06,
+                "y": 0.465,
+                "w": 0.54,
+                "h": 0.105
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "sc-finding-2",
+      "type": "finding",
+      "ref": "SL-2",
+      "summary": "The note for the driver is lost when the slot changes",
+      "severity": "blocker",
+      "status": "fixed",
+      "area": "While paying",
+      "problem": "The note was stored with the slot.",
+      "fix": "It is stored with the basket now."
+    },
+    {
+      "id": "h-failure",
+      "type": "heading",
+      "level": 1,
+      "title": "When things go wrong"
+    },
+    {
+      "id": "fa-text",
+      "type": "prose",
+      "text": "We went through every part and asked what happens to a shopper when it stops."
+    },
+    {
+      "id": "fa-table",
+      "type": "table",
+      "title": "Failures",
+      "tally": "harm",
+      "states": {
+        "none": "ok",
+        "some": "warn",
+        "real": "bad"
+      },
+      "sort": {
+        "column": "harm"
+      },
+      "columns": [
+        {
+          "id": "part",
+          "title": "What stops"
+        },
+        {
+          "id": "shopper",
+          "title": "What the shopper sees"
+        },
+        {
+          "id": "harm",
+          "title": "Harm",
+          "kind": "state"
+        },
+        {
+          "id": "plan",
+          "title": "What we do"
+        }
+      ],
+      "rows": [
+        {
+          "id": "fr-job",
+          "cells": {
+            "part": "The job that ends holds",
+            "shopper": "Nothing",
+            "harm": "none",
+            "plan": "The booking query ignores old holds"
+          }
+        },
+        {
+          "id": "fr-api",
+          "cells": {
+            "part": "slots-api",
+            "shopper": "No list of slots, as today",
+            "harm": "real",
+            "plan": "Three copies, and an alert after one minute"
+          }
+        },
+        {
+          "id": "fr-db",
+          "cells": {
+            "part": "The database, for a few seconds",
+            "shopper": "\"Try again\" on the grid",
+            "harm": "some",
+            "plan": "Two more tries before the message"
+          }
+        },
+        {
+          "id": "fr-clock",
+          "cells": {
+            "part": "The clock of one server",
+            "shopper": "A hold that ends early or late",
+            "harm": "some",
+            "plan": "Only the database looks at the time"
+          }
+        },
+        {
+          "id": "fr-bank",
+          "cells": {
+            "part": "The bank",
+            "shopper": "The payment fails, the hold stays",
+            "harm": "none",
+            "plan": "The shopper tries another card in the time that is left"
+          }
+        }
+      ]
+    },
+    {
+      "id": "fa-alert",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-alert",
+          "prompt": "Which of these may wake somebody at night?",
+          "kind": "multi",
+          "group": "Rollout",
+          "options": [
+            {
+              "id": "api",
+              "title": "slots-api does not answer"
+            },
+            {
+              "id": "job",
+              "title": "Holds stop ending"
+            },
+            {
+              "id": "slow",
+              "title": "A tap takes more than 300 ms"
+            },
+            {
+              "id": "lost",
+              "title": "Ten lost slots in an hour"
+            }
+          ],
+          "recommended": "api"
+        }
+      ]
+    },
+    {
+      "id": "h-friday",
+      "type": "heading",
+      "level": 2,
+      "title": "A bad Friday, step by step"
+    },
+    {
+      "id": "fa-trace",
+      "type": "trace",
+      "title": "One tap at 17:58, when the database is slow",
+      "input": "Basket 5d1e, store 7, Saturday 10:00 to 12:00",
+      "outcomes": {
+        "late": "warn",
+        "held": "ok"
+      },
+      "steps": [
+        {
+          "id": "fs-one",
+          "title": "First try",
+          "outcome": "late",
+          "reason": "No answer in 400 ms."
+        },
+        {
+          "id": "fs-two",
+          "title": "Second try",
+          "outcome": "held",
+          "reason": "One place was left, and the first try had not taken it.",
+          "detail": "If the first try had worked and only the answer was lost, the second one finds the hold of the same basket and gives it back. That is why the basket is the key."
+        },
+        {
+          "id": "fs-three",
+          "title": "Third try",
+          "outcome": "skip",
+          "reason": "Not needed."
+        }
+      ]
+    },
+    {
+      "id": "h-abuse",
+      "type": "heading",
+      "level": 2,
+      "title": "People who hold and never pay"
+    },
+    {
+      "id": "fa-abuse",
+      "type": "prose",
+      "text": "One basket has one hold, but a person can open many baskets. With 40 baskets somebody could block a whole evening in a small store. We have no sign that anybody would want to. A limit of three holds for each address on the network would stop it, and would also stop a student house."
+    },
+    {
+      "id": "fa-danger",
+      "type": "prose",
+      "tone": "danger",
+      "text": "Do not log the network address next to the basket. Together they name a person, and the log is kept for a year."
+    },
+    {
+      "id": "h-load",
+      "type": "heading",
+      "level": 1,
+      "title": "Speed and cost"
+    },
+    {
+      "id": "ld-text",
+      "type": "prose",
+      "text": "We played last Friday's traffic against a copy of the database, twice as fast as it came in."
+    },
+    {
+      "id": "ld-metrics",
+      "type": "metrics",
+      "title": "Friday, 17:00 to 19:00, at double speed",
+      "columns": [
+        {
+          "id": "now",
+          "title": "Today"
+        },
+        {
+          "id": "db",
+          "title": "Hold in the database"
+        },
+        {
+          "id": "mem",
+          "title": "Hold in memory"
+        }
+      ],
+      "compare": ["now", "db"],
+      "measures": [
+        {
+          "id": "lm-pick",
+          "title": "p95 of a tap on a slot",
+          "unit": "ms",
+          "better": "lower",
+          "values": {
+            "now": 38,
+            "db": 61,
+            "mem": 44
+          },
+          "threshold": {
+            "warn": 25,
+            "bad": 100
+          },
+          "detail": "One more write. A person does not feel 23 ms."
+        },
+        {
+          "id": "lm-pay",
+          "title": "p95 of paying",
+          "unit": "ms",
+          "better": "lower",
+          "values": {
+            "now": 2410,
+            "db": 2395,
+            "mem": 2402
+          }
+        },
+        {
+          "id": "lm-cpu",
+          "title": "Busiest minute of the database",
+          "unit": "%",
+          "better": "lower",
+          "values": {
+            "now": 46,
+            "db": 52,
+            "mem": 47
+          },
+          "threshold": {
+            "warn": 20,
+            "bad": 50
+          }
+        },
+        {
+          "id": "lm-lost",
+          "title": "Lost slots",
+          "better": "lower",
+          "values": {
+            "now": 604,
+            "db": 0,
+            "mem": 3
+          },
+          "detail": "The three came from a restart of the memory store in the middle of the test."
+        }
+      ]
+    },
+    {
+      "id": "ld-chart",
+      "type": "chart",
+      "title": "Open holds during the evening",
+      "mark": "area",
+      "x": "time",
+      "y": ["holds"],
+      "columns": [
+        {
+          "id": "time",
+          "title": "Time"
+        },
+        {
+          "id": "holds",
+          "title": "Open holds",
+          "kind": "number"
+        }
+      ],
+      "rows": [
+        {
+          "id": "oh-1",
+          "cells": {
+            "time": "17:00",
+            "holds": 310
+          }
+        },
+        {
+          "id": "oh-2",
+          "cells": {
+            "time": "17:15",
+            "holds": 420
+          }
+        },
+        {
+          "id": "oh-3",
+          "cells": {
+            "time": "17:30",
+            "holds": 610
+          }
+        },
+        {
+          "id": "oh-4",
+          "cells": {
+            "time": "17:45",
+            "holds": 820
+          }
+        },
+        {
+          "id": "oh-5",
+          "cells": {
+            "time": "18:00",
+            "holds": 905
+          }
+        },
+        {
+          "id": "oh-6",
+          "cells": {
+            "time": "18:15",
+            "holds": 870
+          }
+        },
+        {
+          "id": "oh-7",
+          "cells": {
+            "time": "18:30",
+            "holds": 640
+          }
+        },
+        {
+          "id": "oh-8",
+          "cells": {
+            "time": "18:45",
+            "holds": 480
+          }
+        },
+        {
+          "id": "oh-9",
+          "cells": {
+            "time": "19:00",
+            "holds": 350
+          }
+        }
+      ]
+    },
+    {
+      "id": "ld-plan",
+      "type": "tree",
+      "title": "Where the 61 ms go",
+      "bar": "ms",
+      "columns": [
+        {
+          "id": "ms",
+          "title": "Time",
+          "kind": "duration",
+          "unit": "ms"
+        }
+      ],
+      "nodes": [
+        {
+          "id": "lt-all",
+          "title": "PUT /holds/:basket",
+          "cells": {
+            "ms": 61
+          }
+        },
+        {
+          "id": "lt-net",
+          "parent": "lt-all",
+          "title": "Network",
+          "cells": {
+            "ms": 18
+          }
+        },
+        {
+          "id": "lt-db",
+          "parent": "lt-all",
+          "title": "Transaction",
+          "cells": {
+            "ms": 37
+          }
+        },
+        {
+          "id": "lt-old",
+          "parent": "lt-db",
+          "title": "End the old hold of this basket",
+          "cells": {
+            "ms": 9
+          }
+        },
+        {
+          "id": "lt-take",
+          "parent": "lt-db",
+          "title": "Take a place",
+          "cells": {
+            "ms": 19
+          },
+          "detail": "Mostly waiting for the row. On a Friday everybody wants the same slot."
+        },
+        {
+          "id": "lt-write",
+          "parent": "lt-db",
+          "title": "Write the hold",
+          "cells": {
+            "ms": 9
+          }
+        },
+        {
+          "id": "lt-json",
+          "parent": "lt-all",
+          "title": "The answer",
+          "cells": {
+            "ms": 6
+          }
+        }
+      ]
+    },
+    {
+      "id": "h-rollout",
+      "type": "heading",
+      "level": 1,
+      "title": "The rollout"
+    },
+    {
+      "id": "pn-phase-text",
+      "type": "prose",
+      "text": "Two people build it, for five weeks. After that, `slots-api` needs a team that is called when it stops."
+    },
+    {
+      "id": "h-plan",
+      "type": "heading",
+      "level": 2,
+      "title": "The plan"
+    },
+    {
+      "id": "pn-plan",
+      "type": "plan",
+      "phases": [
+        {
+          "id": "ph-build",
+          "title": "Build",
+          "status": "doing",
+          "milestone": "Holds work in the test store",
+          "workstreams": [
+            {
+              "id": "ws-api",
+              "title": "Service",
+              "tasks": [
+                {
+                  "id": "tk-table",
+                  "title": "The table and the job",
+                  "status": "done"
+                },
+                {
+                  "id": "tk-calls",
+                  "title": "The three calls",
+                  "status": "doing"
+                },
+                {
+                  "id": "tk-order",
+                  "title": "The order path",
+                  "status": "todo",
+                  "gate": "The answer on the lock"
+                }
+              ]
+            },
+            {
+              "id": "ws-web",
+              "title": "Screens",
+              "tasks": [
+                {
+                  "id": "tk-grid",
+                  "title": "The grid",
+                  "status": "doing"
+                },
+                {
+                  "id": "tk-bar",
+                  "title": "The green bar",
+                  "status": "todo"
+                },
+                {
+                  "id": "tk-gone",
+                  "title": "The released slot",
+                  "status": "todo"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ph-one",
+          "title": "One store",
+          "status": "todo",
+          "gate": "No lost slot in a week of tests",
+          "milestone": "Mill Street for two weeks",
+          "workstreams": [
+            {
+              "id": "ws-one",
+              "title": "Mill Street",
+              "tasks": [
+                {
+                  "id": "tk-switch",
+                  "title": "Switch it on for one store"
+                },
+                {
+                  "id": "tk-listen",
+                  "title": "Sit next to support for two Fridays"
+                }
+              ]
+            }
+          ]
+        },
+        {
+          "id": "ph-all",
+          "title": "Every store",
+          "status": "todo",
+          "gate": "Fewer than 0.5% lost slots in Mill Street",
+          "workstreams": [
+            {
+              "id": "ws-all",
+              "title": "The other 13",
+              "tasks": [
+                {
+                  "id": "tk-half",
+                  "title": "Seven stores"
+                },
+                {
+                  "id": "tk-rest",
+                  "title": "The last six"
+                },
+                {
+                  "id": "tk-spare",
+                  "title": "Give back the two spare places",
+                  "milestone": "93% of places used"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "pn-first",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-first",
+          "prompt": "Which store goes first?",
+          "kind": "single",
+          "group": "Rollout",
+          "options": [
+            {
+              "id": "mill",
+              "title": "Mill Street",
+              "detail": "Middle size, and near the office."
+            },
+            {
+              "id": "harbour",
+              "title": "Harbour",
+              "detail": "The largest. We would learn faster, and so would 1,400 shoppers a day."
+            },
+            {
+              "id": "hill",
+              "title": "Hill Top",
+              "detail": "The smallest. A full slot is rare there, so it would teach us little."
+            }
+          ],
+          "recommended": "mill"
+        },
+        {
+          "id": "q-stop",
+          "prompt": "What would make us switch it off again?",
+          "kind": "multi",
+          "priority": "high",
+          "group": "Rollout",
+          "options": [
+            {
+              "id": "lost",
+              "title": "More lost slots than before, for a day"
+            },
+            {
+              "id": "empty",
+              "title": "Fewer than 90% of places used, for a week"
+            },
+            {
+              "id": "slow",
+              "title": "A tap that takes more than 300 ms"
+            },
+            {
+              "id": "calls",
+              "title": "More calls to support than before"
+            }
+          ],
+          "recommended": "lost"
+        }
+      ]
+    },
+    {
+      "id": "h-steps",
+      "type": "heading",
+      "level": 2,
+      "title": "The steps on the day"
+    },
+    {
+      "id": "pn-ops",
+      "type": "operations",
+      "title": "Switching on one store",
+      "operations": [
+        {
+          "id": "on-table",
+          "kind": "migration",
+          "target": "slot_holds",
+          "title": "Create the table",
+          "code": "CREATE TABLE slot_holds (…);",
+          "detail": "Days before. Nothing uses it yet.",
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": "on-job",
+          "kind": "deploy",
+          "target": "slots-api",
+          "title": "Start the job",
+          "detail": "It finds nothing to do.",
+          "risk": "low",
+          "reversible": true
+        },
+        {
+          "id": "on-flag",
+          "kind": "switch",
+          "target": "holds.mill-street",
+          "title": "Switch the store on",
+          "code": "larkctl flag set holds.mill-street on",
+          "before": "Places are taken at payment",
+          "after": "Places are taken at the tap",
+          "detail": "On a Tuesday at 10:00, when the fewest people order.",
+          "risk": "medium",
+          "reversible": true,
+          "rollback": "Set the flag to off. Open holds stay good until they end.",
+          "warnings": ["People who are paying at that moment have no hold. They go the old way."]
+        },
+        {
+          "id": "on-spare",
+          "kind": "config",
+          "target": "slot_capacity",
+          "title": "Give back the spare places",
+          "code": "UPDATE slot_capacity SET places_left = places_left + 2 WHERE store_id = 7;",
+          "detail": "Two weeks later. Running it twice adds four.",
+          "risk": "high",
+          "reversible": false,
+          "rollback": "Take two off again, by hand, for each slot that still has two."
+        }
+      ]
+    },
+    {
+      "id": "pn-spare",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-spare",
+          "prompt": "When do we give back the two spare places?",
+          "kind": "single",
+          "group": "Rollout",
+          "about": "on-spare",
+          "options": [
+            {
+              "id": "two",
+              "title": "After two good weeks, store by store"
+            },
+            {
+              "id": "all",
+              "title": "When every store has holds"
+            },
+            {
+              "id": "one",
+              "title": "One place first, then the other",
+              "detail": "Two more steps, and we see the effect of each."
+            }
+          ],
+          "recommended": "two"
+        }
+      ]
+    },
+    {
+      "id": "h-ready",
+      "type": "heading",
+      "level": 2,
+      "title": "Are we ready?"
+    },
+    {
+      "id": "pn-ready",
+      "type": "checklist",
+      "title": "Before the first store",
+      "groups": [
+        {
+          "id": "rg-build",
+          "title": "Built",
+          "target": "2027-02-12",
+          "items": [
+            {
+              "id": "ri-tests",
+              "title": "The tests in the next section pass",
+              "state": "doing",
+              "weight": 3,
+              "owner": "Emil"
+            },
+            {
+              "id": "ri-alert",
+              "title": "An alert when holds stop ending",
+              "state": "todo",
+              "owner": "Emil"
+            }
+          ]
+        },
+        {
+          "id": "rg-people",
+          "title": "Told",
+          "target": "2027-02-15",
+          "items": [
+            {
+              "id": "ri-support",
+              "title": "Support has seen the screens",
+              "state": "done",
+              "owner": "Noor"
+            },
+            {
+              "id": "ri-drivers",
+              "title": "The drivers of Mill Street know the date",
+              "state": "todo",
+              "owner": "Sanne"
+            },
+            {
+              "id": "ri-care",
+              "title": "The care partners have agreed",
+              "state": "done",
+              "owner": "Sanne"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h-tests",
+      "type": "heading",
+      "level": 1,
+      "title": "How we test it"
+    },
+    {
+      "id": "tt-text",
+      "type": "prose",
+      "text": "Most of this is about two things at the same moment, which is hard to try by hand. The tests start 50 requests at once and count the places after them."
+    },
+    {
+      "id": "tt-code",
+      "type": "code",
+      "title": "The test that matters most",
+      "language": "ts",
+      "code": "test('fifty baskets, ten places', async () => {\n  await capacity.set(store, slot, 10)\n\n  const answers = await Promise.all(\n    baskets(50).map((b) => slots.hold(b, slot).catch(() => 'full')),\n  )\n\n  expect(answers.filter((a) => a !== 'full')).toHaveLength(10)\n  expect(await capacity.left(store, slot)).toBe(0)\n\n  await clock.forward('11 minutes')\n  await endOldHolds()\n  expect(await capacity.left(store, slot)).toBe(10)\n})"
+    },
+    {
+      "id": "tt-table",
+      "type": "table",
+      "title": "Results so far",
+      "tally": "result",
+      "columns": [
+        {
+          "id": "case",
+          "title": "Test"
+        },
+        {
+          "id": "result",
+          "title": "Result",
+          "kind": "state"
+        },
+        {
+          "id": "time",
+          "title": "Time",
+          "kind": "duration"
+        }
+      ],
+      "rows": [
+        {
+          "id": "rs-fifty",
+          "cells": {
+            "case": "Fifty baskets, ten places",
+            "result": "pass",
+            "time": 2.1
+          }
+        },
+        {
+          "id": "rs-move",
+          "cells": {
+            "case": "Move a hold to another slot",
+            "result": "pass",
+            "time": 0.3
+          }
+        },
+        {
+          "id": "rs-last",
+          "cells": {
+            "case": "Pay in the last second",
+            "result": "fail",
+            "time": 10.4
+          },
+          "detail": "The job ended the hold while the payment was under way. This is what the question about the lock decides."
+        },
+        {
+          "id": "rs-app",
+          "cells": {
+            "case": "App 6 pays with no hold",
+            "result": "skip"
+          }
+        }
+      ]
+    },
+    {
+      "id": "tt-shoppers",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-shoppers",
+          "prompt": "What should we ask the eight shoppers when they try the real thing?",
+          "kind": "text",
+          "group": "Screens"
+        }
+      ]
+    },
+    {
+      "id": "h-settled",
+      "type": "heading",
+      "level": 1,
+      "title": "Settled since the last revision"
+    },
+    {
+      "id": "se-text",
+      "type": "prose",
+      "text": "These were open in revision 2. They stay here so that nobody asks them again."
+    },
+    {
+      "id": "se-closed",
+      "type": "question",
+      "questions": [
+        {
+          "id": "q-guest",
+          "prompt": "Can a guest hold a slot?",
+          "kind": "single",
+          "status": "closed",
+          "group": "Behaviour",
+          "options": [
+            {
+              "id": "yes",
+              "title": "Yes"
+            },
+            {
+              "id": "no",
+              "title": "Only after sign-in"
+            }
+          ],
+          "recommended": "yes",
+          "resolution": "Yes. The hold belongs to the basket, and a guest has one."
+        },
+        {
+          "id": "q-price",
+          "prompt": "Is the price of the slot held too?",
+          "kind": "text",
+          "status": "closed",
+          "group": "Behaviour",
+          "resolution": "Yes, the price at the tap is the price at the payment."
+        }
+      ]
+    },
+    {
+      "id": "h-later",
+      "type": "heading",
+      "level": 1,
+      "title": "Not in this design"
+    },
+    {
+      "id": "la-list",
+      "type": "prose",
+      "text": "- a waiting list for a full slot\n- slots of one hour\n- prices that change with demand\n- a hold on the goods in the basket, which is a much larger question"
+    },
+    {
+      "id": "la-end",
+      "type": "prose",
+      "tone": "note",
+      "text": "That is the end. The two blocking questions are how long a hold lasts, and if Mill Street can start on 16 February."
+    }
+  ]
+}

@@ -1,0 +1,167 @@
+{
+  "id": "timeline",
+  "title": "Block sample: timeline",
+  "summary": "An incident over two days, releases in groups, events with an end, every tone, labels, links and long names.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "tl-incident",
+      "type": "timeline",
+      "title": "No labels, 3 and 4 December",
+      "lanes": ["monitor", "Pavel", "Ines", "carrier"],
+      "events": [
+        {
+          "id": "ti-first",
+          "at": "2026-12-03T22:47Z",
+          "lane": "monitor",
+          "title": "First label fails",
+          "tone": "warn",
+          "summary": "One in 400; no alert."
+        },
+        {
+          "id": "ti-alert",
+          "at": "2026-12-03T23:02Z",
+          "lane": "monitor",
+          "title": "Alert: no labels for 5 minutes",
+          "kind": "alert",
+          "tone": "bad"
+        },
+        { "id": "ti-ack", "at": "2026-12-03T23:09Z", "lane": "Pavel", "title": "Pavel is on it" },
+        {
+          "id": "ti-wrong",
+          "at": "2026-12-03T23:15Z",
+          "end": "2026-12-03T23:50Z",
+          "lane": "Pavel",
+          "title": "Restarts the printers",
+          "summary": "This was not the cause.",
+          "detail": "The printers said that they were out of paper. They were not.\n\nThe message is the same when the paper has the wrong size."
+        },
+        {
+          "id": "ti-cause",
+          "at": "2026-12-04T00:05Z",
+          "lane": "Ines",
+          "title": "Finds the setting",
+          "tone": "ok",
+          "detail": "The job at two o'clock had written the wrong paper size the night before."
+        },
+        {
+          "id": "ti-fix",
+          "at": "2026-12-04T00:12Z",
+          "lane": "Ines",
+          "title": "Sets the size back",
+          "kind": "fix",
+          "tone": "ok",
+          "label": "a94a8fe",
+          "href": "https://example.com/changes/a94a8fe"
+        },
+        {
+          "id": "ti-van",
+          "at": "2026-12-04T05:30Z",
+          "lane": "carrier",
+          "title": "The first van waits 40 minutes",
+          "tone": "warn"
+        },
+        {
+          "id": "ti-clear",
+          "at": "2026-12-04T07:10Z",
+          "lane": "monitor",
+          "title": "Queue empty",
+          "tone": "ok"
+        }
+      ]
+    },
+    {
+      "id": "tl-releases",
+      "type": "timeline",
+      "title": "Releases of the basket",
+      "kinds": {
+        "added": "ok",
+        "fixed": "ok",
+        "removed": "warn",
+        "broken": "bad",
+        "internal": "skip"
+      },
+      "events": [
+        {
+          "id": "r-418-a",
+          "group": "4.18.0",
+          "at": "2026-12-04",
+          "kind": "added",
+          "title": "The page no longer waits for the delivery price",
+          "label": "b1c4d02"
+        },
+        {
+          "id": "r-418-b",
+          "group": "4.18.0",
+          "at": "2026-12-04",
+          "kind": "fixed",
+          "title": "A code in small letters works"
+        },
+        {
+          "id": "r-418-c",
+          "group": "4.18.0",
+          "at": "2026-12-04",
+          "kind": "broken",
+          "title": "A wrong code leaves the button off",
+          "summary": "Fixed in 4.18.1."
+        },
+        {
+          "id": "r-417-a",
+          "group": "4.17.2",
+          "at": "2026-11-12",
+          "kind": "internal",
+          "title": "New version of the test runner"
+        },
+        {
+          "id": "r-417-b",
+          "group": "4.17.2",
+          "at": "2026-11-12",
+          "kind": "removed",
+          "title": "Gift cards from the basket page",
+          "detail": "They have a page of their own now.",
+          "href": "#r-417-a"
+        },
+        {
+          "id": "r-416",
+          "group": "4.16.0",
+          "at": "2026-10-01",
+          "kind": "added",
+          "title": "Three languages",
+          "source": { "uri": "services/basket/messages.ts" }
+        }
+      ]
+    },
+    {
+      "id": "tl-plain",
+      "type": "timeline",
+      "title": "Dates only, written out of order",
+      "events": [
+        { "id": "pn-3", "at": "2021-05-01", "title": "The site opens" },
+        { "id": "pn-1", "at": "1998-04-11", "title": "The shop opens on the harbour" },
+        {
+          "id": "pn-4",
+          "at": "2026-12-01",
+          "end": "2027-02-28",
+          "title": "The second warehouse is built"
+        },
+        { "id": "pn-2", "at": "2009-09-20", "title": "The roof blows off", "tone": "bad" }
+      ]
+    },
+    {
+      "id": "tl-long",
+      "type": "timeline",
+      "title": "Long names",
+      "events": [
+        {
+          "id": "lo-1",
+          "at": "2026-12-04T02:00:00+01:00",
+          "lane": "DispatchLabelPrinterConfigurationSynchronisationScheduler",
+          "kind": "configuration-overwritten",
+          "label": "9f86d081884c7d659a2feaa0c55ad015a3bf4f1b",
+          "title": "The nightly job writes the central paper size to every printer at every dock of every depot, among them the four that have another size set by hand",
+          "summary": "No person hears of it, because the job writes the same line to its log when it changes something as when it does not, and that line is a success."
+        }
+      ]
+    }
+  ]
+}

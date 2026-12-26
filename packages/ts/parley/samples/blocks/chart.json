@@ -1,0 +1,275 @@
+{
+  "id": "chart",
+  "title": "Block sample: chart",
+  "summary": "Bars, lines, areas and points: grouped, stacked, horizontal, with bands and limits, with gaps, and one drawn from a table.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "ch-bar",
+      "type": "chart",
+      "title": "Orders by weekday",
+      "mark": "bar",
+      "x": "day",
+      "y": ["orders"],
+      "columns": [
+        { "id": "day", "title": "Day" },
+        { "id": "orders", "title": "Orders", "kind": "number" }
+      ],
+      "rows": [
+        { "id": "b-mon", "cells": { "day": "Mon", "orders": 412 } },
+        { "id": "b-tue", "cells": { "day": "Tue", "orders": 388 } },
+        { "id": "b-wed", "cells": { "day": "Wed", "orders": 401 } },
+        { "id": "b-thu", "cells": { "day": "Thu", "orders": 455 } },
+        { "id": "b-fri", "cells": { "day": "Fri", "orders": 610 } },
+        { "id": "b-sat", "cells": { "day": "Sat", "orders": 702 } },
+        { "id": "b-sun", "cells": { "day": "Sun", "orders": 530 } }
+      ]
+    },
+    {
+      "id": "ch-group",
+      "type": "chart",
+      "title": "Answer time by service, in groups",
+      "mark": "bar",
+      "x": "service",
+      "y": ["p50", "p95", "p99"],
+      "columns": [
+        { "id": "service", "title": "Service" },
+        { "id": "p50", "title": "p50", "kind": "duration", "unit": "ms" },
+        { "id": "p95", "title": "p95", "kind": "duration", "unit": "ms" },
+        { "id": "p99", "title": "p99", "kind": "duration", "unit": "ms" }
+      ],
+      "rows": [
+        { "id": "g-web", "cells": { "service": "web", "p50": 90, "p95": 240, "p99": 610 } },
+        { "id": "g-basket", "cells": { "service": "basket", "p50": 31, "p95": 84, "p99": 190 } },
+        { "id": "g-rates", "cells": { "service": "rates", "p50": 210, "p95": 1840, "p99": 2900 } },
+        { "id": "g-search", "cells": { "service": "search", "p50": 60, "p95": 130, "p99": 420 } }
+      ],
+      "lines": [{ "id": "l-goal", "title": "goal for p95", "at": 500 }]
+    },
+    {
+      "id": "ch-stack",
+      "type": "chart",
+      "title": "Where the parcels go, stacked",
+      "mark": "bar",
+      "stack": true,
+      "x": "month",
+      "y": ["mainland", "islands", "abroad", "collected"],
+      "columns": [
+        { "id": "month", "title": "Month" },
+        { "id": "mainland", "title": "Mainland", "kind": "number" },
+        { "id": "islands", "title": "Islands", "kind": "number" },
+        { "id": "abroad", "title": "Abroad", "kind": "number" },
+        { "id": "collected", "title": "Collected", "kind": "number" }
+      ],
+      "rows": [
+        {
+          "id": "s-aug",
+          "cells": {
+            "month": "Aug",
+            "mainland": 6100,
+            "islands": 820,
+            "abroad": 410,
+            "collected": 930
+          }
+        },
+        {
+          "id": "s-sep",
+          "cells": {
+            "month": "Sep",
+            "mainland": 6900,
+            "islands": 760,
+            "abroad": 520,
+            "collected": 880
+          }
+        },
+        {
+          "id": "s-oct",
+          "cells": {
+            "month": "Oct",
+            "mainland": 8800,
+            "islands": 690,
+            "abroad": 640,
+            "collected": 910
+          }
+        },
+        {
+          "id": "s-nov",
+          "cells": {
+            "month": "Nov",
+            "mainland": 11200,
+            "islands": 540,
+            "abroad": 1210,
+            "collected": 1020
+          }
+        }
+      ]
+    },
+    {
+      "id": "ch-wide",
+      "type": "chart",
+      "title": "Reasons for a return, with long names",
+      "mark": "bar",
+      "horizontal": true,
+      "sort": { "column": "share", "order": "desc" },
+      "x": "reason",
+      "y": ["share"],
+      "columns": [
+        { "id": "reason", "title": "Reason" },
+        { "id": "share", "title": "Share of returns", "kind": "percent" }
+      ],
+      "rows": [
+        { "id": "w-size", "cells": { "reason": "The size is wrong", "share": 46 } },
+        {
+          "id": "w-pic",
+          "cells": { "reason": "The colour is not the one in the picture", "share": 17 }
+        },
+        {
+          "id": "w-late",
+          "cells": { "reason": "It came after the trip it was bought for", "share": 12.5 }
+        },
+        { "id": "w-broken", "cells": { "reason": "Broken on arrival", "share": 6 } },
+        {
+          "id": "w-word",
+          "cells": { "reason": "DuplicateOrderPlacedByMistakeDuringPayment", "share": 4 }
+        },
+        { "id": "w-none", "cells": { "reason": "No reason given", "share": 14.5 } }
+      ]
+    },
+    {
+      "id": "ch-line",
+      "type": "chart",
+      "title": "Late parcels, two depots, with a gap",
+      "mark": "line",
+      "x": "week",
+      "y": ["north", "hill"],
+      "columns": [
+        { "id": "week", "title": "Week" },
+        { "id": "north", "title": "Harbour north", "kind": "percent" },
+        { "id": "hill", "title": "Hill depot", "kind": "percent" }
+      ],
+      "rows": [
+        { "id": "n-40", "cells": { "week": "40", "north": 2.4, "hill": 3.1 } },
+        { "id": "n-41", "cells": { "week": "41", "north": 2.2, "hill": 2.8 } },
+        { "id": "n-42", "cells": { "week": "42", "north": 2.9, "hill": 3.5 } },
+        { "id": "n-43", "cells": { "week": "43", "north": 2, "hill": 4.9 } },
+        { "id": "n-44", "cells": { "week": "44", "north": 1.9 } },
+        { "id": "n-45", "cells": { "week": "45", "north": 2.1, "hill": 11.8 } },
+        { "id": "n-46", "cells": { "week": "46", "north": 2.6, "hill": 9.2 } },
+        { "id": "n-47", "cells": { "week": "47", "north": 4.1, "hill": 6.4 } }
+      ],
+      "bands": [{ "id": "bd-ok", "title": "normal", "from": 0, "to": 3 }],
+      "lines": [{ "id": "ln-contract", "title": "contract limit", "at": 8 }]
+    },
+    {
+      "id": "ch-area",
+      "type": "chart",
+      "title": "Disk use, stacked areas",
+      "mark": "area",
+      "stack": true,
+      "x": "day",
+      "y": ["orders", "images", "logs"],
+      "columns": [
+        { "id": "day", "title": "Day" },
+        { "id": "orders", "title": "Orders", "kind": "bytes", "unit": "GB" },
+        { "id": "images", "title": "Pictures", "kind": "bytes", "unit": "GB" },
+        { "id": "logs", "title": "Logs", "kind": "bytes", "unit": "GB" }
+      ],
+      "rows": [
+        { "id": "a-1", "cells": { "day": "1 Dec", "orders": 12, "images": 40, "logs": 8 } },
+        { "id": "a-2", "cells": { "day": "2 Dec", "orders": 12.4, "images": 41, "logs": 14 } },
+        { "id": "a-3", "cells": { "day": "3 Dec", "orders": 12.9, "images": 41, "logs": 22 } },
+        { "id": "a-4", "cells": { "day": "4 Dec", "orders": 13.5, "images": 46, "logs": 31 } },
+        { "id": "a-5", "cells": { "day": "5 Dec", "orders": 14, "images": 46, "logs": 9 } }
+      ]
+    },
+    {
+      "id": "tb-weight",
+      "type": "table",
+      "title": "The table the next chart reads",
+      "columns": [
+        { "id": "grams", "title": "Weight in grams" },
+        { "id": "quoted", "title": "Quoted", "kind": "number", "unit": "EUR" },
+        { "id": "paid", "title": "Paid", "kind": "number", "unit": "EUR" }
+      ],
+      "rows": [
+        { "id": "p-250", "cells": { "grams": "250", "quoted": 2.9, "paid": 2.9 } },
+        { "id": "p-1000", "cells": { "grams": "1000", "quoted": 3.4, "paid": 3.8 } },
+        { "id": "p-5000", "cells": { "grams": "5000", "quoted": 5.2, "paid": 5.1 } },
+        { "id": "p-12000", "cells": { "grams": "12000", "quoted": 7.9, "paid": 9.6 } },
+        { "id": "p-30000", "cells": { "grams": "30000", "quoted": 14, "paid": 21.5 } }
+      ]
+    },
+    {
+      "id": "ch-point",
+      "type": "chart",
+      "title": "Quoted and paid postage, from the table above",
+      "mark": "point",
+      "data": "tb-weight",
+      "x": "grams",
+      "y": ["quoted", "paid"]
+    },
+    {
+      "id": "ch-delta",
+      "type": "chart",
+      "title": "Change in orders, above and below zero",
+      "mark": "bar",
+      "x": "week",
+      "y": ["change"],
+      "columns": [
+        { "id": "week", "title": "Week" },
+        { "id": "change", "title": "Change", "kind": "delta", "unit": "%", "better": "higher" }
+      ],
+      "rows": [
+        { "id": "x-1", "cells": { "week": "44", "change": 4.2 } },
+        { "id": "x-2", "cells": { "week": "45", "change": -6.1 } },
+        { "id": "x-3", "cells": { "week": "46", "change": 1.3 } },
+        { "id": "x-4", "cells": { "week": "47", "change": -2.4 } },
+        { "id": "x-5", "cells": { "week": "48", "change": 18.7 } }
+      ]
+    },
+    {
+      "id": "ch-many",
+      "type": "chart",
+      "title": "Thirty days on one line",
+      "mark": "line",
+      "x": "d",
+      "y": ["visits"],
+      "columns": [
+        { "id": "d", "title": "Day" },
+        { "id": "visits", "title": "Visits", "kind": "number" }
+      ],
+      "rows": [
+        { "id": "v1", "cells": { "d": "1", "visits": 8200 } },
+        { "id": "v2", "cells": { "d": "2", "visits": 8100 } },
+        { "id": "v3", "cells": { "d": "3", "visits": 7900 } },
+        { "id": "v4", "cells": { "d": "4", "visits": 8800 } },
+        { "id": "v5", "cells": { "d": "5", "visits": 10400 } },
+        { "id": "v6", "cells": { "d": "6", "visits": 12100 } },
+        { "id": "v7", "cells": { "d": "7", "visits": 11200 } },
+        { "id": "v8", "cells": { "d": "8", "visits": 8400 } },
+        { "id": "v9", "cells": { "d": "9", "visits": 8300 } },
+        { "id": "v10", "cells": { "d": "10", "visits": 8000 } },
+        { "id": "v11", "cells": { "d": "11", "visits": 8900 } },
+        { "id": "v12", "cells": { "d": "12", "visits": 10900 } },
+        { "id": "v13", "cells": { "d": "13", "visits": 12800 } },
+        { "id": "v14", "cells": { "d": "14", "visits": 11900 } },
+        { "id": "v15", "cells": { "d": "15", "visits": 8600 } },
+        { "id": "v16", "cells": { "d": "16", "visits": 8700 } },
+        { "id": "v17", "cells": { "d": "17", "visits": 2100 } },
+        { "id": "v18", "cells": { "d": "18", "visits": 9100 } },
+        { "id": "v19", "cells": { "d": "19", "visits": 11500 } },
+        { "id": "v20", "cells": { "d": "20", "visits": 13300 } },
+        { "id": "v21", "cells": { "d": "21", "visits": 12700 } },
+        { "id": "v22", "cells": { "d": "22", "visits": 9400 } },
+        { "id": "v23", "cells": { "d": "23", "visits": 9900 } },
+        { "id": "v24", "cells": { "d": "24", "visits": 11800 } },
+        { "id": "v25", "cells": { "d": "25", "visits": 14900 } },
+        { "id": "v26", "cells": { "d": "26", "visits": 19800 } },
+        { "id": "v27", "cells": { "d": "27", "visits": 31200 } },
+        { "id": "v28", "cells": { "d": "28", "visits": 24500 } },
+        { "id": "v29", "cells": { "d": "29", "visits": 16100 } },
+        { "id": "v30", "cells": { "d": "30", "visits": 12600 } }
+      ]
+    }
+  ]
+}

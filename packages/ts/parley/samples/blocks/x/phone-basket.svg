@@ -1,0 +1,29 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="390" height="844" viewBox="0 0 390 844" font-family="system-ui, sans-serif">
+  <rect width="390" height="844" fill="#f4f6f5"/>
+  <rect width="390" height="88" fill="#14453d"/>
+  <text x="20" y="66" font-size="18" font-weight="700" fill="#fff">Tern &amp; Tide</text>
+  <text x="20" y="128" font-size="20" font-weight="700" fill="#1d2b28">Your basket</text>
+  <g fill="#fff" stroke="#d5dedb">
+    <rect x="20" y="148" width="350" height="104" rx="8"/>
+    <rect x="20" y="264" width="350" height="104" rx="8"/>
+    <rect x="20" y="380" width="350" height="104" rx="8"/>
+  </g>
+  <rect x="34" y="166" width="68" height="68" rx="6" fill="#e8b04a"/>
+  <rect x="34" y="282" width="68" height="68" rx="6" fill="#5b8db8"/>
+  <rect x="34" y="398" width="68" height="68" rx="6" fill="#b86a5b"/>
+  <g font-size="15" font-weight="600" fill="#1d2b28">
+    <text x="118" y="194">Headland rain jacket</text>
+    <text x="118" y="310">Skerry dry bag</text>
+    <text x="118" y="426">Wool camp blanket</text>
+  </g>
+  <g font-size="14" fill="#5c6b67">
+    <text x="118" y="220">129.00</text>
+    <text x="118" y="336">34.50</text>
+    <text x="118" y="452">62.00</text>
+  </g>
+  <rect y="724" width="390" height="120" fill="#fff" stroke="#d5dedb"/>
+  <text x="20" y="756" font-size="14" fill="#5c6b67">Total</text>
+  <text x="370" y="756" font-size="17" font-weight="700" fill="#1d2b28" text-anchor="end">230.45</text>
+  <rect x="20" y="772" width="350" height="46" rx="6" fill="#14453d"/>
+  <text x="195" y="800" font-size="15" font-weight="600" fill="#fff" text-anchor="middle">Go to checkout</text>
+</svg>

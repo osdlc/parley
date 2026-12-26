@@ -1,0 +1,255 @@
+{
+  "id": "table",
+  "title": "Block sample: table",
+  "summary": "Every column kind, groups, sorting, a tally, notes and links in cells, a table with many rows and one record as fields.",
+  "created": "2026-12-26",
+  "blocks": [
+    {
+      "id": "t-kinds",
+      "type": "table",
+      "title": "Every kind of column",
+      "tally": "state",
+      "states": { "live": "ok", "slow": "warn", "down": "bad", "planned": "skip" },
+      "columns": [
+        { "id": "name", "title": "Service" },
+        { "id": "state", "title": "State", "kind": "state" },
+        { "id": "version", "title": "Version", "kind": "version" },
+        { "id": "calls", "title": "Calls a day", "kind": "number" },
+        { "id": "ok", "title": "Answered", "kind": "percent" },
+        { "id": "p95", "title": "p95", "kind": "duration", "unit": "ms" },
+        {
+          "id": "change",
+          "title": "vs last week",
+          "kind": "delta",
+          "unit": "ms",
+          "better": "lower"
+        },
+        { "id": "memory", "title": "Memory", "kind": "bytes", "unit": "MB" },
+        { "id": "since", "title": "Deployed", "kind": "date" },
+        { "id": "path", "title": "Folder", "kind": "code" },
+        { "id": "docs", "title": "Docs", "kind": "link" }
+      ],
+      "rows": [
+        {
+          "id": "k-basket",
+          "cells": {
+            "name": "basket-service",
+            "state": "live",
+            "version": "4.18.0",
+            "calls": 182400,
+            "ok": 99.98,
+            "p95": 84,
+            "change": -12,
+            "memory": 412,
+            "since": "2026-12-04",
+            "path": "services/basket",
+            "docs": "https://example.com/docs/basket"
+          },
+          "detail": "The change came from one fewer call to `rates-service`."
+        },
+        {
+          "id": "k-rates",
+          "cells": {
+            "name": "rates-service",
+            "state": "slow",
+            "version": "2.3.1",
+            "calls": { "value": 96100, "note": "Counted at the balancer, so retries are in it." },
+            "ok": 97.2,
+            "p95": 1840,
+            "change": 610,
+            "memory": 1290,
+            "since": "2026-11-28T14:05",
+            "path": "services/rates",
+            "docs": {
+              "value": "https://example.com/docs/rates",
+              "note": "Out of date since the move."
+            }
+          },
+          "detail": "The table of rates no longer fits in memory.\n\nA bigger machine helps for a month.",
+          "href": "https://example.com/status/rates"
+        },
+        {
+          "id": "k-till",
+          "cells": {
+            "name": "till-sync",
+            "state": "down",
+            "version": "1.0.0-rc.4",
+            "calls": 0,
+            "ok": 0,
+            "change": 0,
+            "memory": 64,
+            "since": "2026-06-01",
+            "path": "services/till"
+          }
+        },
+        { "id": "k-gift", "cells": { "name": "gift-wrap", "state": "planned" } }
+      ]
+    },
+    {
+      "id": "t-groups",
+      "type": "table",
+      "title": "Tests, grouped, with a tally",
+      "tally": "result",
+      "columns": [
+        { "id": "case", "title": "Test" },
+        { "id": "result", "title": "Result", "kind": "state" },
+        { "id": "time", "title": "Time", "kind": "duration" }
+      ],
+      "rows": [
+        { "id": "g-add", "cells": { "case": "adds a line", "result": "pass", "time": 0.4 } },
+        {
+          "id": "g-merge",
+          "cells": { "case": "joins two baskets", "result": "pass", "time": 1.2 }
+        },
+        { "id": "g-zero", "cells": { "case": "refuses a quantity of 0", "result": "skip" } },
+        {
+          "id": "g-code",
+          "cells": { "case": "takes a discount code once", "result": "fail", "time": 31.8 },
+          "detail": "Expected 207.90 and got 187.65: the code was applied twice."
+        },
+        { "id": "g-label", "cells": { "case": "prints a label", "result": "pass", "time": 4.1 } },
+        {
+          "id": "g-paper",
+          "cells": { "case": "waits when the paper is out", "result": "warn", "time": 95 }
+        }
+      ],
+      "groups": [
+        { "id": "gr-basket", "title": "Basket", "rows": ["g-add", "g-merge", "g-zero", "g-code"] },
+        {
+          "id": "gr-dispatch",
+          "title": "Dispatch, on the printer at dock 2",
+          "rows": ["g-label", "g-paper"]
+        }
+      ]
+    },
+    {
+      "id": "t-long",
+      "type": "table",
+      "title": "Long words and long sentences",
+      "columns": [
+        { "id": "setting", "title": "Setting", "kind": "code" },
+        { "id": "value", "title": "Value" },
+        { "id": "meaning", "title": "What it does" }
+      ],
+      "rows": [
+        {
+          "id": "n-diff",
+          "cells": {
+            "setting": "RETURNS_DESK_REFUND_RECONCILIATION_MAXIMUM_DIFFERENCE_IN_MINOR_UNITS",
+            "value": 5,
+            "meaning": "How far the refund and the bank statement may differ before a person must look at it. The difference comes from currencies that we round and the bank does not."
+          }
+        },
+        {
+          "id": "n-url",
+          "cells": {
+            "setting": "RATES_URL",
+            "value": {
+              "value": "https://rates.internal.example.com/v2/postcodes/bands?include=islands,pallets&currency=EUR",
+              "href": "https://example.com/docs/rates-url"
+            },
+            "meaning": "Where the rates come from."
+          }
+        },
+        {
+          "id": "n-bool",
+          "cells": { "setting": "GIFT_WRAP", "value": "false", "meaning": "Off until spring." }
+        },
+        {
+          "id": "n-word",
+          "cells": {
+            "setting": "FORM_NAME",
+            "value": "Rücksendungsempfangsbestätigungsformular",
+            "meaning": "The German name."
+          }
+        }
+      ]
+    },
+    {
+      "id": "t-sorted",
+      "type": "table",
+      "title": "Twenty depots, sorted by late parcels",
+      "sort": { "column": "late", "order": "desc" },
+      "columns": [
+        { "id": "depot", "title": "Depot" },
+        { "id": "parcels", "title": "Parcels", "kind": "number" },
+        { "id": "late", "title": "Late", "kind": "percent" }
+      ],
+      "rows": [
+        { "id": "z01", "cells": { "depot": "Harbour north", "parcels": 412, "late": 2.1 } },
+        { "id": "z02", "cells": { "depot": "Harbour south", "parcels": 198, "late": 1.8 } },
+        { "id": "z03", "cells": { "depot": "Hill", "parcels": 33, "late": 6.4 } },
+        { "id": "z04", "cells": { "depot": "Mill Lane", "parcels": 240, "late": 0.9 } },
+        { "id": "z05", "cells": { "depot": "Old Quay", "parcels": 121, "late": 3.3 } },
+        { "id": "z06", "cells": { "depot": "Station Yard", "parcels": 510, "late": 4.8 } },
+        { "id": "z07", "cells": { "depot": "Fenwick", "parcels": 87, "late": 0 } },
+        { "id": "z08", "cells": { "depot": "Granary", "parcels": 164, "late": 2.7 } },
+        { "id": "z09", "cells": { "depot": "Lighthouse", "parcels": 12, "late": 25 } },
+        { "id": "z10", "cells": { "depot": "Marsh Road", "parcels": 301, "late": 1.2 } },
+        { "id": "z11", "cells": { "depot": "North Gate", "parcels": 276, "late": 2.2 } },
+        { "id": "z12", "cells": { "depot": "Orchard", "parcels": 95, "late": 1.1 } },
+        { "id": "z13", "cells": { "depot": "Priory", "parcels": 143, "late": 3.9 } },
+        { "id": "z14", "cells": { "depot": "Quarry", "parcels": 58, "late": 8.6 } },
+        { "id": "z15", "cells": { "depot": "Ropewalk", "parcels": 222, "late": 0.5 } },
+        { "id": "z16", "cells": { "depot": "Saltings", "parcels": 77, "late": 5.2 } },
+        { "id": "z17", "cells": { "depot": "Tollbooth", "parcels": 190, "late": 2 } },
+        { "id": "z18", "cells": { "depot": "Upper Farm", "parcels": 21 } },
+        { "id": "z19", "cells": { "depot": "Viaduct", "parcels": 334, "late": 1.5 } },
+        { "id": "z20", "cells": { "depot": "Weir", "parcels": 109, "late": 4.1 } }
+      ]
+    },
+    {
+      "id": "t-fields",
+      "type": "table",
+      "title": "One record, as fields",
+      "layout": "fields",
+      "columns": [
+        { "id": "parcel", "title": "Parcel" },
+        { "id": "state", "title": "State", "kind": "state" },
+        { "id": "weight", "title": "Weight", "kind": "number", "unit": "g" },
+        { "id": "promised", "title": "Promised", "kind": "date" },
+        { "id": "left", "title": "Time left", "kind": "duration", "unit": "h" },
+        { "id": "track", "title": "Tracking", "kind": "link" },
+        { "id": "note", "title": "Note for the driver" }
+      ],
+      "rows": [
+        {
+          "id": "fd-1",
+          "cells": {
+            "parcel": "88213",
+            "state": "warn",
+            "weight": 1840,
+            "promised": "2026-12-05T18:00",
+            "left": 3.5,
+            "track": "https://example.com/track/88213",
+            "note": "The bell does not work. Knock on the blue door at the side, not the front, and mind the goose."
+          },
+          "detail": "Moved to the second van at 14:20."
+        }
+      ]
+    },
+    {
+      "id": "t-titled",
+      "type": "table",
+      "title": "Rows with their own titles",
+      "columns": [
+        { "id": "open", "title": "Opens" },
+        { "id": "close", "title": "Closes" }
+      ],
+      "rows": [
+        {
+          "id": "h-week",
+          "title": "Monday to Friday",
+          "cells": { "open": "09:00", "close": "18:00" }
+        },
+        {
+          "id": "h-sat",
+          "title": "Saturday",
+          "cells": { "open": "10:00", "close": "16:00" },
+          "source": { "uri": "web/content/hours.json" }
+        },
+        { "id": "h-sun", "title": "Sunday", "cells": {} }
+      ]
+    }
+  ]
+}
