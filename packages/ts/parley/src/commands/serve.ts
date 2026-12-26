@@ -336,7 +336,8 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   let lanToken: string | undefined
   let lanPort = 0
   const lanSockets = new Set<Socket>()
-  const folderId = hash(dir).slice(0, 12)
+  // The real path: a restart that spells the folder another way still serves the same one.
+  const folderId = hash(realDir(dir)).slice(0, 12)
   // The person running parley: what the local page writes is theirs, and the agent's replies are
   // their agent's. Read on each use, so `parley me --name` takes effect without a restart.
   loadIdentity(dir)
@@ -886,6 +887,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
               updated: statSync(isMd(id) ? mdPath! : join(dir, `${id}.json`)).mtime,
               fileAt,
               base,
+              folder: folderId,
               // A LAN reviewer, or one through a host's server, sees the file's name, not the path
               // on this machine.
               server: program && {

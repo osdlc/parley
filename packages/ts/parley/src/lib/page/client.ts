@@ -61,7 +61,8 @@ export const STATE_JS = `\
   // \`hosted\`: the page came from a server. \`server\`: the last write reached it. While false, answers
   // are kept in this browser and this page retries the server; a tab closed meanwhile leaves them
   // in this browser only (a later load reads the server's copy).
-  let hosted = false;
+  // \`met\`: the server has answered for this document since the page loaded.
+  let hosted = false, met = false;
   let server = false;
   let selected = null;
   let savedAt = 0;

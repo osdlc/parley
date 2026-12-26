@@ -87,7 +87,9 @@ export const NOTICE_JS = `\
   function streamDown(on) {
     // A failed reconnect inside the wait keeps the first drop's timer.
     if (on) { if (!away && !awayTimer) awayTimer = setTimeout(() => { awayTimer = 0; setAway(true); }, AWAY_MS); return; }
-    clearTimeout(awayTimer); awayTimer = 0; setAway(false);
+    clearTimeout(awayTimer); awayTimer = 0;
+    // A stream alone does not show that the server has this document.
+    if (met) setAway(false);
   }
   function setAway(on) {
     if (away === on) return;

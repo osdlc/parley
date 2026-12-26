@@ -58,7 +58,7 @@ body:not(.nav-open) .top-title { width: 1px; height: 1px; overflow: hidden; clip
 .island.open { z-index: 14; max-width: calc(100vw - 16px); }
 .island-bar { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; margin: 0 auto; padding: 0 16px; overflow: hidden; border: 0; border-radius: 20px; background: transparent; color: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
 /* The mark of a page that is not live, beside the count. */
-.island-head { display: flex; align-items: center; justify-content: center; }
+.island-head { display: flex; align-items: center; justify-content: center; min-width: 0; }
 .island-head .island-bar { flex: 0 1 auto; min-width: 0; margin: 0; }
 #health { margin-right: 6px; color: var(--warn-text); }
 #health[data-state="static"] { color: var(--muted); }

@@ -87,6 +87,8 @@ export interface Page {
   questions: PlacedQuestion[]
   /** The server that renders the page, for About; a static page has none. */
   server?: ServerInfo | undefined
+  /** The id of the folder its server serves. A page that has it is a server's, also while none answers. */
+  folder?: string | undefined
   /** The answers a static copy starts from (`RenderOptions.answers`). */
   seed?: unknown
   /** The page never calls a server (`RenderOptions.static`). */
@@ -200,6 +202,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     ask: ASK_VALUE,
     seed: page.seed,
     ...(page.static ? { static: true } : {}),
+    ...(page.folder ? { served: page.folder } : {}),
     ...(page.base ? { base: page.base } : {}),
     version,
     shell,

@@ -4,7 +4,16 @@
  * long server path leaves the Close button of Settings in the dialog. The mark on the status island
  * shows only while the page is not live, says why, fits beside the count, and opens About.
  */
-import { copyFileSync, mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import {
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { createServer } from 'node:http'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -75,6 +84,42 @@ test('the version at the foot of the fold-out opens About in view, and Esc gives
   await context.close()
 })
 
+test('the palette opens About in view with the focus on Copy', async () => {
+  const context = await fresh()
+  const { page, errors } = await open(context)
+  await page.keyboard.press('ControlOrMeta+k')
+  await page.keyboard.type('about parley')
+  await page.keyboard.press('Enter')
+  await expect(page.locator('#about-title')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#about-copy')).toBeInViewport({ ratio: 1 })
+  await expect(page.locator('#about-copy')).toBeFocused()
+  expect(errors).toEqual([])
+  await context.close()
+})
+
+test('where the browser copies nothing, the text stays selected and Copy does not say Copied', async () => {
+  const context = await fresh()
+  const { page, errors } = await open(context)
+  await page.evaluate(`
+    Object.defineProperty(navigator, 'clipboard', { value: undefined });
+    document.execCommand = () => false;
+  `)
+  await pressIn(page, '#about-link')
+  await page.click('#about-copy')
+  await page.click('#about-copy')
+  const field = page.locator('#about textarea')
+  await expect(field).toHaveCount(1)
+  await expect(field).toHaveValue(/^parley\nVersion: /)
+  expect(
+    await field.evaluate((t: { selectionStart: number; selectionEnd: number; value: string }) =>
+      t.value.slice(t.selectionStart, t.selectionEnd),
+    ),
+  ).toBe(await field.inputValue())
+  await expect(page.locator('#about-copy')).not.toContainText('Copied')
+  expect(errors).toEqual([])
+  await context.close()
+})
+
 for (const api of [true, false])
   test(`Copy takes the version, build, file and browser as text ${api ? 'with' : 'without'} a clipboard API`, async () => {
     const context = await fresh()
@@ -111,6 +156,8 @@ for (const [name, type] of [
   ['WebKit', webkit],
 ] as const)
   test(`a long server path stays inside Settings, and so does the Close button, in ${name}`, async () => {
+    // It launches a browser of its own, which a busy machine takes long over.
+    test.setTimeout(60_000)
     const file = `/Users/someone/${'alongfoldername/'.repeat(8)}parley.mjs`
     const other = startServer({ dir, port: 0, program: { file, at: 0, build: 'b' } })
     const own = await type.launch()
@@ -170,6 +217,71 @@ test('the mark shows while the server is away, and goes when it is back', async 
     await context.close()
   } finally {
     await again.close()
+  }
+})
+
+for (const how of ['no answer', '404'])
+  test(`a page whose first answers fetch gets ${how} is offline, not static, and catches up`, async () => {
+    const at = mkdtempSync(join(dir, 'first-'))
+    copyFileSync(join(dir, `${DOC}.json`), join(at, `${DOC}.json`))
+    const kept = join(at, `${DOC}.answers.json`)
+    const own = startServer({ dir: at, port: 0 })
+    const context = await fresh()
+    try {
+      const url = `http://127.0.0.1:${await own.ready}/d/${DOC}`
+      const down = `**/a/${DOC}`
+      // The route stays once the server is back: a request made while a route is removed can hang for good.
+      let away = true
+      await context.route(down, (r) =>
+        !away ? r.continue() : how === '404' ? r.fulfill({ status: 404 }) : r.abort(),
+      )
+      const { page } = await open(context, url)
+      // Its stream is open, which does not make it live.
+      await page.waitForTimeout(500)
+      await marked(page, 'Offline', /can't reach the server/)
+      await expect(page.locator('body')).not.toHaveClass(/static/)
+      away = false
+      await expect(page.locator('#health')).toBeHidden({ timeout: 20_000 })
+      await expect(page.locator('#persist')).toHaveText('saved to server')
+      await expect(page.locator('#listener')).toHaveText('No agent listening')
+      // Nothing was answered, so nothing is written.
+      expect(existsSync(kept)).toBe(false)
+      await page.close()
+
+      away = true
+      const second = (await open(context, url)).page
+      await expect(second.locator('#health')).toBeVisible()
+      await second.evaluate(`document.querySelector('#qpane input[type=radio]').click()`)
+      away = false
+      await expect(second.locator('#health')).toBeHidden({ timeout: 20_000 })
+      await expect
+        .poll(() => existsSync(kept) && Object.keys(JSON.parse(readFileSync(kept, 'utf8')).choices))
+        .toHaveLength(1)
+    } finally {
+      await context.close()
+      await own.close()
+    }
+  })
+
+test('a rendered page on a plain web host is static', async () => {
+  const text = readFileSync(join(dir, `${DOC}.json`), 'utf8')
+  const html = renderPage(compose(JSON.parse(text)))
+  const host = createServer((req, res) => {
+    res.writeHead(req.url === '/page.html' ? 200 : 404, { 'content-type': 'text/html' })
+    res.end(req.url === '/page.html' ? html : '')
+  })
+  await new Promise<void>((done) => host.listen(0, '127.0.0.1', done))
+  const context = await fresh()
+  try {
+    const { port: at } = host.address() as { port: number }
+    await marked(
+      (await open(context, `http://127.0.0.1:${at}/page.html`)).page,
+      'Static',
+      /no server/,
+    )
+  } finally {
+    await context.close()
+    host.close()
   }
 })
 

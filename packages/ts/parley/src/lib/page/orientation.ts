@@ -137,6 +137,8 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
       // Over plain http on the local network a browser has no clipboard API: copy from a field.
       const old = $('#about textarea'); if (old) old.remove();
       const t = document.createElement('textarea'); t.value = lines; t.readOnly = true; aboutCopy.after(t); t.select();
+      // iOS Safari leaves a read-only field unselected after select().
+      t.setSelectionRange(0, lines.length);
       if (!document.execCommand('copy')) return; t.remove(); aboutCopy.focus();
     }
     copied(aboutCopy);
@@ -155,7 +157,7 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
     live: ['Live', 'connected to the server'],
     offline: ['Offline', "can't reach the server. Your answers wait in this browser", 'offline'],
     static: ['Static', 'a page with no server. Your answers stay in this browser until you export them', 'file'],
-    old: ['Out of date', '${STALE_SERVER}', 'clock'],
+    old: ['Out of date', ${JSON.stringify(STALE_SERVER)}, 'clock'],
   };
   const health = $('#health');
   let outdated = false;

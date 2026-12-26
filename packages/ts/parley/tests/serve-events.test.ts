@@ -10,6 +10,8 @@ import {
   mkdtempSync,
   readFileSync,
   rmSync,
+  statSync,
+  symlinkSync,
   utimesSync,
   writeFileSync,
 } from 'node:fs'
@@ -42,8 +44,11 @@ afterEach(async () => {
   rmSync(base, { recursive: true, force: true })
 })
 
-async function serve(watch?: ServeOptions['watch']): Promise<number> {
-  server = startServer({ dir, port: 0, root: base, watch })
+async function serve(
+  watch?: ServeOptions['watch'],
+  program?: ServeOptions['program'],
+): Promise<number> {
+  server = startServer({ dir, port: 0, root: base, watch, program })
   return server.ready
 }
 
@@ -346,4 +351,36 @@ test('a page that connects as the listener stops is not left saying it is listen
   beat.stop()
   expect(listeningDocs(dir).has('demo')).toBe(false)
   await until(() => events.at(-1)?.kind === 'listeners' && events.at(-1)?.on?.length === 0, 5000)
+})
+
+test('the stream and GET /a say when a newer build is on disk than the server runs', async () => {
+  const file = join(dir, 'program.mjs')
+  writeFileSync(file, '// 0123456789ab')
+  const program = { file, at: statSync(file).mtimeMs, build: '0123456789ab' }
+  const port = await serve({ pollMs: 60_000 }, program)
+  const old = async () => (await fetch(`http://127.0.0.1:${port}/a/demo`)).headers.get('parley-old')
+  const events = await subscribe(port, true)
+  await until(() => events.length > 0, 3000)
+  expect(events[0]).toEqual({ kind: 'listeners', on: [] })
+  expect(await old()).toBe('0')
+  writeFileSync(file, '// ba9876543210, longer')
+  await until(() => events.length > 1, 5000)
+  expect(events[1]).toEqual({ kind: 'listeners', on: [], old: true })
+  expect(await old()).toBe('1')
+  const late = await subscribe(port, true)
+  await until(() => late.length > 0, 3000)
+  expect(late[0]).toEqual({ kind: 'listeners', on: [], old: true })
+})
+
+test('a folder keeps its id when the server is started again through a link to it', async () => {
+  const id = async (at: string) => {
+    server = startServer({ dir: at, port: 0, root: base })
+    const r = await fetch(`http://127.0.0.1:${await server.ready}/a/demo`)
+    await server.close()
+    server = undefined
+    return r.headers.get('parley-folder')
+  }
+  const link = join(mkdtempSync(join(tmpdir(), 'parley-link-')), 'docs')
+  symlinkSync(dir, link)
+  expect(await id(link)).toBe(await id(dir))
 })

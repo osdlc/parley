@@ -59,7 +59,7 @@ export const EXPORT_JS = `\
   $('#export-download').addEventListener('click', download);
   $('#export-save').addEventListener('click', download);
   $('#export-copy').addEventListener('click', async (e) => {
-    try { await navigator.clipboard.writeText(exportJson()); copied(e.currentTarget || $('#export-copy')); } catch { $('#export-text').select(); }
+    try { await navigator.clipboard.writeText(exportJson()); copied(e.currentTarget || $('#export-copy')); } catch { const t = $('#export-text'); t.select(); t.setSelectionRange(0, t.value.length); }
   });
 
 `

@@ -133,7 +133,9 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   at the foot of the corner's fold-out opens it, and so does "About parley" in the command palette.
   Copy there takes these lines and the browser as text, for a bug report. About also names the
   state of the page: live, offline, static, or out of date. A mark on the status island shows the last
-  three, says why in its tooltip and opens About. The index shows the version at its foot. When a
+  three, says why in its tooltip and opens About. A page that loads while its server does not answer is
+  offline: it shows the edits this browser kept, and sends them once the server answers, except where
+  the answer has changed since. The index shows the version at its foot. When a
   newer build is on disk than the server runs, the page says so and asks for a restart, also when
   the build arrives while the page is open.
 - A first visit with questions to answer and no thread yet starts on the Questions tab, unless the

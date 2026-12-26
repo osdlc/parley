@@ -52,6 +52,8 @@ export interface RenderOptions {
   fileAt?: FileAt | undefined
   /** The server's program file and whether a newer build replaced it on disk; About shows them. */
   server?: Page['server']
+  /** The id of the folder its server serves. A page that has it is a server's, also while none answers. */
+  folder?: string | undefined
   /** The answers file as parsed, embedded for a static copy to show; a served page has none. */
   answers?: unknown
   /**
@@ -144,6 +146,7 @@ function composeAt(source: ParleyDoc, links: Page['links'], opts: RenderOptions)
     ...(opts.answers !== undefined ? { seed: opts.answers } : {}),
     ...(opts.static ? { static: true } : {}),
     ...(opts.base ? { base: opts.base } : {}),
+    ...(opts.folder ? { folder: opts.folder } : {}),
   }
 }
 

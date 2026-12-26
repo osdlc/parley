@@ -52,35 +52,48 @@ export function startedProgram(): Program | undefined {
   }
 }
 
+/** When a file was last written, or undefined for one that is gone. */
+const writtenAt = (file: string): number | undefined =>
+  statSync(file, { throwIfNoEntry: false })?.mtimeMs
+
 /**
- * The program's text with the chunks it imports beside it: the npm `dist/` entry holds no build id
- * itself, its shared chunk does.
+ * Whether the program holds `build`, and the time each file it was read from was written. The npm
+ * `dist/` entry holds no build id itself, a chunk it imports from beside it does.
  */
-function programText(file: string): string {
-  const text = readFileSync(file, 'utf8')
-  const chunks = [...text.matchAll(/["']\.\/(chunk-[\w-]+\.js)["']/g)].map((m) => m[1]!)
-  return [text, ...chunks.map((c) => readFileSync(join(dirname(file), c), 'utf8'))].join('\n')
+function readProgram(
+  entry: string,
+  build: string,
+): { holds: boolean; files: Map<string, number | undefined> } {
+  const files = new Map([[entry, writtenAt(entry)]])
+  const text = readFileSync(entry, 'utf8')
+  let holds = text.includes(build)
+  for (const m of text.matchAll(/["']\.\/(chunk-[\w-]+\.js)["']/g)) {
+    const chunk = join(dirname(entry), m[1]!)
+    files.set(chunk, writtenAt(chunk))
+    holds = readFileSync(chunk, 'utf8').includes(build) || holds
+  }
+  return { holds, files }
 }
 
 /**
- * A check of whether the file on disk now holds another build than the one running. The file is
- * read only after it is rewritten, once per rewrite; one that still holds the running build id is
- * the same build. A run from source is never stale.
+ * A check of whether the file on disk now holds another build than the one running. The program is
+ * read again only when a file it was read from is written, so one read in the middle of an install
+ * is corrected; while it cannot be read, the last answer stands. A file that still holds the
+ * running build id is the same build. A run from source is never stale.
  */
 export function staleCheck(p: Program): () => boolean {
-  let seen = p.at
+  let files = new Map<string, number | undefined>([[p.file, p.at]])
   let stale = false
   return () => {
     if (p.build === 'source') return false
     try {
-      const at = statSync(p.file).mtimeMs
-      if (at !== seen) {
-        stale = !programText(p.file).includes(p.build)
-        // Only once read: an install under way may not have written every chunk yet.
-        seen = at
+      if ([...files].some(([file, at]) => writtenAt(file) !== at)) {
+        const now = readProgram(p.file, p.build)
+        stale = !now.holds
+        files = now.files
       }
     } catch {
-      return false
+      // Gone, or not all there yet: the next check reads it again.
     }
     return stale
   }

@@ -11,7 +11,8 @@ export const SYNC_JS = `\
   /** Answers as read: maps without a prototype, and the fields the page reads filled in. */
   function adopt(a) {
     a.choices = dict(a.choices);
-    if (!Array.isArray(a.comments)) a.comments = [];
+    // An entry that is no comment, in a file written by hand, would stop every merge.
+    a.comments = Array.isArray(a.comments) ? a.comments.filter((c) => c && typeof c === 'object') : [];
     const stamp = (x) => { if (x && typeof x === 'object') { if (typeof x.at !== 'string') x.at = ''; for (const m of Array.isArray(x.replies) ? x.replies : []) if (m && typeof m.at !== 'string') m.at = ''; } };
     for (const c of Object.values(a.choices)) { stamp(c); if (c && !Array.isArray(c.selected)) c.selected = []; }
     a.comments.forEach(stamp);
@@ -24,13 +25,14 @@ export const SYNC_JS = `\
   // one per page load so two tabs never write over each other's. base is what the answers were
   // based on, version its ETag when it is the server's copy, folder the server's folder, kept
   // when it was written, and left marks a copy made on leaving while the server was up, whose
-  // keepalive save most likely landed.
+  // keepalive save most likely landed. blind marks one from a page that had not read the server's
+  // answers yet: its base is what the page showed, which the server need not ever have had.
   const MINE = KEY + ':' + TAB;
   const COPY_MAX_AGE = 7 * 864e5;
   let inFlight = null, folder = null;
   /** Keep the answers in this browser; false when the browser refuses (storage full or blocked). */
   function keepLocal(left = false) {
-    try { localStorage.setItem(MINE, JSON.stringify({ answers, base: inFlight || serverCopy, version: inFlight ? null : serverVersion, folder, left, kept: Date.now() })); return true; } catch { return false; }
+    try { localStorage.setItem(MINE, JSON.stringify({ answers, base: inFlight || serverCopy, version: inFlight ? null : serverVersion, folder, left, blind: hosted && !serverVersion, kept: Date.now() })); return true; } catch { return false; }
   }
   function dropLocal() { try { localStorage.removeItem(MINE); } catch {} }
   /**
@@ -52,33 +54,54 @@ export const SYNC_JS = `\
     copies.sort((a, b) => String(a.answers.updated).localeCompare(String(b.answers.updated)));
     return { copies, keys };
   }
+  /** The same, without those of another folder: a server on the same port may serve one with a document of the same id. */
+  function ourCopies() {
+    const { copies, keys } = localCopies();
+    const other = new Set(copies.filter((c) => c.folder && folder && c.folder !== folder).map((c) => c.key));
+    return { copies: copies.filter((c) => !other.has(c.key)), keys: keys.filter((k) => !other.has(k)) };
+  }
+  // Copies the first read took up, by key and text, to forget once the server or this page's own
+  // copy has what they hold. One its tab has written again since is not forgotten.
+  let taken = [];
+  const copyText = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+  function forgetTaken() { forget(taken.filter(([k, text]) => copyText(k) === text).map(([k]) => k)); taken = []; }
   function forget(keys) { for (const k of keys) try { localStorage.removeItem(k); } catch {} }
+  /** A usable answer from the server that drew this page, not from one of another folder on its port. */
+  const fromHome = (r) => r.ok && (!DATA.served || r.headers.get('parley-folder') === DATA.served);
+  /** The server answered for this document: what it says of itself, the document's files and the agent. */
+  function greet(r) {
+    met = hosted = true; folder = r.headers.get('parley-folder'); fileName = header(r, 'parley-file') || fileName;
+    streamDown(false); setListening(r.headers.get('parley-listening') === '1'); setOutdated(r.headers.get('parley-old') === '1');
+  }
   async function load() {
     // A static copy carries the answers it was downloaded with; a server's copy replaces them.
     if (DATA.seed) try { answers = adopt(cloneJson(DATA.seed)); } catch {}
     const start = cloneJson(answers);
-    let { copies, keys } = localCopies();
     if (!DATA.static) try {
       const r = await fetch(BASE + '/a/' + DATA.doc, { headers: { accept: 'application/json' } });
       // An answers file that does not parse, or that a save would be refused for, is still the
       // server's: keep the answers in this browser and retry until it is repaired.
-      if (r.ok) {
-        hosted = true; folder = r.headers.get('parley-folder'); fileName = header(r, 'parley-file') || fileName;
-        setListening(r.headers.get('parley-listening') === '1'); setOutdated(r.headers.get('parley-old') === '1');
+      if (fromHome(r)) {
+        greet(r);
         try { answers = adopt(await readAnswers(r)); took(r, cloneJson(answers)); server = !broken; } catch {}
         if (!server) retryLater();
       }
     } catch {}
+    // A server drew this page but does not answer now: it is offline, not static, and keeps trying.
+    if (!hosted && DATA.served && location.protocol !== 'file:') { hosted = true; folder = DATA.served; setAway(true); retryLater(); }
     body.classList.toggle('static', !hosted); placeExport();
-    // A server on the same port may serve another folder with a document of the same id: its copies are left alone.
-    const other = new Set(copies.filter((c) => c.folder && folder && c.folder !== folder).map((c) => c.key));
-    copies = copies.filter((c) => !other.has(c.key)); keys = keys.filter((k) => !other.has(k));
+    const { copies, keys } = ourCopies();
     if (server) { replay(copies); forget(keys); }
     else {
       // No server copy to check them against: this page's answers are the copies, newest last.
-      for (const c of copies) try { answers = mergeAnswers(adopt(cloneJson(c.base)), adopt(c.answers), answers); } catch {}
-      serverCopy = adopt(cloneJson(copies.length ? copies[copies.length - 1].base : start));
-      if (!copies.length || keepLocal()) forget(keys);
+      // One left while the server was up most likely landed, and may be behind the server: the first read decides.
+      for (const c of copies) if (!(c.left && hosted && !serverVersion)) try { answers = mergeAnswers(adopt(cloneJson(c.base)), adopt(c.answers), answers); } catch {}
+      // The server's answers were not read: the copies stay, and the first read checks them (sendAnswers).
+      if (hosted && !serverVersion) serverCopy = adopt(cloneJson(answers));
+      else {
+        serverCopy = adopt(cloneJson(copies.length ? copies[copies.length - 1].base : start));
+        if (!copies.length || keepLocal()) forget(keys);
+      }
     }
     setPersist(server);
     if (hosted) listen();
@@ -89,24 +112,32 @@ export const SYNC_JS = `\
    * the server has since changed is dropped. A copy left while the server was up is used only
    * when the server's answers are still the version it was based on: otherwise its keepalive save
    * landed, or something newer did. The notice says whether edits were sent, dropped, or both.
+   * store saves the result; a push that is under way passes its own. page is what was typed on
+   * this page before it reached the server, as a blind copy: checked like the others, after them.
    */
-  function replay(copies) {
+  function replay(copies, store = save, page = null) {
     const before = answers;
     let dropped = false;
+    const lay = (c) => {
+      const base = adopt(cloneJson(c.base)), mine = adopt(cloneJson(c.answers));
+      const next = mergeAnswers(base, unmoved(base, mine, c.blind ? movedAfter(mine, base, answers) : answers), answers);
+      const all = sameContent(next, mergeAnswers(base, mine, answers), false);
+      answers = next;
+      return all;
+    };
     for (const c of copies) {
       try {
         if (c.left && c.version !== serverVersion) continue;
-        const base = adopt(cloneJson(c.base)), mine = adopt(c.answers);
-        const next = mergeAnswers(base, unmoved(base, mine, answers), answers);
-        if (!sameContent(next, mergeAnswers(base, mine, answers), false)) dropped = true;
-        answers = next;
+        if (!lay(c)) dropped = true;
       } catch {}
     }
     const sent = !sameContent(answers, before, false);
-    if (sameContent(answers, before)) answers = before; else save();
+    const typed = !page || lay(page);
+    if (sameContent(answers, before)) answers = before; else store();
     const kept = 'edits this browser kept from your last visit';
     if (sent) notice('Sent ' + kept + (dropped ? ', except where the answer has changed since' : ''));
     else if (dropped) notice('Did not send ' + kept + ': those answers have changed since');
+    if (!typed) notice('Did not send some of what you typed while the server was away: those answers have changed since');
   }
   // What the reviewer gave, without what the server stamps: times, the tab, history, revision, who.
   // A thread is its message ids. Two answers or comments with the same content are the same.
@@ -128,6 +159,24 @@ export const SYNC_JS = `\
   }
   // The verdict moves as one: a new round elsewhere since base resets all of it.
   const VERDICT = ['verdict', 'finished', 'summary', 'blocking', 'roundStartedAt'];
+  /**
+   * theirs, as a blind copy is checked against it: base, but for each answer, comment, verdict and
+   * checklist state given after mine was (or, where mine has no time, after its last edit), and
+   * without what theirs no longer has. What the server had before then was no change. The times
+   * of mine are this device's and those of theirs the server's: clocks that differ can decide wrong.
+   */
+  function movedAfter(m, b, t) {
+    const when = (x) => Date.parse(x && typeof x === 'object' ? x.at : x);
+    const out = cloneJson(b), newer = (x, y) => when(x) > (when(y) || when(m.updated));
+    out.choices = dict(out.choices); out.checks = dict(out.checks);
+    for (const q of Object.keys(out.choices)) if (!Object.hasOwn(t.choices, q)) delete out.choices[q];
+    for (const [q, c] of Object.entries(t.choices)) if (newer(c, own(m.choices, q))) out.choices[q] = c;
+    for (const [id, c] of Object.entries(t.checks || {})) if (newer(c, own(m.checks, id))) out.checks[id] = c;
+    const late = new Map(t.comments.filter((c) => newer(c)).map((c) => [c.id, c])), there = new Set(t.comments.map((c) => c.id));
+    out.comments = [...out.comments.filter((c) => there.has(c.id) && !late.has(c.id)), ...late.values()];
+    if (newer(t.finished, m.finished) || newer(t.roundStartedAt, m.finished)) for (const k of VERDICT) if (own(t, k) === undefined) delete out[k]; else out[k] = t[k];
+    return out;
+  }
   /**
    * mine, with each edit reset to base where theirs changed since base. Messages mine added stay,
    * merged by id, except on an answer or comment base did not have: that is dropped whole.
@@ -296,17 +345,38 @@ export const SYNC_JS = `\
     return p;
   }
   let saveCid = '', cidBody = null;
+  // The first send of a page that loaded while the server was away: the kept copies, what the page
+  // showed and what was typed on it, and what they came to over the server's answers (laid).
+  let first = null;
+  /** Lay the first send over the server's answers; edits made since the last time stay over it. */
+  function layFirst(theirs) {
+    const since = answers;
+    answers = adopt(cloneJson(theirs)); replay(first.copies, () => {}, first.page);
+    const laid = cloneJson(answers);
+    if (first.laid) answers = mergeAnswers(first.laid, since, answers);
+    first.laid = laid;
+  }
   async function sendAnswers() {
     dirty = false;
     $('#persist').dataset.started = String(++started);
     try {
-      // Never read from the server (loaded while it was down): read it first, to have a version.
+      // Never read from the server (loaded while it was down): read it first, to have a version. A page with nothing of its own but seen marks then writes nothing.
+      let send = true;
       if (!serverVersion) {
         const g = await fetch(BASE + '/a/' + DATA.doc, { headers: { accept: 'application/json' } });
-        if (!g.ok) throw new Error(String(g.status));
-        const theirs = adopt(await readAnswers(g)); answers = mergeAnswers(serverCopy, answers, theirs); took(g, theirs);
+        if (!fromHome(g)) throw new Error(String(g.status));
+        if (!met) greet(g);
+        const theirs = adopt(await readAnswers(g)), page = { base: serverCopy, answers: cloneJson(answers), blind: true };
+        took(g, theirs);
+        // The copies in this browser first, as a load does, then what was edited on this page.
+        const { copies, keys } = ourCopies();
+        // Whether a left copy still counts is decided here, by the version it was based on; a later write does not change it.
+        first = { copies: copies.filter((c) => !c.left || c.version === serverVersion).map((c) => ({ ...c, left: false })), page };
+        layFirst(theirs);
+        taken = keys.map((k) => [k, copyText(k)]);
+        send = !!broken || !sameContent(answers, theirs, false);
       }
-      for (let tries = 0; ; tries++) {
+      for (let tries = 0; send; tries++) {
         savedAt = Date.now();
         const sent = inFlight = cloneJson(withHeld(answers));
         const body = JSON.stringify(sent);
@@ -320,7 +390,7 @@ export const SYNC_JS = `\
         const r = small ? await put(true).catch(() => put(false)) : await put(false);
         savedAt = Date.now(); inFlight = null; cidBody = null;
         // Written since this page last read: merge into the current answers and send again.
-        if (r.status === 409 && tries < 8) { const theirs = adopt(await r.json()); answers = mergeAnswers(serverCopy, answers, theirs); took(r, theirs); continue; }
+        if (r.status === 409 && tries < 8) { const theirs = adopt(await r.json()); if (first) { took(r, theirs); layFirst(theirs); } else { answers = mergeAnswers(serverCopy, answers, theirs); took(r, theirs); } continue; }
         if (!r.ok) {
           // The server's reason, when it is the answers file that stops the save.
           const why = r.status === 500 ? await r.text().catch(() => '') : '';
@@ -333,7 +403,7 @@ export const SYNC_JS = `\
         break;
       }
       // Everything kept in this browser is on the server now.
-      dropLocal();
+      dropLocal(); forgetTaken(); first = null;
       if (!server) setPersist(true);
       // A save got through before a pending retry for a failed save: catch up now. While the
       // document is broken (the line shows) saves keep the backoff, or it would reset on every save.
@@ -345,7 +415,13 @@ export const SYNC_JS = `\
       return true;
     } catch {
       inFlight = null;
-      if (keepLocal()) setPersist(false); else notKept();
+      // A page that has not read the server's answers, with nothing of its own to keep, keeps nothing.
+      const idle = !serverVersion && serverCopy && sameContent(answers, serverCopy, false);
+      if (idle) dropLocal();
+      const held = idle || keepLocal();
+      // This page's copy holds the older ones now, and what was edited over them.
+      if (held && serverVersion) forgetTaken();
+      if (held) setPersist(false); else notKept();
       // Retry without waiting for the reviewer to type or the stream to drop again.
       retryLater();
       countPush();
@@ -442,7 +518,7 @@ export const SYNC_JS = `\
     if (document.visibilityState !== 'hidden') startStream();
   }
   function onEvent(msg) {
-    if (msg && msg.kind === 'listeners' && Array.isArray(msg.on)) { setListening(msg.on.includes(DATA.doc)); setOutdated(!!msg.old); return; }
+    if (msg && msg.kind === 'listeners' && Array.isArray(msg.on)) { if (!met) return; setListening(msg.on.includes(DATA.doc)); setOutdated(!!msg.old); return; }
     if (!msg || msg.id !== DATA.doc) return;
     if (msg.kind === 'doc') {
       readerSwap = false; refreshDoc();

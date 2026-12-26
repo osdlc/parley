@@ -34,7 +34,11 @@ describe('build info', () => {
     expect(stale()).toBe(false)
     write(file, '// ba9876543210', 3000)
     expect(stale()).toBe(true)
-    // A file that is gone is not reported as stale.
+    // While the file is gone, as in an install, the last answer stands.
+    rmSync(file)
+    expect(stale()).toBe(true)
+    write(file, '// 0123456789ab', 4000)
+    expect(stale()).toBe(false)
     rmSync(file)
     expect(stale()).toBe(false)
   })
@@ -61,8 +65,14 @@ describe('build info', () => {
     const stale = staleCheck({ file: entry, at, build: '0123456789ab' })
     write(entry, 'import { a } from "./chunk-EF34GH.js";', 2000)
     expect(stale()).toBe(false)
-    write(join(d, 'chunk-EF34GH.js'), 'const b = "ba9876543210 2026-10-22"', 2000)
+    const chunk = join(d, 'chunk-EF34GH.js')
+    write(chunk, 'const b = "ba9876543210 2026-10-22"', 2000)
     expect(stale()).toBe(true)
+    // A chunk read half-written: its rest arrives, and the entry stays as it is.
+    write(chunk, 'const b = "01234', 3000)
+    expect(stale()).toBe(true)
+    write(chunk, 'const b = "0123456789ab 2026-10-21"', 4000)
+    expect(stale()).toBe(false)
   })
 
   test('a run from source is never stale', () => {
