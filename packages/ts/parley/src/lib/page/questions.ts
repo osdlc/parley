@@ -321,7 +321,7 @@ export const QUESTIONS_JS = `\
     setTab('questions'); openRight(true);
     const pane = $('#qpane');
     const top = q.getBoundingClientRect().top - pane.getBoundingClientRect().top + pane.scrollTop - 8;
-    pane.scrollTo({ top, behavior: wasOpen && Math.abs(top - pane.scrollTop) < 1500 ? 'smooth' : 'auto' });
+    pane.scrollTo({ top, behavior: wasOpen && Math.abs(top - pane.scrollTop) < 1500 ? glide() : 'auto' });
     q.classList.add('flash'); setTimeout(() => q.classList.remove('flash'), 900);
     setCurrentQ(qid);
     // Opened to be read: the focus goes to the card, and Tab from there to its first field.

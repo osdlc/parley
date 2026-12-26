@@ -314,7 +314,7 @@ export const SELECTION_JS = `\
     // The selected section moves to the head of the Threads list.
     if (section !== before) right.scrollTop = 0;
     if (opts.show || opts.from === 'nav') showInPage('n', id);
-    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target) target.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
+    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target) target.scrollIntoView({ block: 'nearest', behavior: glide() }); }
     else showPop(true);
     const navItem = $('#nav [data-node="' + CSS.escape(section) + '"]');
     if (navItem) { unfoldTo(navItem); navItem.scrollIntoView({ block: 'nearest' }); }

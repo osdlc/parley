@@ -319,7 +319,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
   vdoc.addEventListener('click', (e) => { const rg = e.target.closest('.region[data-region]'); if (rg) flashThread(rg.dataset.region); });
   function flashThread(id) {
     const li = $('#viewer li[data-comment="' + CSS.escape(id) + '"]'); if (!li) return;
-    li.scrollIntoView({ block: 'center', behavior: 'smooth' }); li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash');
+    li.scrollIntoView({ block: 'center', behavior: glide() }); li.classList.remove('flash'); void li.offsetWidth; li.classList.add('flash');
   }
   $('#viewer-form').addEventListener('submit', (e) => {
     e.preventDefault(); const ta = $('textarea', e.target); const text = ta.value.trim(); if (!text || !vpath) return;
