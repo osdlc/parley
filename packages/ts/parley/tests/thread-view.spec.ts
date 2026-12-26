@@ -642,7 +642,7 @@ test.describe('a new thread', () => {
     // Closed by its button, to look at the reading: the form is there when the dock comes back.
     await select(page, 'without a long lock')
     await page.click('#anno-start')
-    await page.click('.conv-close')
+    await page.click('[data-conv-close]')
     expect(await marked()).toBeGreaterThan(0)
     await page.click('#talk')
     expect(await page.locator('#composer-quote').innerText()).toBe('“without a long lock”')

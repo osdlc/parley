@@ -8,15 +8,16 @@
  * without a mark: the reviewer wrote after it. A reply that arrives is said in the notice.
  */
 
+import { icon } from './icons.ts'
+
 /** The status island's count. Hidden while there is nothing new. */
-export const UNREAD_HTML = `<button type="button" id="unread" class="quiet unread-count" title="Go to the next reply you have not seen (u)" hidden></button><button type="button" id="unseen" class="quiet unseen-count" title="Threads the agent wrote last in. Mark seen or a reply takes one off this count; press to go to the next" hidden></button>`
+export const UNREAD_HTML = `<button type="button" id="unread" class="quiet unread-count" title="Go to the next reply you have not seen (u)" hidden>${icon('chat')}</button><button type="button" id="unseen" class="quiet unseen-count" title="Threads the agent wrote last in. Mark seen or a reply takes one off this count; press to go to the next" hidden>${icon('eye')}</button>`
 
 /** The dots and the count in the status island. */
 export const UNREAD_CSS = `\
 /* new replies: an accent dot on the message, its item and its contents entry */
-.unseen-count { white-space: nowrap; border-radius: 999px; }
-.unread-count { display: inline-flex; align-items: center; gap: 6px; border-radius: 999px; white-space: nowrap; }
-.unread-count::before, .msg.unread .who::after, .nav-item.unread::after { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
+.unread-count { color: var(--accent); }
+.msg.unread .who::after, .nav-item.unread::after { content: ''; flex: none; width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .msg.unread .who::after { display: inline-block; margin-left: 6px; vertical-align: 1px; }
 .nav-item.unread::after { align-self: center; margin-left: auto; }
 .tabs [role="tab"].unread::after, .q-link.unread .q-link-t::after { content: ''; display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: var(--accent); vertical-align: 1px; }
@@ -71,7 +72,7 @@ export const UNREAD_JS = `\
     $('#tab-threads').classList.toggle('unread', [...secs].some((s) => s !== DATA.doc));
     $('#tab-doc').classList.toggle('unread', secs.has(DATA.doc));
     $('#talk').classList.toggle('unread', list.length > 0); $('#talk-new').textContent = list.length ? ', new replies' : '';
-    const b = $('#unread'); b.hidden = !list.length; b.textContent = list.length + (list.length === 1 ? ' new reply' : ' new replies');
+    const b = $('#unread'); b.hidden = !list.length; setCtl(b, list.length + (list.length === 1 ? ' new reply' : ' new replies'));
     watchUnread(list); renderUnseen(); drawIsland(); marksSoon();
   }
   // A new reply shown for a second is seen. The observer finds the ones at least partly on screen; a closed pane is
@@ -128,7 +129,7 @@ export const UNREAD_JS = `\
   let unseenAt = -1;
   function renderUnseen() {
     const n = unseenThreads().length; const b = $('#unseen');
-    b.hidden = !n; b.textContent = n + ' not marked seen';
+    b.hidden = !n; setCtl(b, n + ' not marked seen');
   }
   $('#unseen').addEventListener('click', () => {
     const list = unseenThreads(); if (!list.length) return;

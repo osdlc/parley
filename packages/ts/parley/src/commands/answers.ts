@@ -33,10 +33,10 @@ import { isAbsolute, join, relative, resolve } from 'node:path'
 
 import { type CliContext, defineCli, EXIT } from '@osdlc/cli-tool'
 import { runShellAsync } from '@osdlc/command-seam'
-import { current } from '@osdlc/detect-harness'
 
 import { noteConfig, startFrom } from '../lib/extensions.ts'
 import { shellArg, shortArg } from '../lib/cli-path.ts'
+import { agentFrom } from '../lib/agent-env.ts'
 import { type PendingCheck, pendingChecks } from '../lib/checks.ts'
 import { fail, type Hint, printHints, printJson } from '../lib/envelope.ts'
 import { isMessageId, sendAgentChange } from '../lib/agent-change.ts'
@@ -60,12 +60,6 @@ import { mdDoc, mdFileFor } from '../lib/md-doc.ts'
 import { startHeartbeat } from '../lib/listener.ts'
 import { readText, storeOn, textExists } from '../lib/store.ts'
 import { safeWatch, watchFolder } from '../lib/watch.ts'
-
-/** The harness the agent runs in, from its environment: the library's id, with Claude Code kept as `claude-code`. */
-function harnessOf(env: Record<string, string | undefined>): string | undefined {
-  const found = current(env)?.harness
-  return found === 'claude' ? 'claude-code' : found
-}
 
 /** `--wait --timeout` ran out with nothing sent. */
 export const EXIT_TIMEOUT = 10
@@ -282,8 +276,7 @@ export async function main(argv: readonly string[], ctx: CliContext): Promise<nu
         text: values.text,
         id: values.id,
         action: values.action as Message['action'],
-        model: values.model ?? ctx.env.PARLEY_MODEL,
-        harness: values.harness ?? harnessOf(ctx.env),
+        ...agentFrom(values, ctx.env),
       },
       revision,
     )

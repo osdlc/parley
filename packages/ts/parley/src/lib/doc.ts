@@ -183,7 +183,7 @@ export interface DocMeta {
   summary?: string
   /** ISO date. */
   created: string
-  author?: { agent?: string; session?: string }
+  author?: { agent?: string; model?: string; harness?: string; session?: string }
   repo?: Repo
   questions?: Question[]
   /**
@@ -322,7 +322,7 @@ export interface Message {
   revision?: number | undefined
   /** Agent messages: what the agent did about it. */
   action?: 'answered' | 'revised' | 'declined' | undefined
-  /** Agent messages: the model and the harness it ran in. Shown on hover. */
+  /** Agent messages: the model and the harness it ran in. The page signs the message with them. */
   by?: { model?: string | undefined; harness?: string | undefined } | undefined
   /** Who wrote the message. */
   who?: Who | undefined

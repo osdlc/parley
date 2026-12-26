@@ -78,6 +78,19 @@ parley; this file is for people changing it.
   or the focus moving elsewhere, so an open one never covers what has the focus. One is open at a
   time, and a closed one is `hidden`, so nothing in it takes the focus. The floating conversation
   does not open on hover: its button, `]`, a selection or the first-visit card opens it.
+- Every control holds an icon and a word (`ctl` in `src/lib/page/icons.ts`), and the Buttons setting
+  picks which of the two shows. The word is the control's name in each mode, so nothing is lost
+  with icons alone. An icon alone is for tools and navigation: a foot, a form or a sheet that sends,
+  deletes or gives the verdict has the class `say`, and every button in it keeps its word in each
+  mode. What is content is not a control: rows, filters, pins and the choices of a setting keep
+  their words.
+- Text comes in one scale: 11, 12, 13, 14, 16, 19 and 22px, and 11px capitals for a label. The
+  drawings keep sizes of their own.
+- The index page is another page with the same settings: it takes the start of the review page's
+  stylesheet and the same script parts (`src/lib/page/corner.ts`), so a setting has one form.
+- The page names an agent only by what it says of itself, its model and its harness
+  (`src/lib/agent-line.ts`). A message is marked as not from the document's author only when both
+  say something that differs.
 - What closes gives the focus back. A pane gives it to where the keyboard opened it from, else to
   its button; a sheet to what opened it, or to the button of the fold-out that now hides that.
 - Esc takes one step: a sheet, the meter's legend or a fold-out over the page, then the new-thread form, the open thread, the

@@ -2,8 +2,10 @@
  * parley new — write the smallest document that passes `check`: an id, a title, today's date and
  * one prose block to replace.
  *
- *   parley new <id> [--title <t>] [dir]
+ *   parley new <id> [--title <t>] [--model <model id>] [--harness <harness>] [dir]
  *
+ * The document's `author` says which model wrote it, in which harness: `--model` or `PARLEY_MODEL`,
+ * and `--harness` or the one the environment shows. With neither known there is no `author`.
  * `dir` defaults to `docs/parley`. An existing file is never overwritten.
  */
 import { mkdirSync, writeFileSync } from 'node:fs'
@@ -13,6 +15,8 @@ import { join, resolve } from 'node:path'
 
 import { type CliContext, defineCli, EXIT } from '@osdlc/cli-tool'
 
+import { agentFrom } from '../lib/agent-env.ts'
+import type { AgentId } from '../lib/agent-line.ts'
 import { noteConfig, startFrom } from '../lib/extensions.ts'
 import { folderArg, shortArg } from '../lib/cli-path.ts'
 import { inspectDoc } from '../lib/compose.ts'
@@ -24,6 +28,8 @@ const cli = defineCli({
   summary: 'Write the smallest valid document: an id, a title and one prose block.',
   flags: {
     title: { kind: 'string', valueName: 't', help: 'the title (default: the id as words)' },
+    model: { kind: 'string', help: 'the model that writes the document' },
+    harness: { kind: 'string', help: 'the harness it runs in (guessed when absent)' },
     json: { kind: 'boolean', help: 'print the result as JSON' },
   },
   positionals: [
@@ -38,11 +44,15 @@ const startOf = (positionals: string[], cwd: string) =>
 export const configStart = startFrom(cli, startOf)
 
 /** The document `new` writes. */
-export function skeleton(id: string, title: string, created: string) {
+export function skeleton(id: string, title: string, created: string, by: AgentId = {}) {
+  const { model, harness } = by
   return {
     id,
     title,
     created,
+    ...(model || harness
+      ? { author: { ...(model ? { model } : {}), ...(harness ? { harness } : {}) } }
+      : {}),
     blocks: [
       { id: 'summary', type: 'prose', text: 'Replace this with the point of the document.' },
     ],
@@ -72,7 +82,7 @@ export function main(argv: readonly string[], ctx: CliContext): number {
   const created = [now.getFullYear(), now.getMonth() + 1, now.getDate()]
     .map((n) => String(n).padStart(2, '0'))
     .join('-')
-  const doc = skeleton(id, title, created)
+  const doc = skeleton(id, title, created, agentFrom(values, ctx.env))
   const problems = inspectDoc(doc, id).errors
   if (problems.length)
     return fail(ctx, json, 'new', {

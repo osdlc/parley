@@ -1,4 +1,5 @@
 /** Navigation: the contents tree, the panes, their fold-outs and tabs, selection and the item keys. */
+import { FOLD_JS } from './corner.ts'
 import type { Section } from '../doc.ts'
 import { escapeHtml } from '../doc.ts'
 import { PREFS } from './preferences.ts'
@@ -167,39 +168,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     e.preventDefault(); const bs = $$('[data-tab]', tablist); const b = bs[(bs.indexOf(e.target) + step + bs.length) % bs.length];
     setTab(b.dataset.tab, true); b.focus();
   });
-  // ---- fold-outs: the floating contents, the status island and the corner's settings. With a
-  // mouse one opens when the pointer rests on it and closes when the pointer leaves. A press on its
-  // button holds it open until Esc, a second press, a press elsewhere or the focus moving elsewhere.
-  // One is open at a time. A pointer that has not moved opens nothing: a sheet closed over the button.
-  // zones: what the pointer may rest on. btn: takes the focus back. can: whether hover opens it now.
-  const folds = [];
-  let mouseAt = '';
-  addEventListener('pointermove', (e) => { mouseAt = e.clientX + ' ' + e.clientY; }, true);
-  function foldOut(zones, btn, shown, show, can) {
-    let t = 0, held = false;
-    const has = (el) => zones.some((z) => z.contains(el));
-    // The button does not count: it keeps the focus after a press, and that must not hold a fold-out hover opened.
-    const inside = () => document.activeElement !== btn && has(document.activeElement);
-    const set = (on) => {
-      if (on) folds.forEach((f) => { if (f !== me) f.close(); });
-      const back = !on && inside(); show(on);
-      // A pane has given the focus back itself.
-      const a = document.activeElement; if (back && (a === body || has(a))) btn.focus({ preventScroll: true });
-    };
-    const me = {
-      has, shown, btn,
-      toggle() { clearTimeout(t); held = shown() ? !held : true; set(held); },
-      close() { clearTimeout(t); held = false; if (shown()) set(false); },
-    };
-    const mouse = (e) => e.pointerType === 'mouse' && (!can || can());
-    for (const z of zones) {
-      z.addEventListener('pointerenter', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!shown() && mouseAt !== e.clientX + ' ' + e.clientY) { held = false; t = setTimeout(() => set(true), 70); } });
-      z.addEventListener('pointerleave', (e) => { if (!mouse(e)) return; clearTimeout(t); if (!held) t = setTimeout(() => { if (!held && shown() && !inside()) set(false); }, 260); });
-      z.addEventListener('focusout', (e) => { if (e.relatedTarget && !has(e.relatedTarget) && shown()) me.close(); });
-    }
-    folds.push(me); return me;
-  }
-  /** Give the focus back to el; hidden, to the button that shows it: a fold-out's or Settings'. Else to other, else to the conversation's button. */
+${FOLD_JS}  /** Give the focus back to el; hidden, to the button that shows it: a fold-out's or Settings'. Else to other, else to the conversation's button. */
   function focusBack(el, other) {
     const there = (x) => x && x !== body && x.isConnected && x.getClientRects().length > 0;
     if (el && !there(el) && el.closest('#settings')) el = settingsBtn;
@@ -207,20 +176,9 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     const to = [el, fold && fold.btn, other, el && el.closest('#conv') && PANES.right.btn].find(there);
     if (to) to.focus({ preventScroll: true });
   }
-  // ---- sheets: one keeps what had the focus when it opened, and gives the focus back as it closes
-  const sheetFrom = new Map();
-  function showSheet(s) { if (s.hidden) sheetFrom.set(s, document.activeElement); s.hidden = false; }
-  function hideSheet(s) { if (!s.hidden) { s.hidden = true; focusBack(sheetFrom.get(s)); } }
-  document.addEventListener('pointerdown', (e) => folds.forEach((f) => { if (!f.has(e.target)) f.close(); }));
-  // Esc closes an open fold-out first, unless it is typed in a field outside it.
-  document.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || overlayOpen()) return;
-    const open = folds.filter((f) => f.shown());
-    if (!open.length || $('#qbar-legend:not([hidden])') || (isTyping(e) && !open.some((f) => f.has(e.target)))) return;
-    e.stopImmediatePropagation(); open.forEach((f) => f.close());
-  });
   // The contents float under the thumb; as a column, the thumb shows and hides it and nothing folds.
   const navFold = foldOut([$('#thumb'), $('#nav-pane')], $('#thumb'), () => floats() && isOpen('nav'), (on) => openPane('nav', on), () => floats());
+  $('#nav-pane [data-fold-close]').addEventListener('click', () => navFold.close());
   /** The thumb, the conversation button, [ and ]. byKey: the focus follows into a floating pane. */
   function togglePane(k, byKey) {
     if (k === 'nav' && floats()) navFold.toggle(); else openPane(k, !isOpen(k), true);
@@ -230,7 +188,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     const t = e.target.closest('[data-toggle]');
     // A click with no detail came from the keyboard or a screen reader.
     if (t) { togglePane(t.dataset.toggle, !e.detail); return; }
-    if (e.target.closest('.conv-close')) openPane('right', false, true);
+    if (e.target.closest('[data-conv-close]')) openPane('right', false, true);
   });
   // [ and ] open and close the contents and the conversation.
   document.addEventListener('keydown', (e) => {

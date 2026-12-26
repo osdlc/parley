@@ -6,16 +6,22 @@
  * `parley-who` header. A static page has no server, so no name button.
  */
 
+import { ctl } from './icons.ts'
+import { sheetHtml } from './sheet.ts'
+
 /** The corner island's name button; hidden until the server answers GET /me. */
-export const NAME_BUTTON_HTML = `<button id="me" type="button" class="quiet" hidden title="The name your comments and answers carry. Click to change it">You</button>`
+export const NAME_BUTTON_HTML = `<button id="me" type="button" class="bar-btn" hidden title="Your name">${ctl('person', 'You')}</button>`
 
 /** The sheet that asks for the name. */
-export const NAME_SHEET_HTML = `<div id="me-sheet" class="sheet" hidden><div class="sheet-body me-body" role="dialog" aria-modal="true" aria-labelledby="me-title">
-  <h3 id="me-title">Your name</h3>
-  <p class="sheet-lead" id="me-lead"></p>
+export const NAME_SHEET_HTML = /* @__PURE__ */ sheetHtml({
+  id: 'me-sheet',
+  name: 'me',
+  title: 'Your name',
+  cls: 'me-body',
+  body: `<p class="sheet-lead" id="me-lead"></p>
   <form id="me-form"><input id="me-name" type="text" maxlength="60" autocomplete="name" aria-label="Your name">
-  <div class="form-row"><span class="spacer"></span><button type="button" id="me-close" class="quiet">Close</button><button type="submit" class="primary">Save</button></div></form>
-</div></div>`
+  <div class="form-row"><span class="spacer"></span><button type="submit" class="primary" title="Save">${ctl('check', 'Save')}</button></div></form>`,
+})
 
 export const NAME_CSS = `\
 /* Your name */
@@ -38,15 +44,12 @@ export const NAME_JS = `\
   function saveGuest(g) { try { localStorage.setItem(GUEST_KEY, JSON.stringify(g)); } catch {} }
   /** The header a guest's saves carry; a name may be any text, so it is URI-encoded. */
   window.parleyWhoHeader = () => window.parleyGuest ? { 'parley-who': encodeURIComponent(JSON.stringify(window.parleyGuest)) } : {};
-  function renderMe() { const me = window.parleyMe; meBtn.hidden = !me; if (me) meBtn.textContent = me.name || 'Your name'; }
+  function renderMe() { const me = window.parleyMe; meBtn.hidden = !me; if (me) { $('.w', meBtn).textContent = me.name || 'Your name'; meBtn.title = (me.name ? me.name + ': the' : 'The') + ' name your comments and answers carry. Click to change it'; } }
   function openMe(lead) {
     $('#me-lead').textContent = lead || (window.parleyGuest ? 'The name your comments and answers show to the others on this page. Your browser keeps it.' : 'The name your comments and answers show when you share this page. Your agent shows as this name\\'s agent.');
-    $('#me-name').value = (window.parleyMe || {}).name || ''; showSheet(meSheet); $('#me-name').focus();
+    $('#me-name').value = (window.parleyMe || {}).name || ''; showSheet(meSheet, $('#me-name'));
   }
   meBtn.addEventListener('click', () => openMe());
-  $('#me-close').addEventListener('click', () => hideSheet(meSheet));
-  meSheet.addEventListener('click', (e) => { if (e.target === meSheet) hideSheet(meSheet); });
-  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') hideSheet(meSheet); });
   $('#me-form').addEventListener('submit', async (e) => {
     e.preventDefault();
     const name = $('#me-name').value.replace(/\\s+/g, ' ').trim().slice(0, 60); if (!name) return;

@@ -27,6 +27,7 @@ changes and the order that keeps the build working.
 ## The document
 
 Write `docs/parley/plan-<short name>.json`. The document `id` is the file name without `.json`.
+Set its `author` to your model id and harness.
 `examples/routing/model-routing.json` in the parley skill folder has a whole `plan` block.
 
 1. A `prose` block: the goal, what done looks like, and what is out of scope.

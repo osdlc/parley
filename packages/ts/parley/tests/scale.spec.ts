@@ -13,7 +13,7 @@ import { chromium, expect, test } from '@playwright/test'
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { renderDoc } from '../src/lib/compose.ts'
 import { cspSafe } from './csp-wait.ts'
-import { pressIn, showStatus, showTools } from './panes.ts'
+import { pressIn, SETTLED, showStatus, showTools } from './panes.ts'
 
 interface Page {
   goto(url: string): Promise<unknown>
@@ -230,11 +230,13 @@ test.describe('text size and density', () => {
         await page.setViewportSize({ width: 400, height: 900 })
         await page.goto(`file://${file}`)
         await page.waitForFunction(`document.querySelector('#settings-btn')`, undefined, WAIT)
-        /** The controls in `scope` that show, each with its left and right edge. */
-        const boxes = (scope: string) =>
-          page.evaluate<[string, number, number][]>(
+        /** The controls in `scope` that show, each with its left and right edge, once nothing slides. */
+        const boxes = async (scope: string) => {
+          await page.waitForFunction(SETTLED)
+          return page.evaluate<[string, number, number][]>(
             `[...document.querySelectorAll('${scope}')].flatMap((s) => [s, ...s.querySelectorAll('button, a')]).filter((e) => e.matches('button, a') && e.getClientRects().length).map((e) => { const b = e.getBoundingClientRect(); return [e.id || e.textContent.trim(), b.left, b.right] })`,
           )
+        }
         const inside = (seen: [string, number, number][]) => {
           for (const [id, left, right] of seen) {
             expect(left, id).toBeGreaterThanOrEqual(0)
@@ -247,7 +249,9 @@ test.describe('text size and density', () => {
         inside(bar)
         for (let i = 1; i < bar.length; i++)
           expect(bar[i]![1], bar[i]![0]).toBeGreaterThanOrEqual(bar[i - 1]![2])
-        // Each fold-out open: everything it holds.
+        // Each fold-out open: everything it holds, with the words on where they are widest.
+        if (text === 'large')
+          await page.evaluate(`document.documentElement.dataset.buttons = 'both'`)
         await showStatus(page)
         const island = await boxes('#island')
         expect(island.map(([id]) => id)).toEqual(expect.arrayContaining(['export', 'finish']))
@@ -266,6 +270,7 @@ test.describe('text size and density', () => {
           `document.activeElement.blur(); document.querySelector('#thumb').focus()`,
         )
         for (let i = 0; i < 40; i++) {
+          await page.waitForFunction(SETTLED)
           const at = await page.evaluate<[string, number, number] | null>(
             `(() => { const e = document.activeElement; if (!e.closest('.bar')) return null; const b = e.getBoundingClientRect(); return [e.id || e.textContent.trim(), b.left, b.right] })()`,
           )

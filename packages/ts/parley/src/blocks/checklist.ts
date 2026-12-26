@@ -192,8 +192,8 @@ const CSS = `.ck-group+.ck-group{margin-top:16px}
 .ck-head{cursor:pointer}
 .ck-head:hover{background:var(--code-bg)}
 .ck-head h3,.ck-line h3{margin:0;font-size:14px}
-.ck-pct{font:600 12.5px var(--sans);font-variant-numeric:tabular-nums}
-.ck-sub{color:var(--muted);font-size:12.5px}
+.ck-pct{font:600 13px var(--sans);font-variant-numeric:tabular-nums}
+.ck-sub{color:var(--muted);font-size:13px}
 .q-progress{display:flex;height:8px;margin:6px 0 4px;border-radius:4px;background:var(--code-bg);box-shadow:inset 0 0 0 1px var(--line);overflow:hidden}
 .q-progress i{display:block;height:100%}
 .q-progress .done{background:var(--ok)}
@@ -215,7 +215,7 @@ const CSS = `.ck-group+.ck-group{margin-top:16px}
 .ck-cards{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .ck-card{display:grid;gap:4px;padding:8px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--bg);cursor:pointer}
 .ck-card:hover{border-color:var(--muted)}
-.ck-card .title{font-size:13.5px}
+.ck-card .title{font-size:14px}
 .ck-card .chips{display:flex;flex-wrap:wrap;gap:4px}
 .ck-card code{font-size:12px;overflow-wrap:anywhere}
 .ck-skipped{margin-top:10px}

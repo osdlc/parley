@@ -7,6 +7,7 @@
  * KEYS is the one list of single-key actions. Settings shows it, and the palette runs a key's
  * command by pressing that key on the page, so each key keeps one handler.
  */
+import { ctl } from './icons.ts'
 import { escapeHtml } from '../doc.ts'
 
 /** The single-key actions: the key, how it is shown, and what it does. */
@@ -33,8 +34,7 @@ export const KEYS: { key: string; show?: string; label: string }[] = [
 /** The keys as Settings lists them, the palette's own key first. */
 export const KEYS_HTML = `<dl class="keylist"><dt><kbd class="mod-k">⌘K</kbd></dt><dd>Search commands, items and questions</dd>${KEYS.map((k) => `<dt><kbd>${escapeHtml(k.show ?? k.key)}</kbd></dt><dd>${escapeHtml(k.label)}</dd>`).join('')}</dl>`
 
-export const PALETTE_BTN_HTML = (icon: string): string =>
-  `<button type="button" id="palette-btn" class="bar-btn palette-btn" aria-haspopup="dialog" aria-keyshortcuts="Meta+K" title="Search commands, items and questions">${icon}<span class="palette-word">Search</span><kbd class="mod-k">⌘K</kbd></button>`
+export const PALETTE_BTN_HTML = `<button type="button" id="palette-btn" class="bar-btn palette-btn" aria-haspopup="dialog" aria-keyshortcuts="Meta+K" title="Search commands, items and questions">${ctl('search', 'Search')}<kbd class="mod-k">⌘K</kbd></button>`
 
 export const PALETTE_HTML = `<div id="palette" class="sheet palette" hidden><div class="sheet-body palette-body" role="dialog" aria-modal="true" aria-label="Command palette">
   <input id="palette-input" type="text" role="combobox" aria-expanded="true" aria-controls="palette-list" aria-autocomplete="list" aria-label="Search commands, items and questions" placeholder="Type a command, an item or a question" autocomplete="off" spellcheck="false">
@@ -43,12 +43,12 @@ export const PALETTE_HTML = `<div id="palette" class="sheet palette" hidden><div
 </div></div>`
 
 export const PALETTE_CSS = `\
-.palette-btn kbd { font: 10.5px var(--mono); padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; }
+.palette-btn kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; }
 .palette { align-items: flex-start; padding-top: 12vh; z-index: 70; }
 .palette-body { width: 600px; padding: 8px; gap: 6px; }
-#palette-input { width: 100%; font: inherit; font-size: 15px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); outline: none; }
+#palette-input { width: 100%; font: inherit; font-size: 14px; padding: 9px 10px; border: 0; border-bottom: 1px solid var(--line); background: transparent; color: var(--fg); outline: none; }
 #palette-list { list-style: none; margin: 0; padding: 0; max-height: min(420px, 60vh); overflow-y: auto; }
-#palette-list li { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 13.5px; }
+#palette-list li { display: flex; gap: 10px; align-items: baseline; padding: 7px 10px; border-radius: var(--radius-sm); cursor: pointer; font-size: 14px; }
 #palette-list li[aria-selected="true"] { background: var(--accent-soft); }
 #palette-list li[aria-selected="true"] :is(.pal-kind, .pal-hint) { color: var(--fg); }
 #palette-list .pal-kind { flex: none; width: 70px; font-size: 11px; color: var(--muted); }
@@ -86,8 +86,8 @@ export const PALETTE_JS = `\
       if (usable($(sel))) add('Command', label, () => $(sel).click());
     // The copies are links in Settings, which may be closed; a link click needs no visible parent.
     if (hosted) [['#dl-html', 'Download a copy of the page (.html)'], ['#dl-md', 'Download the markdown (.md)']].forEach(([sel, label]) => add('Command', label, () => $(sel).click()));
-    add('Command', 'Settings', () => setSettings(true));
-    add('Command', 'About parley', () => { setSettings(true); $('#about').scrollIntoView({ block: 'nearest' }); });
+    add('Command', 'Settings', openSettings);
+    add('Command', 'About parley', () => { openSettings(); $('#about').scrollIntoView({ block: 'nearest' }); });
     // Every Settings choice: a control there names its command in data-cmd.
     $$('#settings [data-cmd]').forEach((el) => { if (usable(el)) add('Setting', el.dataset.cmd, () => el.click(), el.matches('[aria-checked="true"], :checked') ? 'on' : ''); });
     if (usable(editorSel)) $$('option', editorSel).forEach((o) => { if (o.value !== 'root') add('Setting', 'Source links: ' + o.textContent, () => { editorSel.value = o.value; editorSel.dispatchEvent(new Event('change')); }, o.value === scheme ? 'on' : ''); });
@@ -114,16 +114,14 @@ export const PALETTE_JS = `\
     $('#pal-' + palAt).scrollIntoView({ block: 'nearest' });
   }
   function openPalette() {
-    if (!settings.hidden) { settings.hidden = true; palBack = settingsBtn; } else palBack = document.activeElement;
-    palAll = palEntries(); palIn.value = ''; palAt = 0; pal.hidden = false; palDraw(); palIn.focus();
+    hideSheet(settings); palBack = document.activeElement; palAll = palEntries(); palIn.value = ''; palAt = 0; showSheet(pal, palIn); palDraw();
   }
-  function closePalette() { pal.hidden = true; focusBack(palBack); }
   /** Close, give the focus back, then run: a command that moves the focus has the last word. */
-  function palRun(i) { const e = palShown[i]; if (!e) return; closePalette(); e.run(); }
+  function palRun(i) { const e = palShown[i]; if (!e) return; hideSheet(pal); e.run(); }
   $('#palette-btn').addEventListener('click', openPalette);
   document.addEventListener('keydown', (e) => {
     if (!(MAC ? e.metaKey && !e.ctrlKey : e.ctrlKey && !e.metaKey) || e.altKey || e.shiftKey || e.key.toLowerCase() !== 'k') return;
-    e.preventDefault(); e.stopPropagation(); if (pal.hidden) openPalette(); else closePalette();
+    e.preventDefault(); e.stopPropagation(); if (pal.hidden) openPalette(); else hideSheet(pal);
   }, true);
   palIn.addEventListener('input', () => { palAt = 0; palDraw(); });
   palIn.addEventListener('keydown', (e) => {
@@ -131,11 +129,8 @@ export const PALETTE_JS = `\
     e.stopPropagation();
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); palMove(palAt + (e.key === 'ArrowDown' ? 1 : -1)); }
     else if (e.key === 'Enter') { e.preventDefault(); palRun(palAt); }
-    else if (e.key === 'Escape') { e.preventDefault(); closePalette(); }
-    else if (e.key === 'Tab') e.preventDefault();
   });
   palList.addEventListener('mousemove', (e) => { const li = e.target.closest('[id^="pal-"]'); if (li && li.id !== 'pal-' + palAt) palMove(+li.id.slice(4)); });
   palList.addEventListener('click', (e) => { const li = e.target.closest('[id^="pal-"]'); if (li) palRun(+li.id.slice(4)); });
-  pal.addEventListener('click', (e) => { if (e.target === pal) closePalette(); });
 
 `

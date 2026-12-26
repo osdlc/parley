@@ -4,6 +4,7 @@
  * README or any markdown viewer with no runtime. Each block contributes its own
  * `markdown(b)`; this file writes the envelope and the questions.
  */
+import { authorLine } from './agent-line.ts'
 import { levelOf } from '../blocks/heading.ts'
 import { blockModule } from '../blocks/index.ts'
 import type { ParleyDoc } from './compose.ts'
@@ -71,10 +72,11 @@ const remoteText = (remote: string) =>
 export function renderMarkdown(doc: ParleyDoc, opts: MarkdownOptions = {}): string {
   const out: string[] = [`# ${mdText(doc.title)}`]
   if (doc.summary) out.push(mdText(doc.summary))
+  const author = authorLine(doc.author)
   const meta = [
     `Created ${mdText(doc.created)}`,
     doc.repo ? `${remoteText(doc.repo.remote)} at ${codeSpan(doc.repo.commit.slice(0, 10))}` : '',
-    doc.author?.agent ? `by ${mdText(doc.author.agent)}` : '',
+    author ? `by ${mdText(author)}` : '',
   ].filter(Boolean)
   // Plain text: an emphasised line on its own reads as a heading to the markdown checks (MD036).
   out.push(meta.join(' · '))

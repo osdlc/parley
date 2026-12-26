@@ -382,7 +382,7 @@ test.describe('the page says what is true', () => {
       ['why', 'when'],
     ])
     await page.click('#changes [data-go-question="when"]')
-    await page.click('#changes .changes-close')
+    await page.click('#changes #changes-close')
     expect(await page.evaluate<boolean>(`document.querySelector('#changes').hidden`)).toBe(true)
     // Only a removal: the noun is still there.
     writeFileSync(

@@ -34,7 +34,14 @@ next: a design, a schema, a migration, a diff, a plan. A document with no questi
 explanatory document: the reviewer reads it and finishes.
 
 A document is any mix of blocks, in any order, down to one `prose` block.
-`node parley.mjs new <id>` writes the smallest valid one to `docs/parley/<id>.json`.
+`node parley.mjs new <id> --model <your model id>` writes the smallest valid one to
+`docs/parley/<id>.json`.
+
+Say which agent you are: the document's `author` holds your `model` and your `harness`, such as
+`codex`. `new` writes both; in a document you write by hand, set them yourself. Give the model's id,
+not its name, and the same id on each reply: the page shows them, and marks a reply from another
+agent. When you rewrite another agent's document, change them to
+yours.
 
 Other skills write parley documents for their own subjects, such as craft's `explain` and
 `discuss`.
@@ -85,7 +92,7 @@ steps:
 Edit a document by item id; do not rewrite the JSON. Every edit is checked and written only if the
 result passes `check`.
 
-- `node parley.mjs new <id> [dir]` starts a document.
+- `node parley.mjs new <id> [dir] --model <your model id>` starts a document.
 - `get <doc> [item]` reads the outline, or one item with what is around it. `--field <path>`
   prints one field.
 - `set <doc> <item> <path>=<text>` sets fields. `<path>:=<json>` sets a JSON value. To tick a

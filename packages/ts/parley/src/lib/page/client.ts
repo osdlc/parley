@@ -2,6 +2,7 @@
  * The page's inline script: one IIFE, no framework, no build step. Each part is a slice of the
  * IIFE's body; they share its scope, so a part may call a function another declares.
  */
+import { AGENT_LINE_JS } from '../agent-line.ts'
 import { ANNOTATIONS_JS, QUOTED_WORDS_JS } from './annotations.ts'
 import { COMMENT_FORMS_JS, COMMENTS_JS, THREADS_JS } from './comments.ts'
 import { DETAIL_JS } from './detail.ts'
@@ -20,6 +21,7 @@ import { KEEP_JS } from './keep.ts'
 import { CHOICES_JS, QUESTIONS_JS } from './questions.ts'
 import { SEEN_JS } from './seen.ts'
 import { SEND_JS } from './send.ts'
+import { SHEET_JS } from './sheet.ts'
 import { ORIENTATION_JS } from './orientation.ts'
 import { NOTICE_JS } from './status.ts'
 import { FINDINGS_JS } from './findings.ts'
@@ -35,6 +37,14 @@ import { RECT_JS } from './rects.ts'
 
 /** Page state and DOM helpers every part uses. */
 export const STATE_JS = `\
+  /** A control's words, after its icon (ctl). g also changes the icon. A number stands apart: it shows whatever Buttons says. */
+  function setCtl(b, text, g) {
+    if (g) $('use', b).setAttribute('href', '#i-' + g);
+    $$('.w, .ctl-n', b).forEach((x) => x.remove());
+    $('.ic', b).insertAdjacentHTML('afterend', text.replace(/\\d+|\\D+/g, (t) => (/\\d/.test(t) ? '<b class="ctl-n">' + t + '</b>' : '<span class="w">' + esc(t) + '</span>')));
+  }
+  /** A Copy button after its copy. */
+  function copied(b) { setCtl(b, 'Copied', 'check'); setTimeout(() => setCtl(b, 'Copy', 'copy'), 1200); }
   // DATA, ORDER and QBY are replaced when a rewritten document is swapped in (swapDoc).
   // Maps keyed by an id (or by one from the answers file) have no prototype, so constructor and
   // __proto__ read and write like any other id.
@@ -95,7 +105,9 @@ export const BOOT_JS = `\
 /** The parts in the order they run. */
 const PARTS = [
   STATE_JS,
+  AGENT_LINE_JS,
   DOCKS_JS,
+  SHEET_JS,
   MARKS_JS,
   CHROME_JS,
   SYNC_JS,

@@ -1,4 +1,5 @@
 /** A short piece of code shown exactly as written: a signature, a doc comment, a usage example. */
+import { ctl } from '../lib/page/icons.ts'
 import type { BlockOut } from '../lib/doc.ts'
 import { escapeHtml, prose, repoPath } from '../lib/doc.ts'
 import { lineNo } from '../lib/excerpt.ts'
@@ -108,7 +109,7 @@ export function render(b: CodeBlock, ctx?: RenderContext): BlockOut {
       ? rows.map((r, i) => lineNo(num.first + i, num.href(num.first + i), 'ex-ln', i === 0) + r)
       : rows
   ).join('\n')
-  const left = `<div class="code-block" data-node="${escapeHtml(b.id)}"><div class="code-head"><span class="code-lang">${escapeHtml(b.language ?? 'code')}</span><button type="button" class="quiet copy" data-copy="${id}">Copy</button></div><pre class="code" id="${id}" tabindex="0" aria-label="${name ? `Code: ${escapeHtml(name)}` : 'Code'}">${lead}${html}</pre>${b.caption ? `<div class="code-caption">${prose(b.caption)}</div>` : ''}</div>`
+  const left = `<div class="code-block" data-node="${escapeHtml(b.id)}"><div class="code-head"><span class="code-lang">${escapeHtml(b.language ?? 'code')}</span><button type="button" class="quiet copy" data-copy="${id}" title="Copy">${ctl('copy', 'Copy')}</button></div><pre class="code" id="${id}" tabindex="0" aria-label="${name ? `Code: ${escapeHtml(name)}` : 'Code'}">${lead}${html}</pre>${b.caption ? `<div class="code-caption">${prose(b.caption)}</div>` : ''}</div>`
   return {
     left,
     sections: [{ id: b.id, title: name || 'Code', html: '', source: b.source }],

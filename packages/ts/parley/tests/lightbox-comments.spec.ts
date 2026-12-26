@@ -216,7 +216,7 @@ test.describe('comments on an expanded figure', () => {
     // The close button sits above the panel, so the figure can still be closed by touch.
     expect(
       await page.evaluate<boolean>(
-        `(() => { const r = document.querySelector('.lb-close').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === document.querySelector('.lb-close') })()`,
+        `(() => { const r = document.querySelector('#lightbox > .x-btn').getBoundingClientRect(); return document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === document.querySelector('#lightbox > .x-btn') })()`,
       ),
     ).toBe(true)
     await page.close()

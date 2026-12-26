@@ -93,8 +93,11 @@ async function expanded(width?: number): Promise<Page> {
   return page
 }
 const lineMark = async (page: Page, i: number): Promise<[number, number]> => {
-  const b = (await page.locator('.line-mark').nth(i).boundingBox())!
-  return [b.x + b.width / 2, b.y + b.height / 2]
+  // Read in one step: a redraw of the line replaces its marks.
+  await expect(page.locator('.line-mark').nth(i)).toBeVisible()
+  return page.evaluate<[number, number]>(
+    `(() => { const b = document.querySelectorAll('.line-mark')[${i}].getBoundingClientRect(); return [b.x + b.width / 2, b.y + b.height / 2] })()`,
+  )
 }
 const step = (page: Page, id: string) => page.locator(`#lightbox [data-select="${id}"]`)
 
@@ -164,8 +167,10 @@ test('a step has its pin in the open figure; it follows the zoom and opens the t
   }
   expect(await off()).toBeLessThan(6)
   await page.click('[data-zoom="+"]')
-  expect(await off()).toBeLessThan(6)
+  // Pins are redrawn in the frame after the zoom.
+  await expect.poll(off).toBeLessThan(6)
   await page.click('[data-zoom="0"]')
+  await expect.poll(off).toBeLessThan(6)
   await pin.click()
   await expect(page.locator('#lightbox')).toBeVisible()
   await expect(page.locator('#right .thread-on')).toHaveAttribute('data-comment', 'c7')
@@ -202,7 +207,7 @@ test('with the focus on a choice, + and - still zoom and the arrow keys still ch
   await expect(page.locator('.question input[value="tue"]')).toBeFocused()
   expect(await view()).toBe(was)
   await page.keyboard.press('-')
-  await expect(page.locator('.lb-zoom')).toHaveText('Fit')
+  await expect(page.locator('.lb-zoom')).toHaveText('Fitted')
   await page.close()
 })
 

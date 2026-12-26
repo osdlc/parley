@@ -1,12 +1,14 @@
 /** Storybook frames and screenshots: probing each Storybook, then loading frames one at a time. */
 
+import { ctl } from './icons.ts'
+
 /** Frames, screenshots, option cards and the Storybook banner. */
 export const STORYBOOK_CSS = `\
 /* media: Storybook frames and screenshots on a question, an option or a story block */
 .media { display: flex; flex-wrap: wrap; gap: 10px; margin: 6px 0 8px; }
 .media > .frame { flex: 1 1 280px; min-width: 0; }
 .frame { border: 1px solid var(--line); border-radius: var(--radius); background: var(--pane); overflow: hidden; }
-.frame-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 11.5px; color: var(--muted); border-bottom: 1px solid var(--line); }
+.frame-bar { display: flex; align-items: center; gap: 8px; padding: 4px 8px; font-size: 12px; color: var(--muted); border-bottom: 1px solid var(--line); }
 .frame-bar .name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .frame-bar button { padding: 1px 6px; font-size: 11px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); cursor: pointer; }
 .stage-fit { position: relative; width: 100%; overflow: hidden; background: var(--bg); }
@@ -18,7 +20,7 @@ export const STORYBOOK_CSS = `\
 .opts-side { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 10px; }
 .opt-card { border: 1px solid var(--line); border-radius: var(--radius); padding: 6px 10px; background: var(--pane); }
 .opt-card:has(input:checked) { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
-.story-cap { font-size: 12.5px; color: var(--muted); }
+.story-cap { font-size: 13px; color: var(--muted); }
 .sb-banner { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
 .sb-banner code { background: transparent; }
 .lightbox iframe.lb-frame { display: block; border: 0; background: #fff; width: min(1440px, calc(100vw - 100px)); height: calc(100vh - 120px); }
@@ -63,7 +65,7 @@ export const STORYBOOK_JS = `\
     const b = $('#sb-banner'); if (!b) return;
     b.hidden = !down.size; if (!down.size) return;
     const hint = DATA.storybookStart ? ' Start it with <code>' + esc(DATA.storybookStart) + '</code>, then' : ' Start it, then';
-    b.innerHTML = 'Storybook is not answering at ' + [...down].map((u) => '<code>' + esc(u) + '</code>').join(', ') + '.' + hint + ' <button type="button" class="quiet" id="sb-retry">Retry</button>';
+    b.innerHTML = 'Storybook is not answering at ' + [...down].map((u) => '<code>' + esc(u) + '</code>').join(', ') + '.' + hint + ' <button type="button" class="quiet" id="sb-retry" title="Retry">${ctl('undo', 'Retry')}</button>';
   }
   async function probe() {
     const bases = [...new Set($$('[data-story-base]').map((el) => el.dataset.storyBase))];

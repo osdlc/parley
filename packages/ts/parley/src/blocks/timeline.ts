@@ -147,7 +147,7 @@ const CSS = `.tl-day{margin:16px 0 0;font-size:14px}
 .tl-day:first-child{margin-top:0}
 .tl-item{align-items:baseline}
 .tl-item:has(.more[open]){align-items:start}
-.tl-at{min-width:5.5em;font:12.5px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
+.tl-at{min-width:5.5em;font:13px var(--mono);font-variant-numeric:tabular-nums;color:var(--muted);white-space:nowrap}
 .tl-item .chips{margin-left:6px;vertical-align:middle}
 .tl-item .chip{white-space:nowrap}
 .tl-item .tl-lane{box-shadow:inset 0 0 0 1px var(--line)}

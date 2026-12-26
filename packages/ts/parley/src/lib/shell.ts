@@ -7,6 +7,7 @@
  * screen (Bars).
  * The markup is here; the styles, the inline script and each feature's markup live under `page/`.
  */
+import { authorLine } from './agent-line.ts'
 import { createHash } from 'node:crypto'
 
 import type { DocMeta, Question, Section } from './doc.ts'
@@ -14,19 +15,26 @@ import { embedJson, escapeHtml, priorityRank } from './doc.ts'
 import { questionHash } from './lifecycle.ts'
 import { ANNO_HTML } from './page/annotations.ts'
 import { THREAD_HEAD_HTML } from './page/thread-view.ts'
-import { cornerHtml, islandHtml, KEYS_SHEET_HTML, THUMB_HTML } from './page/chrome.ts'
+import {
+  islandHtml,
+  KEYS_SHEET_HTML,
+  SETTINGS_BTN_HTML,
+  TALK_HTML,
+  THUMB_HTML,
+} from './page/chrome.ts'
+import { cornerHtml, FOLD_CLOSE } from './page/corner.ts'
 import { CLIENT } from './page/client.ts'
 import { CHAT_HTML, COMPOSER_HTML, sectionHtml } from './page/comments.ts'
 import { EXPORT_SHEET_HTML } from './page/export-sheet.ts'
 import { NAME_BUTTON_HTML, NAME_SHEET_HTML } from './page/identity.ts'
 import { SHARE_BUTTON_HTML, SHARE_SHEET_HTML } from './page/lan-share.ts'
 import { FINISH_SHEET_HTML, REVIEW_PROGRESS_HTML, REVIEW_STATE_HTML } from './page/finish.ts'
-import { COMMENT_ICON, showBtn } from './page/icons.ts'
+import { closeBtn, ctl, showBtn, SPRITE_HTML } from './page/icons.ts'
 import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
 import { INTRO_HTML, type ServerInfo, SETTINGS_HTML, STALE_SERVER } from './page/orientation.ts'
-import { PALETTE_HTML } from './page/palette.ts'
+import { PALETTE_BTN_HTML, PALETTE_HTML } from './page/palette.ts'
 import { questionLink, renderQuestionBar, SEND_RULE_HTML } from './page/questions.ts'
 import { pageStyles } from './page/scale.ts'
 import { SEND_ALL_HTML } from './page/send.ts'
@@ -110,8 +118,9 @@ function blockTitles(page: Page): Record<string, string> {
 /** The line over the title: who wrote the document, its revision and when it was last written. */
 function byline(page: Page): string {
   const { meta } = page
+  const author = authorLine(meta.author)
   return [
-    meta.author?.agent ? `By ${escapeHtml(meta.author.agent)}` : '',
+    author ? `By ${escapeHtml(author)}` : '',
     meta.revision ? `Revision ${escapeHtml(meta.revision)}` : '',
     page.updated
       ? `Updated <time${page.updatedIso ? ` datetime="${escapeHtml(page.updatedIso)}" data-local-time` : ''}>${escapeHtml(page.updated)}</time>`
@@ -169,6 +178,11 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     nav: page.nav.map((e) => (e.n != null ? { id: e.id, n: e.n } : { id: e.id })),
     questions: questions.map((q) => ({ ...q, hash: questionHash(q) })),
     revision: meta.revision ?? 1,
+    author: meta.author && {
+      line: authorLine(meta.author),
+      model: meta.author.model,
+      harness: meta.author.harness,
+    },
     ask: ASK_VALUE,
     seed: page.seed,
     ...(page.static ? { static: true } : {}),
@@ -196,7 +210,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
       .filter((p) => p.place === 'section' && p.section === id)
       .map((p) => questionLink(p.q))
       .join('')
-  const exportBtns = `<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">Export</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" aria-label="Download answers JSON">↓</button></span>`
+  const exportBtns = `<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">${ctl('code', 'Export')}</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" >${ctl('download', 'Download')}</button></span>`
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -211,10 +225,10 @@ function renderPageWith(page: Page, version: string, shell: string): string {
   <div class="bar-left">${THUMB_HTML}<div class="top-title" data-live="title"><h1 title="${escapeHtml(meta.title)}">${escapeHtml(meta.title)}</h1></div></div>
   ${islandHtml({
     meter: renderQuestionBar(questions),
-    state: `${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
+    state: `<span id="written" hidden></span>${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
     actions: `${UNREAD_HTML}${SEND_ALL_HTML}<span class="grow"></span>${exportBtns}${REVIEW_STATE_HTML}`,
   })}
-  <div class="bar-right">${cornerHtml(NAME_BUTTON_HTML + SHARE_BUTTON_HTML)}</div>
+  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML })}</div>
 </header>
 ${FINISH_SHEET_HTML}
 ${SETTINGS_HTML(meta, page.server)}
@@ -227,7 +241,7 @@ ${NAME_SHEET_HTML}
 ${KEYS_SHEET_HTML}
 <main class="split" id="split">
   <div class="pane nav-pane" id="nav-pane">
-    <div class="pane-head nav-top"><span class="eyebrow">Contents</span></div>
+    <div class="pane-head nav-top"><span class="eyebrow">Contents</span>${FOLD_CLOSE}</div>
     <nav class="nav" id="nav" aria-label="Contents" data-live="nav">
       ${renderNav(page.nav)}
     </nav>
@@ -246,14 +260,15 @@ ${KEYS_SHEET_HTML}
   </div>
   <div class="gutter" data-gutter="right" role="separator" aria-orientation="vertical" aria-controls="conv" aria-label="Conversation width" tabindex="0"></div>
   <aside class="conv" id="conv" aria-label="Conversation">
+    <button type="button" class="conv-grab" title="Bring the conversation back up" aria-label="Bring the conversation back up"></button>
     <div class="conv-head"><div class="tabs" role="tablist" aria-label="Conversation">
-      <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true">Threads<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1">Questions<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1">Agent chat<span class="tab-n" id="n-doc"></span></button>
-    </div><button type="button" class="bar-btn conv-close" title="Close the conversation (])"><span aria-hidden="true">×</span><span class="sr-only">Close the conversation</span></button></div>
+      <button type="button" role="tab" id="tab-threads" data-tab="threads" aria-controls="panel-threads" aria-selected="true" title="Threads">${ctl('comment', 'Threads')}<span class="tab-n" id="n-threads"></span></button><button type="button" role="tab" id="tab-questions" data-tab="questions" aria-controls="panel-questions" aria-selected="false" tabindex="-1" title="Questions">${ctl('question', 'Questions')}<span class="tab-n" id="n-questions"></span></button><button type="button" role="tab" id="tab-doc" data-tab="doc" aria-controls="panel-doc" aria-selected="false" tabindex="-1" title="Agent chat">${ctl('chat', 'Agent chat')}<span class="tab-n" id="n-doc"></span></button>
+    </div>${closeBtn('data-conv-close aria-label="Close the conversation"', 'Close', 'Close the conversation (])')}</div>
     ${INTRO_HTML}
     <div class="panel" id="panel-threads" role="tabpanel" aria-labelledby="tab-threads">
-      <div class="here" id="here" hidden><span class="eyebrow">On this item</span>${showBtn('', ' id="show-here"')}<button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${COMMENT_ICON}<span>Comment on item</span></button></div>
+      <div class="here" id="here" hidden><span class="eyebrow">On this item</span>${showBtn('', ' id="show-here"')}<button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${ctl('comment', 'Comment on item')}</button></div>
       <div class="composer-slot" id="composer-slot">${COMPOSER_HTML}</div>
-      <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="chip" data-filter="" aria-pressed="true">All</button><button type="button" class="chip" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="chip" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="chip" data-filter="draft" aria-pressed="false">Drafts</button></div>
+      <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="filter" data-filter="" aria-pressed="true">All</button><button type="button" class="filter" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="filter" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="filter" data-filter="draft" aria-pressed="false">Drafts</button></div>
       ${THREAD_HEAD_HTML}
       <div class="pane right" id="right" data-live="right">
         ${page.nav.map((e) => sectionHtml(e.id, { heading: `${e.n != null ? `${e.n}. ` : ''}${escapeHtml(e.title)}`, questions: qLinks(e.id) })).join('\n')}
@@ -268,7 +283,7 @@ ${KEYS_SHEET_HTML}
           ? questions.map((q) => renderQuestion(q, placed.has(q.id), meta)).join('')
           : '<p class="empty muted">This document asks no questions.</p>'
       }</div>
-      <div class="q-finish"><span id="q-finish-text" class="muted"></span><button type="button" class="primary finish-btn" data-finish>Finish review</button></div>
+      <div class="q-finish say"><span id="q-finish-text" class="muted"></span><button type="button" class="primary" data-finish title="Finish review">${ctl('flag', 'Finish review')}</button></div>
     </div>
     <div class="panel" id="panel-doc" role="tabpanel" aria-labelledby="tab-doc" hidden>
       <div class="pane docpane" id="docpane" data-live="general">${sectionHtml(meta.id, { cls: 'general', lead: '<h2>About the whole document</h2><p class="muted">One conversation with the agent about the document as a whole (m). Anything for the verdict goes in Finish review.</p>' })}</div>
@@ -279,6 +294,7 @@ ${KEYS_SHEET_HTML}
 ${LINE_HTML}
 ${NOTICE_HTML}
 ${ANNO_HTML}
+${SPRITE_HTML}
 <script id="parley-data" type="application/json">${embedJson(data)}</script>
 <script>${CLIENT}</script>
 </body>

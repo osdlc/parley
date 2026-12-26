@@ -22,7 +22,18 @@
       "description": "Who wrote the document.",
       "type": "object",
       "properties": {
-        "agent": { "description": "The agent, for example its model id.", "type": "string" },
+        "agent": {
+          "description": "A name for the agent, when it has one. Not needed beside model and harness.",
+          "type": "string"
+        },
+        "model": {
+          "description": "The id of the model that wrote the document, spelled as in --model on a reply. parley new --model sets it. The page shows it over the title and in the status, and marks a reply from another model.",
+          "type": "string"
+        },
+        "harness": {
+          "description": "The harness the agent ran in, for example codex. parley new finds it from the environment.",
+          "type": "string"
+        },
         "session": { "description": "The session it ran in.", "type": "string" }
       },
       "required": []

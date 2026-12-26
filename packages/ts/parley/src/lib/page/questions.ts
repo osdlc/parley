@@ -1,4 +1,5 @@
 /** Questions: the meter in the status island, the links to the Questions tab, their styles, and answering them. */
+import { ctl } from './icons.ts'
 import type { DocMeta, Question } from '../doc.ts'
 import { escapeHtml, PRIORITY_LABEL } from '../doc.ts'
 
@@ -27,7 +28,7 @@ export function renderQuestionBar(questions: NonNullable<DocMeta['questions']>):
     )
     .join(
       '',
-    )}</div><span class="qbar-tally" id="qbar-tally" title="${QBAR_LEGEND}"></span><button type="button" class="qbar-help" id="qbar-help" aria-expanded="false" aria-controls="qbar-legend" title="What the colours mean"><span class="sr-only">What the colours mean</span></button></div>${QBAR_LEGEND_HTML}`
+    )}</div><span class="qbar-tally" id="qbar-tally" title="${QBAR_LEGEND}"></span><button type="button" class="bar-btn qbar-help" id="qbar-help" aria-expanded="false" aria-controls="qbar-legend" title="What the colours mean">${ctl('question', 'Colours')}</button></div>${QBAR_LEGEND_HTML}`
 }
 
 /** The meter's states: a swatch class, then its words. The segment names use the same words. */
@@ -78,9 +79,7 @@ export const QBAR_CSS = `\
 .qseg-n, .qseg-t { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .qseg.answered .qseg-n::before { content: '✓ '; }
 /* The legend: a ringed ? that opens it under the meter, with a swatch per state. */
-.qbar-help { flex: none; width: 24px; height: 24px; margin-left: -4px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--muted); display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
-.qbar-help::before { content: '?'; box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; width: 15px; height: 15px; border: 1.5px solid currentColor; border-radius: 50%; font: 700 10px/1 var(--sans); }
-.qbar-help:hover, .qbar-help[aria-expanded="true"] { color: var(--fg); }
+.qbar-help { margin-left: -4px; }
 .qbar-legend { margin: 8px 0 4px; padding: 10px 12px; border: 1px solid var(--line); border-radius: var(--radius); font-size: 13px; color: var(--fg); }
 .qbar-legend ul { margin: 0 0 6px; padding: 0; list-style: none; display: grid; gap: 6px; }
 .qbar-legend li { display: flex; align-items: center; gap: 8px; }
@@ -107,12 +106,14 @@ export const QUESTION_CSS = `\
 .q-link-go { flex: none; font-size: 12px; color: var(--accent); }
 .q-link.asked .dot, .q-link.out-of-date .dot { background: var(--warn); }
 .q-link.answered .dot { background: var(--ok); } .q-link.answered .q-link-t { color: var(--muted); }
-.q-finish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--line); font-size: 12.5px; }
+.q-finish { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 0 0; margin-top: 8px; border-top: 1px solid var(--line); font-size: 13px; }
 .q-finish span { flex: 1; }
 .question { padding: 12px 14px; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 10px; background: var(--bg); }
 .question.answered { border-color: var(--line); }
 .question .state { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 600; color: var(--danger-text); margin-bottom: 4px; }
-.question .state::after { content: ''; order: -1; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+/* A state's mark has the shape it has on the line: a ring while it needs an answer, filled after. */
+.question .state::after { content: ''; order: -1; box-sizing: border-box; width: 8px; height: 8px; border: 1.5px solid currentColor; border-radius: 50%; }
+.question:is(.answered, .asked, .closed) .state::after { background: currentColor; }
 .question.answered .state { color: var(--ok-text); }
 .question.answered .state::before, .question .state::before { content: 'Needs an answer'; }
 .question.answered .state::before { content: 'Answered'; }
@@ -136,17 +137,17 @@ export const QUESTION_CSS = `\
 .question.reopened .closed-body > summary { display: none; }
 .question.wide { max-width: none; }
 /* Priority: a blocking or high question carries a word and a mark, so colour is not the only cue; a low one is quieter. */
-.q-pri { display: inline-block; font-size: 10.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 7px; line-height: 18px; border-radius: 999px; margin: 0 6px 4px 0; vertical-align: middle; }
+.q-pri { display: inline-block; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; padding: 0 7px; line-height: 18px; border-radius: 999px; margin: 0 6px 4px 0; vertical-align: middle; }
 .q-pri.high { background: var(--danger-soft); color: var(--danger-text); border: 1px solid var(--danger); }
-.q-pri.high::before { content: '▲ ' / ''; }
+.q-pri:is(.high, .blocking)::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 4px; background: currentColor; }
+.q-pri.high::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); }
 .q-pri.blocking { background: var(--danger-text); color: var(--pane); }
-.q-pri.blocking::before { content: '■ ' / ''; }
 .q-pri.low { color: var(--muted); border: 1px dashed var(--line-strong); font-weight: 600; }
 .question.pri-low .prompt { font-weight: 500; color: var(--muted); }
 .q-link .q-pri { margin: 0; }
 /* Answered, the word stays and no longer calls. */
 :is(.question, .q-link).answered .q-pri:is(.blocking, .high) { background: none; color: var(--muted); border: 1px solid var(--line-strong); }
-.q-group { display: block; font-size: 10.5px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
+.q-group { display: block; font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin-bottom: 2px; }
 .q-flags { display: inline-flex; gap: 6px; flex-wrap: wrap; margin-bottom: 4px; }
 .q-flags:empty { display: none; }
 .q-pill { font-size: 11px; padding: 1px 8px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); }
@@ -167,10 +168,8 @@ export const ASK_CSS = `\
 .opt.ask { margin-top: 4px; padding-top: 8px; border-top: 1px dashed var(--line); }
 .q-foot { display: flex; align-items: center; gap: 8px; margin-top: 6px; min-height: 0; }
 .q-foot:empty { display: none; }
-.sent-mark { font-size: 11.5px; color: var(--muted); }
+.sent-mark { font-size: 12px; color: var(--muted); }
 .q-foot .reopen-q, .q-foot .keep-q { margin-left: auto; }
-.send, .send-all { font-size: 12px; padding: 3px 9px; border-radius: 999px; }
-.send-all { margin-right: 4px; }
 `
 
 /** Hydrating choices, and the rules for answered, closed and reopened. */
@@ -281,7 +280,7 @@ export const QUESTIONS_JS = `\
     const openOf = (p) => DATA.questions.filter((x) => x.priority === p && !isAnswered(x.id)).length;
     const pri = [[openOf('blocking'), ' blocking'], [openOf('high'), ' high priority']].filter((x) => x[0]).map((x) => x.join('')).join(', ');
     const bar = $('#qbar-tally'); if (bar) { bar.textContent = [!total ? '' : done === total ? 'All ' + total + ' answered' : done + ' of ' + total + ' answered', shut ? shut + ' closed' : '', pri ? pri + ' open' : ''].filter(Boolean).join(' · '); bar.classList.toggle('done', done === total); }
-    tabCount('questions', !DATA.questions.length ? '' : done === total ? '✓' : (total - done) + ' open');
+    tabCount('questions', !DATA.questions.length ? '' : done === total ? 'done' : (total - done) + ' open');
     fitQbar();
     renderTree(); renderReviewState();
     scheduleUnread();

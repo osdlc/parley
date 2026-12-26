@@ -3,6 +3,8 @@
  * behind, the server is away, what the agent's last update changed), and whether an agent listens.
  */
 
+import { closeBtn } from './icons.ts'
+
 /** The toast. */
 export const NOTICE_HTML = `<div id="notice" class="notice" role="status" hidden></div>
 <p id="item-hint" hidden>Press Enter for details and comments</p>`
@@ -16,18 +18,17 @@ export const LISTENER_HTML = `<span id="listener" class="listener" title="Whethe
  */
 export const STALE_HTML = `<div id="stale" class="banner" role="status" hidden></div>
   <div id="away" class="banner" role="status" hidden></div>
-  <div id="changes" class="banner changes" role="status" hidden><span class="changes-text"></span><button type="button" class="changes-close" title="Dismiss" aria-label="Dismiss">×</button></div>`
+  <div id="changes" class="banner changes" role="status" hidden><span class="changes-text"></span>${closeBtn('id="changes-close"', 'Dismiss', 'Dismiss')}</div>`
 
 /** The look of the banner lines (these and Storybook's), the toast's place and look, and the listener. */
 export const NOTICE_CSS = `\
-.banner { width: 100%; font-size: 12.5px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); }
-.banner.changes { display: flex; gap: 8px; align-items: baseline; background: var(--accent-soft); color: var(--fg); }
+.banner { width: 100%; font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); }
+.banner.changes { display: flex; gap: 8px; align-items: center; background: var(--accent-soft); color: var(--fg); }
 .banner.changes[hidden] { display: none; }
 .banner.changes .changes-text { flex: 1; }
 .banner.changes a { color: var(--accent); }
-.banner.changes .changes-close { border: 0; background: transparent; padding: 0 4px; color: var(--muted); font-size: 15px; line-height: 1; cursor: pointer; }
 .notice { position: fixed; z-index: 46; left: 50%; bottom: 24px; transform: translateX(-50%); width: max-content; max-width: calc(100vw - 32px); padding: 9px 14px; border-radius: 18px; background: var(--fg); color: var(--pane); font-size: 13px; box-shadow: var(--shadow); }
-.notice button { margin-left: 8px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 600 12.5px var(--sans); cursor: pointer; }
+.notice button { margin-left: 8px; padding: 2px 10px; border: 1px solid currentColor; border-radius: 999px; background: none; color: inherit; font: 600 13px var(--sans); cursor: pointer; }
 .listener { font-size: 11px; color: var(--muted); white-space: nowrap; }
 .listener::before { content: ''; display: inline-block; width: 7px; height: 7px; border-radius: 50%; background: var(--line-strong); margin-right: 6px; vertical-align: 0; }
 .listener.on { color: var(--ok-text); }
@@ -128,6 +129,6 @@ export const NOTICE_JS = `\
     $('.changes-text', $('#changes')).innerHTML = 'Updated by the agent' + (parts.length ? ': ' + esc(parts.join(', ')) + '.' : '.') + (links ? ' ' + links : '');
     $('#changes').hidden = false;
   }
-  $('.changes-close').addEventListener('click', () => { $('#changes').hidden = true; });
+  $('#changes-close').addEventListener('click', () => { $('#changes').hidden = true; });
 
 `

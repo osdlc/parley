@@ -239,10 +239,20 @@ for (const [style, init] of [
     )
     await page.mouse.click(x, y)
     await expect.poll(top, WAIT).toBe(full)
+    // So does a finger on the strip over the tabs, which leaves the thread open.
+    await expect(page.locator('.conv-grab')).toBeHidden()
+    await page.tap('#thread-show')
+    await expect.poll(top, WAIT).toBeGreaterThan(844 * 0.5)
+    const strip = (await page.locator('.conv-grab').boundingBox())!
+    expect(strip.height).toBeGreaterThanOrEqual(24)
+    await page.tap('.conv-grab')
+    await expect.poll(top, WAIT).toBe(full)
+    await expect(page.locator('.thread-on')).toHaveAttribute('data-comment', 'c1')
+    expect(await focus(page)).toBe('tab-threads')
     // Closed while lowered, it opens at its full height.
     await page.tap('#thread-show')
     await expect.poll(top, WAIT).toBeGreaterThan(844 * 0.5)
-    await page.tap('.conv-close')
+    await page.tap('[data-conv-close]')
     await page.tap('#talk')
     await expect.poll(top, WAIT).toBe(full)
     await page.context().close()

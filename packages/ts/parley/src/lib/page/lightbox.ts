@@ -3,10 +3,11 @@
  * full size. An expanded diagram fills the overlay at the size that fits it, and zooms and pans by
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
+import { closeBtn, ctl } from './icons.ts'
 import { ROOM_MQ } from './navigation.ts'
 
 /** The overlay. */
-export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden><button type="button" class="lb-close" title="Close (Esc)">×</button><div class="lb-body"></div></div>`
+export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden>${closeBtn('data-lb-close')}<div class="lb-body"></div></div>`
 
 /**
  * The expand button and the overlay. On a wide screen the overlay leaves room for the conversation
@@ -17,23 +18,22 @@ export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" 
 export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 /* expand: an always-visible button that opens a figure or a diagram in a lightbox; on a diagram it sits above the drawing, not on it */
 .fig, .diagram-wrap { position: relative; }
-.expand, .rect-btn, .lb-bar button { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
-.expand:hover, .expand:focus-visible, .rect-btn:hover, .rect-btn:focus-visible, .lb-bar button:hover, .lb-bar button:focus-visible { background: var(--code-bg); border-color: var(--fg); }
-.expand { position: absolute; top: 8px; right: 8px; width: 28px; height: 28px; z-index: 1; }
+.expand, .rect-btn { border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
+.expand:hover, .expand:focus-visible, .rect-btn:hover, .rect-btn:focus-visible { background: var(--code-bg); border-color: var(--fg); }
+.expand { position: absolute; top: 8px; right: 8px; gap: 6px; min-width: 28px; height: 28px; padding: 0 5px; font-size: 12px; z-index: 1; }
 .diagram-wrap > .expand { top: 4px; right: 0; }
 .lightbox { position: fixed; inset: 0 var(--line-w) 0 0; z-index: 50; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 32px; cursor: zoom-out; }
 .lightbox[hidden] { display: none; }
 .lightbox .lb-body { max-width: 100%; max-height: 100%; overflow: auto; background: var(--pane); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); cursor: default; }
 .lightbox img { display: block; max-width: none; width: auto; height: auto; }
 .lightbox svg.diagram { max-width: none; }
-.lightbox .lb-cap { font-size: 12.5px; color: var(--muted); padding: 8px 2px 0; }
-.lightbox .lb-close { position: absolute; top: 16px; right: 16px; width: 34px; height: 34px; border: 0; border-radius: 50%; background: var(--pane); color: var(--fg); font-size: 20px; cursor: pointer; z-index: 1; }
+.lightbox .lb-cap { font-size: 13px; color: var(--muted); padding: 8px 2px 0; }
+.lightbox > .x-btn { position: absolute; top: 16px; right: 16px; z-index: 1; background: var(--pane); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
 /* an expanded diagram: a toolbar row, then a stage the diagram fits into; zoom and pan move its viewBox */
 .lightbox.lb-diagram { padding: 12px; }
 .lightbox.lb-diagram .lb-body { width: 100%; height: 100%; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .lb-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px; border-bottom: 1px solid var(--line); }
-.lb-bar button { width: 32px; height: 30px; font-size: 18px; line-height: 1; }
-.lb-bar .lb-zoom { min-width: 48px; margin-left: 6px; font: 12.5px var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
+.lb-bar .lb-zoom { min-width: 48px; margin-left: 6px; font: 13px var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
 .lb-stage { flex: 1; min-height: 0; position: relative; overflow: hidden; touch-action: none; user-select: none; -webkit-user-select: none; }
 .lb-stage.zoomed { cursor: grab; }
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
@@ -47,17 +47,15 @@ body.lb-open .line { z-index: 50; } body.lb-open .line-tip { z-index: 53; }
 `)()
 
 /** Expand buttons, the overlay, and copy buttons. */
-export const LIGHTBOX_JS = `\
+export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   // ---- lightbox: every figure and diagram gets an expand button; an image opens at full size, a diagram fits the overlay
-  const icon = (d) => '<svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="' + d + '"/></svg>';
-  const EXPAND = icon('M9.5 2.5h4v4M13.5 2.5 9 7M6.5 13.5h-4v-4M2.5 13.5 7 9');
-  function addExpand() { $$('.fig, .diagram-wrap').forEach((w) => { if ($(':scope > .expand', w)) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'expand'; b.setAttribute('aria-label', w.classList.contains('fig') ? 'Expand figure' : 'Expand diagram'); b.innerHTML = EXPAND; if (w.classList.contains('fig')) w.appendChild(b); else w.prepend(b); }); }
+  function addExpand() { $$('.fig, .diagram-wrap').forEach((w) => { if ($(':scope > .expand', w)) return; const b = document.createElement('button'); b.type = 'button'; b.className = 'expand'; b.title = w.classList.contains('fig') ? 'Expand figure' : 'Expand diagram'; b.innerHTML = '${ctl('expand', 'Expand')}'; b.setAttribute('aria-label', b.title); if (w.classList.contains('fig')) w.appendChild(b); else w.prepend(b); }); }
   addExpand();
   const lightbox = $('#lightbox'); const lbBody = $('.lb-body', lightbox);
   let lbOpener = null, zv = null;
   // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works beside it: its marks take no Tab.
   const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center');
-  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.lb-close', lightbox).focus(); }
+  function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); sideDetail(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.x-btn', lightbox).focus(); }
   const lbReset = () => { const st = $('.lb-stage', lightbox); if (st) marksRo.unobserve(st); lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
   function openLightbox(w) {
     lbReset();
@@ -117,7 +115,7 @@ export const LIGHTBOX_JS = `\
     if (zDragged && e.target.closest('#lightbox')) { zDragged = false; e.preventDefault(); e.stopPropagation(); return; }
     const z = e.target.closest('[data-zoom]'); if (z && zv) { e.preventDefault(); e.stopPropagation(); zKey(ZOOM_KEYS[z.dataset.zoom]); return; }
     // The backdrop closes unless the press began elsewhere (a drag that ended on it); a click with no press, such as a script's, closes.
-    if (e.target.closest('.lb-close') || (e.target === lightbox && down !== false)) closeLightbox();
+    if (e.target.closest('[data-lb-close]') || (e.target === lightbox && down !== false)) closeLightbox();
   }, true);
   document.addEventListener('keydown', (e) => {
     if (lightbox.hidden) return;
@@ -141,7 +139,7 @@ export const LIGHTBOX_JS = `\
   function zShow() {
     const f = zv.fit, v = zv.vb, z = f.w / v.w;
     zv.svg.setAttribute('viewBox', z <= 1 ? zv.attr : [v.x, v.y, v.w, v.h].join(' '));
-    zv.stage.classList.toggle('zoomed', z > 1); const out = $('.lb-zoom', lightbox); if (out) out.textContent = z > 1 ? Math.round(z * 100) + '%' : 'Fit';
+    zv.stage.classList.toggle('zoomed', z > 1); const out = $('.lb-zoom', lightbox); if (out) out.textContent = z > 1 ? Math.round(z * 100) + '%' : 'Fitted';
     hideTip(); drawFigurePins();
   }
   // Set the view, clamped: zoom from fit to 8x fit, and the view keeps at least 10% of each axis on the diagram.
@@ -167,7 +165,7 @@ export const LIGHTBOX_JS = `\
     else if (dx || dy) zSet({ ...v, x: v.x + dx * v.w, y: v.y + dy * v.h });
     else zSet({ ...zv.fit });
   }
-  const ZOOM_BAR = '<div role="toolbar" aria-label="Zoom" class="lb-bar">' + [['-', 'Zoom out', '−'], ['+', 'Zoom in', '+'], ['0', 'Fit to view', icon('M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10')]].map(([k, n, g]) => '<button type="button" data-zoom="' + k + '" aria-label="' + n + '" title="' + n + ' (' + k + ')">' + g + '</button>').join('') + '<span class="lb-zoom" aria-live="polite">Fit</span></div>';
+  const ZOOM_BAR = '<div role="toolbar" aria-label="Zoom" class="lb-bar">' + [['-', 'Zoom out', '${ctl('minus', 'Zoom out')}'], ['+', 'Zoom in', '${ctl('plus', 'Zoom in')}'], ['0', 'Fit to view', '${ctl('fit', 'Fit')}']].map(([k, n, g]) => '<button type="button" class="bar-btn" data-zoom="' + k + '" title="' + n + ' (' + k + ')">' + g + '</button>').join('') + '<span class="lb-zoom" aria-live="polite">Fitted</span></div>';
   // Ctrl or Cmd + wheel (and trackpad pinch, which arrives as one) zooms at the pointer; a plain wheel pans once zoomed in.
   lightbox.addEventListener('wheel', (e) => {
     if (!zv || !e.target.closest('.lb-stage')) return;
@@ -202,6 +200,6 @@ export const LIGHTBOX_JS = `\
     const pre = document.getElementById(b.dataset.copy); if (!pre) return;
     // A listing's line numbers are not part of its text.
     const text = pre.cloneNode(true); text.querySelectorAll('.ln, .ex-ln').forEach((n) => n.remove());
-    try { await navigator.clipboard.writeText(text.textContent); b.textContent = 'Copied'; setTimeout(() => { b.textContent = 'Copy'; }, 900); } catch {}
+    try { await navigator.clipboard.writeText(text.textContent); copied(b); } catch {}
   }, true);
-`
+`)()

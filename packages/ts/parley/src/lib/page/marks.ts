@@ -16,7 +16,7 @@ export const LINE_HTML = `<div class="line" id="line" role="group" aria-label="Q
 export const MARKS_CSS = `\
 /* The line: the reading end to end down the right edge. It stands in for the scroll bar. */
 .line { position: fixed; z-index: 8; top: 14px; bottom: 14px; right: 0; width: var(--line-w); cursor: pointer; touch-action: none; }
-:root[data-style="bars"] .line { top: 56px; }
+:root[data-style="bars"] .line { top: calc(var(--bar) + 8px); }
 .line-rule { position: absolute; top: 0; bottom: 0; right: 13px; width: 1px; background: var(--line-strong); }
 .line-view { position: absolute; right: 12px; width: 3px; border-radius: 2px; background: var(--fg); opacity: .55; }
 /* A question is a ring, filled once answered; a thread is a dash, thicker with a new reply. */
@@ -44,7 +44,7 @@ export const MARKS_CSS = `\
 .pin-box.q { box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 16%, transparent); }
 .pin-box.hot { background: color-mix(in srgb, var(--accent) 7%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--accent) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--accent) 20%, transparent); }
 .pin-box.q.hot { background: color-mix(in srgb, var(--danger-text) 6%, transparent); box-shadow: 0 0 0 1px color-mix(in srgb, var(--danger-text) 45%, transparent), 0 0 18px 1px color-mix(in srgb, var(--danger-text) 18%, transparent); }
-.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--pin-bg); color: var(--pin-fg); font: 600 10.5px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
+.pin { position: absolute; display: flex; align-items: center; gap: 6px; height: 18px; min-width: 18px; max-width: 18px; padding: 0; border: 0; border-radius: 9px; overflow: hidden; background: var(--pin-bg); color: var(--pin-fg); font: 600 11px/18px var(--sans); white-space: nowrap; cursor: pointer; pointer-events: auto; transition: max-width .16s var(--ease), box-shadow .12s; }
 .pin::before { content: '?'; flex: none; width: 18px; text-align: center; }
 /* A thread is the contents' bubble. A digit here would read as an item's number. */
 .pin.t::before { content: ''; width: 8px; height: 8px; margin: 0 5px; border-radius: 2px 2px 2px 0; background: currentColor; }
@@ -61,8 +61,7 @@ export const MARKS_CSS = `\
 /* No room for the words beside the pin: the line's label says them, to its left. */
 .pins.tight .pin.hot { max-width: 18px; }
 @media (max-width: 760px) {
-  .line { top: 56px; }
-  :root[data-style="bars"] .line { top: 60px; }
+  .line { top: calc(var(--clear) + 10px); }
   .line-rule { right: 7px; }
   .line-view { right: 6px; }
   /* Too small to hit with a finger: a tap on the line opens the nearest. */
@@ -238,7 +237,7 @@ export const MARKS_JS = `\
   // Capture: a thread's row does not also open under its control.
   document.addEventListener('click', (e) => { const b = e.target.closest('[data-show]'); if (b) { e.stopPropagation(); const of = b.dataset.show.match(/^(.):(.*)$/s); if (of) showInPage(of[1], of[2]); } }, true);
   // The lowered conversation comes back up from a press on its head, or as the reader types in it.
-  $('#conv').addEventListener('click', (e) => { if (e.target.closest('.conv-head')) body.classList.remove('peek'); });
+  $('#conv').addEventListener('click', (e) => { const grab = e.target.closest('.conv-grab'); if (grab || e.target.closest('.conv-head')) body.classList.remove('peek'); if (grab) $('#tab-' + tab).focus({ preventScroll: true }); });
   $('#conv').addEventListener('focusin', (e) => { if (e.target.matches('textarea')) body.classList.remove('peek'); });
   /** Open a mark: its question or its thread in the conversation, and its place in the reading. */
   function openMark(m) {

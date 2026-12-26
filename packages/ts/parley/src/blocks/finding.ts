@@ -276,13 +276,13 @@ const FINDING_CSS = `\
 .find-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 8px}
 .find-ref{font-variant-numeric:tabular-nums}
 .find-sum{font-weight:600}
-.find-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:12.5px;color:var(--muted)}
-.find-k{font:600 11px/1 var(--sans);text-transform:uppercase;letter-spacing:.04em;color:var(--muted)}
+.find-meta{display:flex;flex-wrap:wrap;gap:2px 12px;font-size:13px;color:var(--muted)}
+.find-k{font:600 11px/1 var(--sans);text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
 .finding p{margin:0 0 6px}
 .find-ev{display:grid;gap:10px}
 .find-ev figure{margin:0}
 .finds-bar{display:grid;gap:8px;margin-bottom:12px}
-.finds-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:12.5px;color:var(--muted)}
+.finds-sum{display:flex;flex-wrap:wrap;align-items:center;gap:6px;font-size:13px;color:var(--muted)}
 .finds-chips{display:flex;flex-wrap:wrap;gap:6px 14px}
 .finds-chips[hidden]{display:none}
 .find-group{display:inline-flex;flex-wrap:wrap;align-items:center;gap:5px}

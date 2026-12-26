@@ -5,6 +5,7 @@
  * right, loops on the left). Each also emits its mermaid source, so a document
  * can be pasted into any mermaid renderer.
  */
+import { ctl } from './page/icons.ts'
 import { escapeHtml } from './doc.ts'
 
 export interface SeqParticipant {
@@ -206,7 +207,7 @@ const DEFS = `<defs>
  * `diagram-bleed` wrapper lets a wide diagram use the reading pane's full width.
  */
 export function diagramBlock(svg: string, mermaid: string, id: string): string {
-  return `<div class="diagram-bleed"><div class="diagram-wrap">${svg}</div></div><details class="mermaid-src"><summary>Mermaid source</summary><button type="button" class="quiet copy" data-copy="mm-${escapeHtml(id)}">Copy</button><pre id="mm-${escapeHtml(id)}">${escapeHtml(mermaid)}</pre></details>`
+  return `<div class="diagram-bleed"><div class="diagram-wrap">${svg}</div></div><details class="mermaid-src"><summary>Mermaid source</summary><button type="button" class="quiet copy" data-copy="mm-${escapeHtml(id)}" title="Copy">${ctl('copy', 'Copy')}</button><pre id="mm-${escapeHtml(id)}">${escapeHtml(mermaid)}</pre></details>`
 }
 
 /**

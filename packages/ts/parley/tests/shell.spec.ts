@@ -226,7 +226,7 @@ test.describe('the shell', () => {
     await page.click('#talk')
     await page.click('#tab-threads')
     expect(await page.evaluate<boolean>(shown('#node-op-backfill'))).toBe(true)
-    await page.click('.conv-close')
+    await page.click('[data-conv-close]')
     expect(await page.evaluate<boolean>(shown('#conv'))).toBe(false)
     // Nothing on the page is wider than the screen.
     expect(await page.evaluate<number>(`document.documentElement.scrollWidth`)).toBe(400)

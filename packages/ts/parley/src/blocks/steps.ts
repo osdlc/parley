@@ -185,7 +185,7 @@ export const css = `\
 .steps-bar{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 .steps-bar button{padding:2px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-sm);background:var(--pane);color:var(--fg);cursor:pointer}
 .steps-bar button:disabled{opacity:.45;cursor:default}
-.steps-n{font-size:12.5px;color:var(--muted);font-variant-numeric:tabular-nums}
+.steps-n{font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums}
 @media screen{.steps.js .steps-list{padding-left:0;list-style:none}.steps.js .steps-frame:not(.cur){display:none}}
 .steps:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
 @media print{.steps-bar{display:none}}

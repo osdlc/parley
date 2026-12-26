@@ -1,6 +1,6 @@
 /** Comments: the Threads sections, the one comment box, and comment threads and replies. */
 import { escapeHtml } from '../doc.ts'
-import { ICON_CLOCK, ICON_PENCIL, showBtn } from './icons.ts'
+import { ctl, icon, showBtn } from './icons.ts'
 
 /**
  * One Threads section: the item's title, its thread list and links to the questions about it.
@@ -23,10 +23,10 @@ export function sectionHtml(
  * top of the Threads tab, or in the file viewer's side while a file is open, and never inside a live
  * region, so a rewrite keeps it.
  */
-export const COMPOSER_HTML = `<form class="comment-form" id="composer" hidden><div class="composer-head"><p class="composer-on" id="composer-label">New thread on <b id="composer-on"></b></p>${showBtn('c:', ' id="composer-show"')}</div><p class="composer-quote" id="composer-quote" hidden></p><p class="composer-note" id="composer-note" role="status" hidden></p><textarea rows="3" placeholder="Comment for the agent…" aria-labelledby="composer-label composer-quote"></textarea><div class="form-row"><button type="button" class="quiet cancel">Cancel</button><button type="submit" class="quiet" value="draft" title="Keep it to yourself for now; Send it later">Save draft</button><button type="submit" class="primary" value="send"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></button></div></form>`
+export const COMPOSER_HTML = `<form class="comment-form" id="composer" hidden><div class="composer-head"><p class="composer-on" id="composer-label">New thread on <b id="composer-on"></b></p>${showBtn('c:', ' id="composer-show"')}</div><p class="composer-quote" id="composer-quote" hidden></p><p class="composer-note" id="composer-note" role="status" hidden></p><textarea rows="3" placeholder="Comment for the agent…" aria-labelledby="composer-label composer-quote"></textarea><div class="form-row say"><button type="button" class="quiet cancel" title="Cancel (Esc)">${ctl('close', 'Cancel')}</button><button type="submit" class="quiet" value="draft" title="Keep it to yourself for now; Send it later">${ctl('pencil', 'Save draft')}</button><button type="submit" class="primary" value="send" title="Send to agent">${icon('send')}<span class="w"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></span></button></div></form>`
 
 /** The message box under the whole document's conversation, outside the live region so a rewrite keeps it. */
-export const CHAT_HTML = `<form class="chat-form" id="chat"><textarea rows="1" placeholder="Message the agent…" aria-label="Message the agent about the whole document"></textarea><button type="submit" class="primary" title="Enter sends; Shift+Enter breaks a line"><span class="if-served">Send</span><span class="if-static">Add</span></button></form>`
+export const CHAT_HTML = `<form class="chat-form say" id="chat"><textarea rows="1" placeholder="Message the agent…" aria-label="Message the agent about the whole document"></textarea><button type="submit" class="primary" title="Enter sends; Shift+Enter breaks a line">${icon('send')}<span class="w"><span class="if-served">Send</span><span class="if-static">Add</span></span></button></form>`
 
 /** Threads sections. */
 export const DETAILS_CSS = `\
@@ -45,11 +45,10 @@ export const DETAILS_CSS = `\
 #docpane .thread.chat { padding: 0; border: 0; background: none; box-shadow: none; }
 .chat-form { display: grid; grid-template-columns: 1fr auto; gap: 8px; align-items: end; margin: 0 -14px; padding: 10px 14px; border-top: 1px solid var(--line); background: var(--pane); }
 .chat-form textarea { min-height: 34px; max-height: 40vh; padding: 7px 12px; border-radius: 17px; resize: none; line-height: 18px; }
-.chat-form button { height: 34px; padding: 0 14px; border-radius: 17px; }
 .diff { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .diff h3.sub { margin-bottom: 4px; }
-.warn { background: var(--warn-soft); color: inherit; padding: 6px 10px 6px 28px; border-radius: var(--radius-sm); margin: 8px 0; font-size: 12.5px; position: relative; }
-.warn::before { content: '!'; position: absolute; left: 9px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--warn); color: #fff; font: 700 10px/14px var(--sans); text-align: center; }
+.warn { background: var(--warn-soft); color: inherit; padding: 6px 10px 6px 28px; border-radius: var(--radius-sm); margin: 8px 0; font-size: 13px; position: relative; }
+.warn::before { content: '!'; position: absolute; left: 9px; top: 6px; width: 14px; height: 14px; border-radius: 50%; background: var(--warn); color: #fff; font: 700 11px/14px var(--sans); text-align: center; }
 `
 
 /** Threads, messages, reply forms and the comment box. */
@@ -66,10 +65,11 @@ export const THREAD_CSS = `\
 .avatar { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent-fill); color: #fff; font: 600 11px/1 var(--sans); flex: none; }
 .avatar.agent { background: var(--fg); color: var(--pane); cursor: help; }
 .avatar svg { display: block; width: 12px; height: 12px; }
-.msg .meta { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 11.5px; color: var(--muted); }
-.msg .meta .who { font-weight: 600; color: var(--fg); font-size: 12.5px; }
+.msg .meta { display: flex; align-items: center; gap: 8px; min-height: 22px; font-size: 12px; color: var(--muted); }
+.msg .meta .not-author { flex: none; padding: 0 7px; line-height: 18px; border: 1px solid var(--line-strong); border-radius: 999px; font-size: 11px; }
+.msg .meta .who { min-width: 0; overflow-wrap: anywhere; font-weight: 600; color: var(--fg); font-size: 13px; }
 .msg .meta .for { margin-left: auto; font-size: 11px; }
-.msg .meta .state, .msg .action { font-size: 10.5px; font-weight: 600; letter-spacing: .02em; padding: 0 7px; line-height: 18px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-text); white-space: nowrap; }
+.msg .meta .state, .msg .action { font-size: 11px; font-weight: 600; letter-spacing: .02em; padding: 0 7px; line-height: 18px; border-radius: 999px; background: var(--warn-soft); color: var(--warn-text); white-space: nowrap; }
 .msg .meta .state.draft { background: var(--code-bg); color: var(--muted); }
 .msg .action { background: var(--ok-soft); color: var(--ok-text); }
 .msg .action.changed { background: var(--accent-soft); color: var(--accent); }
@@ -79,15 +79,13 @@ export const THREAD_CSS = `\
 .msg .text > * + * { margin-top: 6px; }
 .msg .text ul { margin: 0; padding-left: 18px; white-space: normal; }
 .msg .text .tbl { white-space: normal; overflow-wrap: normal; }
-.msg .quote { display: block; font: 11.5px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.msg .quote { display: block; font: 12px var(--mono); color: var(--fg); background: var(--hi); padding: 2px 8px; border-radius: 4px; margin: 2px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .msg .quote.orphan { background: var(--code-bg); color: var(--muted); text-decoration: line-through; }
 .thread .foot { display: flex; align-items: center; gap: 8px; margin-top: 8px; }
 .thread .foot .delete { margin-right: auto; border-color: transparent; background: none; color: var(--muted); }
 .thread .foot .delete:hover { color: var(--danger-text); }
-.thread .foot button { padding: 3px 10px; font-size: 12px; }
 .reply-form { display: grid; grid-template-columns: 22px 1fr auto; column-gap: 10px; align-items: center; }
 .reply-form textarea { min-height: 30px; padding: 5px 11px; border-radius: 15px; resize: none; line-height: 18px; font-size: 13px; overflow: hidden; }
-.reply-form button { height: 30px; padding: 0 12px; border-radius: 15px; }
 .reply-form.has-extra { grid-template-columns: 22px 1fr auto auto; column-gap: 8px; }
 .reply-form .ack[aria-pressed="true"] { background: var(--ok-soft); color: var(--ok-text); border-color: transparent; }
 .question .q-thread { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--line-strong); border-radius: 10px; background: var(--pane); font-size: 13px; }
@@ -103,7 +101,6 @@ body[data-agent="on"] .msg.pending.awaiting .pending-dots { display: inline-bloc
 .pending-off { display: none; }
 body[data-agent="off"] .msg.pending.awaiting .pending-off { display: block; margin-top: 4px; padding: 6px 8px; border-radius: 6px; background: var(--warn-soft); color: var(--warn-text); line-height: 1.45; }
 .pending-off code { font: 11px var(--mono); }
-.pending-off button { font-size: 11px; padding: 1px 8px; margin-left: 4px; }
 .msg.arrived { animation: msg-in .35s ease-out; }
 @keyframes msg-in { from { opacity: 0; transform: translateY(4px); } }
 .thread.flash { animation: thread-flash 1.6s ease-out; }
@@ -112,28 +109,24 @@ body[data-agent="off"] .msg.pending.awaiting .pending-off { display: block; marg
 .composer-head { display: flex; align-items: baseline; gap: 8px; }
 .composer-on { flex: 1; min-width: 0; margin: 0; font-size: 12px; color: var(--muted); }
 .composer-on b { color: var(--fg); font-weight: 600; }
-.composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 11.5px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+.composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 12px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .composer-note { margin: 0; font-size: 12px; color: var(--warn-text); }
 .comment-form textarea { border: 0; padding: 2px 4px; background: transparent; }
 .comment-form textarea:focus-visible { outline: none; }
-.form-row { display: flex; justify-content: flex-end; gap: 6px; }
-.form-row button { border-radius: var(--radius-sm); }
+.form-row { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 6px; }
 textarea { width: 100%; font: inherit; font-size: 13px; padding: 7px 9px; border: 1px solid var(--line-strong); border-radius: var(--radius-sm); background: var(--pane); color: var(--fg); resize: vertical; }
 
 `
 
 /** The rows that start a comment, and the control that shows a place. */
 export const TOP_COMMENT_CSS = `\
-.show-in { flex: none; padding: 2px 8px; border: 0; border-radius: 8px; background: none; color: var(--accent); font: 500 12px var(--sans); white-space: nowrap; cursor: pointer; }
-.show-in:hover { background: var(--accent-soft); }
+.show-in { color: var(--accent); }
 .thread > .show-in { margin: 4px 0 0 24px; }
 .here { display: flex; align-items: center; gap: 8px; margin-bottom: 10px; }
 .here .eyebrow { flex: 1; }
-.here button { display: inline-flex; align-items: center; gap: 6px; }
-.here svg { width: 13px; height: 13px; }
 .filters { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
-.chip { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--pane); color: var(--muted); font-size: 12px; cursor: pointer; }
-.chip[aria-pressed="true"] { background: var(--fg); color: var(--pane); border-color: var(--fg); }
+.filter { padding: 3px 10px; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--pane); color: var(--muted); font-size: 12px; cursor: pointer; }
+.filter[aria-pressed="true"] { background: var(--fg); color: var(--pane); border-color: var(--fg); }
 #right:not([data-thread])[data-filter="draft"] .thread:not(.draft), #right:not([data-thread])[data-filter="waiting"] .thread:not(.waiting), #right:not([data-thread])[data-filter="new"] .thread:not(:has(.msg.unread)) { display: none; }
 #right:not([data-thread])[data-filter="draft"] .node:not(.on):not(:has(.thread.draft)), #right:not([data-thread])[data-filter="waiting"] .node:not(.on):not(:has(.thread.waiting)), #right:not([data-thread])[data-filter="new"] .node:not(.on):not(:has(.msg.unread)) { display: none; }
 `
@@ -194,7 +187,7 @@ export const COMMENT_FORMS_JS = `\
     composeOn = on; composer.dataset.on = sec;
     formFor = { key, sec, node, found: !!on && on.selector.type === 'TextQuoteSelector' && resolveQuote(on).length > 0, name: node.startsWith('f:') ? vpath : DATA.nodeTitles[node] || node };
     $('#composer-on').textContent = formFor.name;
-    const show = $('#composer-show'); show.textContent = node.startsWith('f:') ? 'Show in file' : 'Show in page';
+    const show = $('#composer-show'); setCtl(show, node.startsWith('f:') ? 'Show in file' : 'Show in page');
     showsPlace(show, 'c:', formFor.name, show.textContent); show.hidden = !placeOf('c');
   }
   /** A rewrite removed what the open form is on. Words: it is on their item now. The item itself: on its section. It shows so. */
@@ -274,7 +267,7 @@ export const COMMENT_FORMS_JS = `\
       renderComments(); DATA.questions.forEach((q) => markAnswered(q.id)); save(); if (!draft) notice(sentNote());
       if (inFile) { flashThread(id); return; }
       // The new thread opens where the form was: it says whether an agent will see it.
-      const a = document.activeElement; goToThread(id, false); if (a === body || composer.contains(a)) focusBack(on && on.back, body.classList.contains('lb-open') ? $('.lb-close') : $('#thread-back'));
+      const a = document.activeElement; goToThread(id, false); if (a === body || composer.contains(a)) focusBack(on && on.back, body.classList.contains('lb-open') ? $('#lightbox > .x-btn') : $('#thread-back'));
     };
     // A region saves a crop of it first, so the agent never reads the comment without it: the box
     // the reviewer drew, or one the agent marked.
@@ -373,13 +366,16 @@ export const THREADS_JS: string = /* @__PURE__ */ (() => `\
     return w.agent ? (n ? n + "'s agent" : 'Agent') : n || fallback;
   }
   function msgHtml(m, key, thread) {
-    const agent = m.from === 'agent'; const by = m.by || {}; const who = [by.model, by.harness].filter(Boolean).join(' on ');
-    const label = whoText(m.who, agent ? 'Agent' : 'You');
-    const tip = agent ? label + ': answered by ' + (who || 'an agent') : label;
+    const agent = m.from === 'agent'; const line = agent ? agentLine(m.by) : '';
+    // An agent signs with its model and harness. Another person's agent keeps that person's name in front.
+    const whose = agent && m.who && m.who.name && !(window.parleyMe && m.who.id === window.parleyMe.id) ? whoText(m.who, '') : '';
+    const label = agent ? [whose, line].filter(Boolean).join(' · ') || 'Agent' : whoText(m.who, 'You');
+    const tip = agent && !line ? label + ': it did not say which model it is' : label;
+    const other = line && DATA.author && !sameAgent(m.by, DATA.author) ? '<span class="not-author" title="' + esc('The document was written by ' + DATA.author.line) + '">Not the author</span>' : '';
     // An agent message carries its id, so the page can mark it seen and step to it with u.
     const attrs = agent && m.id ? ' data-msg="' + esc(m.id) + '" tabindex="-1"' : '';
     const cls = 'msg ' + (agent ? 'agent' : 'reviewer') + (key && agent && arrived(key) ? ' arrived' : '') + (isUnread(m, thread) ? ' unread' : '');
-    return '<div class="' + cls + '"' + attrs + '>' + (agent ? '<span class="avatar agent" title="' + esc(tip) + '">' + AGENT_ICON + '</span>' : '<span class="avatar">' + esc(label.slice(0, 1).toUpperCase()) + '</span>') + '<div class="msg-body"><div class="meta"><span class="who" title="' + esc(tip) + '">' + esc(label) + '</span><time>' + timeText(m.at) + '</time>' + (m.action ? '<span class="action ' + esc(m.action) + '">' + esc(m.action) + '</span>' : '') + '</div><div class="text">' + (m.plain ? esc(m.text) : md(m.text, true)) + '</div></div></div>';
+    return '<div class="' + cls + '"' + attrs + '>' + (agent ? '<span class="avatar agent" title="' + esc(tip) + '">' + AGENT_ICON + '</span>' : '<span class="avatar">' + esc(label.slice(0, 1).toUpperCase()) + '</span>') + '<div class="msg-body"><div class="meta"><span class="who" title="' + esc(tip) + '">' + esc(label) + '</span>' + other + '<time>' + timeText(m.at) + '</time>' + (m.action ? '<span class="action ' + esc(m.action) + '">' + esc(m.action) + '</span>' : '') + '</div><div class="text">' + (m.plain ? esc(m.text) : md(m.text, true)) + '</div></div></div>';
   }
   /**
    * Whether the agent message at key just arrived. A thread can be redrawn more than once in one
@@ -394,32 +390,32 @@ export const THREADS_JS: string = /* @__PURE__ */ (() => `\
    */
   function pendingHtml(seen) {
     if (seen) return '<div class="msg pending"><span class="pending-text">Seen by the agent</span></div>';
-    return '<div class="msg pending awaiting"><span class="pending-text">Waiting for a reply</span><span class="pending-dots" title="An agent is listening" aria-hidden="true"><i></i><i></i><i></i></span><span class="pending-off">No agent is listening, so this waits until one is. Your message is saved. Ask your agent to listen again: <code>parley answers ' + esc(DATA.doc) + ' --wait</code><button type="button" class="quiet" data-copy-listen>Copy</button></span></div>';
+    return '<div class="msg pending awaiting"><span class="pending-text">${icon('clock')}Waiting for a reply</span><span class="pending-dots" title="An agent is listening" aria-hidden="true"><i></i><i></i><i></i></span><span class="pending-off">No agent is listening, so this waits until one is. Your message is saved. Ask your agent to listen again: <code>parley answers ' + esc(DATA.doc) + ' --wait</code><button type="button" class="quiet" data-copy-listen title="Copy the command">${ctl('copy', 'Copy')}</button></span></div>';
   }
   document.addEventListener('click', async (e) => {
     const b = e.target.closest('[data-copy-listen]'); if (!b) return;
-    try { await navigator.clipboard.writeText('parley answers ' + DATA.doc + ' --wait'); b.textContent = 'Copied'; setTimeout(() => (b.textContent = 'Copy'), 1200); }
+    try { await navigator.clipboard.writeText('parley answers ' + DATA.doc + ' --wait'); copied(b); }
     catch { const sel = getSelection(); sel.selectAllChildren(b.previousElementSibling); }
   });
   function repliesHtml(id, root) { const r = root.replies || []; return r.map((m, i) => msgHtml(m, id + ':' + i + ':' + (m.at || ''), r)).join('') + (root.sent ? (st => st.awaiting ? pendingHtml() : st.agentSeen && !st.replied ? pendingHtml(true) : '')(threadState(root)) : ''); }
   /** The reply box; extra is a button after Reply. */
-  function replyFormHtml(attr, extra) { return '<form class="reply-form' + (extra ? ' has-extra' : '') + '" ' + attr + '><span class="reply-label" aria-hidden="true">Reply in this thread</span><span class="avatar">Y</span><textarea rows="1" placeholder="Reply…" aria-label="Reply in this thread"></textarea><button type="submit" class="primary">Reply</button>' + (extra || '') + '</form>'; }
+  function replyFormHtml(attr, extra) { return '<form class="reply-form say' + (extra ? ' has-extra' : '') + '" ' + attr + '><span class="reply-label" aria-hidden="true">Reply in this thread</span><span class="avatar">Y</span><textarea rows="1" placeholder="Reply…" aria-label="Reply in this thread"></textarea><button type="submit" class="primary" title="Reply (Enter)">${ctl('send', 'Reply')}</button>' + (extra || '') + '</form>'; }
   /** The reviewer's Seen toggle on a thread the agent has written in: examined, no reply needed. attr names the thread. */
-  function ackHtml(t, attr) { if (!t.sent || !(t.replies || []).some((m) => m.from === 'agent')) return ''; const on = acked(t, 'reviewer'); return '<button type="button" class="quiet ack" ' + attr + ' aria-pressed="' + on + '" title="' + (on ? 'You marked this seen. Click to unmark' : 'Mark seen without a reply') + '">' + (on ? 'Seen ✓' : 'Mark seen') + '</button>'; }
+  function ackHtml(t, attr) { if (!t.sent || !(t.replies || []).some((m) => m.from === 'agent')) return ''; const on = acked(t, 'reviewer'); return '<button type="button" class="quiet ack" ' + attr + ' aria-pressed="' + on + '" title="' + (on ? 'You marked this seen. Click to unmark' : 'Mark seen without a reply') + '">' + (on ? '${ctl('check', 'Seen')}' : '${ctl('check', 'Mark seen')}') + '</button>'; }
   /** chat: the whole document's running thread, answered from the message box under it, so it has no reply box. */
   function threadHtml(c, sec, chat) {
     const who = c.who ? whoText(c.who, 'You') : String(c.by || 'You');
-    const quote = c.selector && c.selector.type === 'FragmentSelector' ? '<span class="quote region-chip">▭ ' + regionLabel(c) + '</span>' : c.selector ? '<span class="quote' + (resolveQuote(c).length ? '"' : ' orphan" title="These words are not there any more"') + '>“' + esc(c.selector.exact.length > 120 ? c.selector.exact.slice(0, 117) + '…' : c.selector.exact) + '”</span>' : '';
-    const state = !c.sent ? '<span class="state draft">Draft</span>' : '';
+    const quote = c.selector && c.selector.type === 'FragmentSelector' ? '<span class="quote region-chip">${icon('region')}' + regionLabel(c) + '</span>' : c.selector ? '<span class="quote' + (resolveQuote(c).length ? '"' : ' orphan" title="These words are not there any more"') + '>“' + esc(c.selector.exact.length > 120 ? c.selector.exact.slice(0, 117) + '…' : c.selector.exact) + '”</span>' : '';
+    const state = !c.sent ? '<span class="state draft">${icon('pencil')}Draft</span>' : '';
     const root = '<div class="msg reviewer root"><span class="avatar" title="' + esc(who) + '">' + esc(who.slice(0, 1).toUpperCase()) + '</span><div class="msg-body"><div class="meta"><span class="who">' + esc(who) + '</span><time>' + timeText(c.at) + '</time>' + state + (c.node !== sec ? '<span class="for">on ' + esc(DATA.nodeTitles[c.node] || c.node) + '</span>' : '') + '</div>' + quote + '<div class="text">' + md(c.text, true) + '</div></div></div>';
-    const del = '<button type="button" class="quiet delete" data-delete="' + esc(c.id) + '">' + (c.sent ? 'Delete thread' : 'Delete draft') + '</button>';
-    const tail = chat ? '<div class="foot">' + del + ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"') + '</div>' : c.sent ? replyFormHtml('data-reply-comment="' + esc(c.id) + '"', ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) + '<div class="foot">' + del + '</div>' : '<div class="foot">' + del + '<button type="button" class="quiet send" data-send-comment="' + esc(c.id) + '">Send to agent</button></div>';
+    const del = '<button type="button" class="quiet delete" data-delete="' + esc(c.id) + '" title="' + (c.sent ? 'Delete thread' : 'Delete draft') + '">' + (c.sent ? '${ctl('trash', 'Delete thread')}' : '${ctl('trash', 'Delete draft')}') + '</button>';
+    const tail = chat ? '<div class="foot say">' + del + ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"') + '</div>' : c.sent ? replyFormHtml('data-reply-comment="' + esc(c.id) + '"', ackHtml(c, 'data-ack-comment="' + esc(c.id) + '"')) + '<div class="foot say">' + del + '</div>' : '<div class="foot say">' + del + '<button type="button" class="quiet send" data-send-comment="' + esc(c.id) + '" title="Send to agent">${ctl('send', 'Send to agent')}</button></div>';
     // The whole document has no place to show. In the file viewer a thread's place is its words or its region.
     const file = c.node.startsWith('f:'), words = file ? 'Show in file' : 'Show in page';
-    const show = (file ? isRegion(c) || (c.selector && resolveQuote(c).length) : sec !== DATA.doc) ? '<button type="button" class="show-in" data-show="' + (file ? 'f:' : 't:') + esc(c.id) + '" title="' + esc(file ? words : words + ': ' + (DATA.nodeTitles[c.node] || c.node)) + '">' + words + '</button>' : '';
+    const show = (file ? isRegion(c) || (c.selector && resolveQuote(c).length) : sec !== DATA.doc) ? '<button type="button" class="show-in" data-show="' + (file ? 'f:' : 't:') + esc(c.id) + '" title="' + esc(file ? words : words + ': ' + (DATA.nodeTitles[c.node] || c.node)) + '">${icon('locate')}<span class="w">' + words + '</span></button>' : '';
     const st = c.sent ? threadState(c) : null; const n = 1 + (c.replies || []).length;
     // The list's row opens the thread by this button; its name ends with what the thread says.
-    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? '${ICON_PENCIL}Draft' : (st.awaiting ? '${ICON_CLOCK}Waiting for a reply · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
+    const row = chat || !DATA.sectionOf[c.node] ? '' : '<button type="button" class="thread-open" data-open-thread="' + esc(c.id) + '"><span class="row-new">New reply · </span>' + (!c.sent ? '${icon('pencil')}Draft' : (st.awaiting ? '${icon('clock')}Waiting for a reply · ' : '') + n + (n === 1 ? ' message' : ' messages')) + ' · Open<span class="sr-only"> the thread: ' + esc(c.text.length > 80 ? c.text.slice(0, 77) + '…' : c.text) + '</span></button>';
     return '<li class="thread' + (chat ? ' chat' : '') + (row && c.id === right.dataset.thread ? ' thread-on' : '') + (!c.sent ? ' draft' : st.awaiting ? ' waiting' : '') + '" data-comment="' + esc(c.id) + '">' + root + show + repliesHtml(c.id, c) + tail + row + '</li>';
   }
   // A reply is sent as it is added; Enter sends, Shift+Enter breaks a line.

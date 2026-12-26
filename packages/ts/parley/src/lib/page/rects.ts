@@ -4,13 +4,15 @@
  * the image's `src` when the item is not the image's own figure. The page saves a crop beside it.
  */
 
+import { ctl } from './icons.ts'
+
 /** The drawn boxes reuse the viewer's `.region` styles; this adds the button, inline images and drawing. */
 export const RECT_CSS = `\
 /* reviewer boxes: drawn over an image in the reading; the button starts one from the keyboard or a finger */
 .fig-stage.il { display: inline-block; vertical-align: bottom; }
 .fig-stage > .regions { pointer-events: none; }
 .fig-stage .region { padding: 0; pointer-events: auto; }
-.rect-btn { position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; z-index: 1; }
+.rect-btn { position: absolute; top: 6px; right: 6px; gap: 6px; min-width: 28px; height: 28px; padding: 0 5px; font-size: 12px; z-index: 1; }
 .fig > .rect-btn { top: 8px; right: 40px; }
 @media (hover: hover) { .rect-btn { opacity: 0; } :hover > .rect-btn, :focus-within > .rect-btn, .rect-btn:focus-visible { opacity: 1; } }
 .fig-stage.drawing { cursor: crosshair; touch-action: none; }
@@ -40,7 +42,7 @@ export const RECT_JS = `\
   const btnOf = (img) => $(':scope > .rect-btn', btnHost(img));
   function rectBtn(img) {
     if (btnOf(img) || (img.offsetWidth || img.naturalWidth) < 64 || (img.offsetHeight || img.naturalHeight) < 64) return;
-    btnHost(img).insertAdjacentHTML('afterbegin', '<button type="button" class="rect-btn" title="Comment on a region" aria-label="' + esc('Comment on a region of ' + (img.alt || 'the image')) + '"><svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-dasharray="3 2" aria-hidden="true"><rect x="2" y="3" width="12" height="10"/></svg></button>');
+    btnHost(img).insertAdjacentHTML('afterbegin', '<button type="button" class="rect-btn" title="Comment on a region" aria-label="' + esc('Comment on a region of ' + (img.alt || 'the image')) + '">${ctl('region', 'Region')}</button>');
   }
   /**
    * What a box on img is on: the item, and the image's path when the item is not the image's own
@@ -130,6 +132,9 @@ export const RECT_JS = `\
     if (!rd.moved) { hideAnno(); rd.stage.appendChild(rd.el); getSelection().removeAllRanges(); rd.stage.classList.add('drawing'); try { rd.img.setPointerCapture(e.pointerId); } catch {} }
     rd.moved = true; rdBox(dragRect(e, rd));
   });
+  // A press on an agent's box keeps its default, so the browser may start a drag of the image under it,
+  // which would cancel the pointer and lose the box.
+  document.addEventListener('dragstart', (e) => { if (rd && rd.id != null) e.preventDefault(); });
   function rdUp(e) {
     if (!rd || rd.id !== e.pointerId) return; rd.id = null;
     if (rd.moved && e.type === 'pointerup' && rd.g.w >= 1 && rd.g.h >= 1) { rdEat = true; setTimeout(() => { rdEat = false; }); rdTake(); }

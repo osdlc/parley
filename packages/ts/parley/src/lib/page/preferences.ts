@@ -1,7 +1,7 @@
 /**
- * Per-browser preferences: style, appearance, text size, density, and the editor and checkout
+ * Per-browser preferences: style, buttons, appearance, text size, density, and the editor and checkout
  * folder that source links open in. Settings shows them all; the corner island's fold-out shows the
- * first four again.
+ * first five again.
  */
 import { escapeHtml } from '../doc.ts'
 import { SOURCE_URLS_JS } from './source-urls.ts'
@@ -12,6 +12,7 @@ import { SOURCE_URLS_JS } from './source-urls.ts'
  */
 export const PREFS = [
   { pref: 'style', label: 'Style', fallback: 'islands', choices: ['islands', 'bars'] },
+  { pref: 'buttons', label: 'Buttons', fallback: 'icons', choices: ['icons', 'labels', 'both'] },
   { pref: 'theme', label: 'Appearance', fallback: 'system', choices: ['system', 'light', 'dark'] },
   { pref: 'text', label: 'Text size', fallback: 'normal', choices: ['small', 'normal', 'large'] },
   { pref: 'density', label: 'Density', fallback: 'normal', choices: ['compact', 'normal', 'cozy'] },
@@ -33,24 +34,40 @@ export function prefGroup(p: (typeof PREFS)[number], id?: string): string {
     .join('')}</div>`
 }
 
-/** Theme, text size, density, editor scheme and checkout folder. */
-export const PREFERENCES_JS = /* @__PURE__ */ (() => `\
+/** The choice this browser keeps for one of `PREFS`, or its fallback. The index also runs it before its first paint. */
+export const KEPT_JS = `\
+  function keptChoice(p) {
+    let kept = null;
+    try { kept = localStorage.getItem('parley:' + p.pref); } catch {}
+    return p.choices.includes(kept) ? kept : p.fallback;
+  }
+`
+
+/** The choices as the scripts read them. */
+export const PREFS_JSON = /* @__PURE__ */ JSON.stringify(
+  PREFS.map(({ pref, fallback, choices }) => ({ pref, fallback, choices })),
+)
+
+/** The rows of buttons, on a review page and on the index. It uses `root`, `$`, `$$`, `setFloat` and `keptChoice`. */
+export const PREFS_JS = /* @__PURE__ */ (() => `\
   // ---- style, appearance, text size and density: each a radio group stored per browser, shown in
   // Settings and again in the corner island. System follows the OS; Light and Dark pin the page.
   // The fallback choice sets nothing on the root. The checked button takes Tab, the arrow keys
   // move the choice. prefs[name](choice) picks one from anywhere else on the page.
   const prefs = {};
-  for (const { pref, fallback } of ${JSON.stringify(PREFS.map(({ pref, fallback }) => ({ pref, fallback })))}) {
-    const key = pref + 'Choice', ctls = $$('[data-pref="' + pref + '"]');
+  for (const p of ${PREFS_JSON}) {
+    const { pref, fallback } = p, key = pref + 'Choice', ctls = $$('[data-pref="' + pref + '"]');
     const show = (choice) => {
       if (choice === fallback) delete root.dataset[pref]; else root.dataset[pref] = choice;
       for (const ctl of ctls) $$('button', ctl).forEach((b) => { const on = b.dataset[key] === choice; b.setAttribute('aria-checked', String(on)); b.tabIndex = on ? 0 : -1; });
       if (pref === 'style') setFloat();
     };
     const pick = prefs[pref] = (choice) => { show(choice); try { localStorage.setItem('parley:' + pref, choice); } catch {} };
-    let stored = null;
-    try { stored = localStorage.getItem('parley:' + pref); } catch {}
-    show($('[data-' + pref + '-choice="' + CSS.escape(stored || '') + '"]', ctls[0]) ? stored : fallback);
+    const read = () => show(keptChoice(p));
+    read();
+    // A change on another open page, or before this one came back from the browser's history.
+    addEventListener('storage', (e) => { if (e.key === 'parley:' + pref) read(); });
+    addEventListener('pageshow', (e) => { if (e.persisted) read(); });
     for (const ctl of ctls) {
       const bs = $$('button', ctl);
       ctl.addEventListener('click', (e) => { const b = e.target.closest('button'); if (b) pick(b.dataset[key]); });
@@ -62,7 +79,11 @@ export const PREFERENCES_JS = /* @__PURE__ */ (() => `\
     }
   }
 
-  // ---- source links: the page holds repo paths, and absolute paths only in data-path. Each
+`)()
+
+/** The settings above, the editor scheme and the checkout folder. */
+export const PREFERENCES_JS = /* @__PURE__ */ (() => `\
+${KEPT_JS}${PREFS_JS}  // ---- source links: the page holds repo paths, and absolute paths only in data-path. Each
   // browser keeps its own checkout folder per repository and its editor choice. A page opened as a
   // file links an absolute path as file:// unless the reader chose an editor, which then wins; a
   // served page cannot open file:// (browsers block it from http), so there it opens in the
@@ -106,7 +127,7 @@ ${SOURCE_URLS_JS}
     if (editorSel) editorSel.hidden = editorSel.closest('.menu-row').hidden = !links;
     // The checkout folder serves the source links, so its row hides with theirs.
     if ($('#root-row')) $('#root-row').hidden = !links;
-    if (setRoot) { $('#root-now').textContent = checkout || 'Not set'; setRoot.textContent = checkout ? 'Change' : 'Set'; }
+    if (setRoot) { $('#root-now').textContent = checkout || 'Not set'; setCtl(setRoot, checkout ? 'Change' : 'Set'); }
   }
   function saveRoot(v) {
     v = v.trim();
