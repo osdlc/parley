@@ -40,8 +40,8 @@ test document.
 ### Agent
 
 - **Means**: the AI session that writes the document, waits for the reviewer and replies.
-- **Shows as**: page "Agent" on agent messages; Answers file `replies[].from: agent`; Document
-  `author.agent`.
+- **Shows as**: page, its model and harness on its messages, or "Agent" when it gave neither;
+  Answers file `replies[].from: agent` and `replies[].by`; Document `author`.
 - **Not**: the listener, which is a process the agent starts.
 
 ### Reviewer
