@@ -52,6 +52,8 @@ export const CANVAS_CSS = `\
   /* Islands: the line along the bottom and the zoom control in a glass island at its right end. */
   body.canvas .cv-foot { position: absolute; z-index: 6; left: calc(var(--room-l) + 12px); right: calc(var(--room-r) + 8px); bottom: 8px; display: flex; align-items: center; gap: 10px; height: 32px; pointer-events: none; }
   body.canvas .cv-foot > * { pointer-events: auto; }
+  /* The cards fade out under the line, as the reading does under the islands. */
+  body.canvas .cv-foot::before { content: ''; position: absolute; z-index: -1; inset: -10px -8px -8px -12px; background: linear-gradient(transparent, var(--bg) 55%); pointer-events: none; }
   .cv-line { position: relative; flex: 1; min-width: 0; height: 100%; cursor: pointer; touch-action: none; }
   .cv-rule { position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--line-strong); }
   .cv-cards, .cv-marks { position: absolute; inset: 0; pointer-events: none; }
@@ -66,6 +68,7 @@ export const CANVAS_CSS = `\
   .cv-zoom .bar-btn { height: 26px; min-width: 26px; }
   .cv-z { min-width: 42px; text-align: center; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
   /* Bars: a bottom bar across the reading's room, the zoom control at its right end. */
+  :root[data-style="bars"] body.canvas .cv-foot::before { display: none; }
   :root[data-style="bars"] body.canvas .cv-foot { position: relative; inset: auto; flex: none; height: 30px; margin: 0 var(--room-r) 0 var(--room-l); padding: 0 6px 0 12px; border-top: 1px solid var(--line); background: var(--pane); }
   :root[data-style="bars"] .cv-zoom { height: 28px; background: none; box-shadow: none; -webkit-backdrop-filter: none; backdrop-filter: none; }
 }
@@ -84,7 +87,7 @@ export const CANVAS_JS = `\
   // that a card that grows only pushes down the cards under it.
   const cvFoot = $('#cv-foot'), cvLine = $('#cv-line'), cvView = $('.cv-view', cvLine), cvZOut = $('.cv-z', cvFoot);
   const CV_U = 440, CV_G = 56, CV_P = 72;
-  let cvZ = 1, cvW = 0, cvH = 0, cvCols = 2, cvLive = false, cvTouched = false, cvWant = null, cvT = 0, cvAnim = 0;
+  let cvZ = 1, cvW = 0, cvH = 0, cvCols = 2, cvLive = false, cvTouched = false, cvWant = null, cvT = 0, cvAnim = 0, cvGoal = 0;
   function cvOn() { return body.classList.contains('canvas'); }
   const cvInner = () => $('.left-inner', left);
   const cvCards = () => $$(':scope > :not(.pins)', cvInner());
@@ -179,17 +182,17 @@ export const CANVAS_JS = `\
     marksSoon();
   }
   /** The reader moved the plane: the columns stay as they are, and a restored view is theirs now. */
-  function cvUser() { cvTouched = true; cvWant = null; cancelAnimationFrame(cvAnim); }
+  function cvUser() { cvTouched = true; cvWant = null; cancelAnimationFrame(cvAnim); cvGoal = 0; }
   function cvZoomAt(z, px, py) { cvUser(); const [x, y] = cvAt(px, py); cvPut(z, x, y, px, py); }
   /** Glide to zoom z with the plane's point (x, y) mid-view. */
   function cvGo(z, x, y) {
     cvUser();
     const [px, py] = cvMid(), [x0, y0] = cvAt(px, py), z0 = cvZ, t0 = performance.now(), ms = matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 320;
-    z = Math.max(cvMin(), Math.min(2, z));
+    z = cvGoal = Math.max(cvMin(), Math.min(2, z));
     const step = (t) => {
       const k = ms ? Math.min(1, (t - t0) / ms) : 1, e = 1 - Math.pow(1 - k, 3);
       cvPut(z0 * Math.pow(z / z0, e), x0 + (x - x0) * e, y0 + (y - y0) * e, px, py);
-      if (k < 1) cvAnim = requestAnimationFrame(step);
+      if (k < 1) cvAnim = requestAnimationFrame(step); else cvGoal = 0;
     };
     step(t0);
   }
@@ -204,7 +207,8 @@ export const CANVAS_JS = `\
   /** The zoom keys and the zoom control: in, out, and Fit. */
   function cvKey(k) {
     const [px, py] = cvMid(), [x, y] = cvAt(px, py);
-    if (k === '0') cvGo(cvFitZoom(), cvW / 2, cvH / 2); else cvGo(cvZ * (k === '-' ? 0.8 : 1.25), x, y);
+    // A key pressed while the plane still glides counts from where the glide goes.
+    if (k === '0') cvGo(cvFitZoom(), cvW / 2, cvH / 2); else cvGo((cvGoal || cvZ) * (k === '-' ? 0.8 : 1.25), x, y);
   }
   $('#cv-zoom').addEventListener('click', (e) => { const b = e.target.closest('[data-cv]'); if (b) cvKey(b.dataset.cv); });
   document.addEventListener('keydown', (e) => {

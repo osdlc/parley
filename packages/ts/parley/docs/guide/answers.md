@@ -17,7 +17,7 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   as questions are answered. The status island at the top shows the answered count and the new
   replies, then the verdict once the review is finished, and folds out into the question meter, the open questions, where answers are saved,
   whether an agent listens, what waits on the agent, Send, the new-reply count and **Finish
-  review**. The corner island at the top right has the conversation button with its thread count and a fold-out with Style, Appearance, Text size, Density, **Search**
+  review**. The corner island at the top right has the conversation button with its thread count and a fold-out with Style, Appearance, Text size, Density, Layout, **Search**
   and **Settings**. With a mouse a fold-out opens under the pointer and closes when it leaves; a
   press holds it open until `Esc`, a press elsewhere, or the focus moving elsewhere.
 - **Style** has two choices, kept per browser. **Islands**, the default, floats those pieces and
@@ -34,6 +34,13 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   1100 px for the contents; on a narrower screen the pane opens over it. `[` and `]` open and close
   the panes in every mode. A pane over the page opened from the keyboard takes the focus, and gives
   it back when it closes. Up to 760 px there are no modes: one pane shows at a time, as wide as the screen.
+- **Layout** picks **Linear** or **Canvas** for one document, kept in this browser; the
+  document's `layout` is the default. A canvas shows the blocks as cards on a plane in reading
+  order. Drag the empty plane, hold Space and drag, or scroll to pan; `Ctrl` or `Cmd` with the
+  wheel, a pinch, `+` and `-`, or the zoom control at the bottom right zoom, and Fit (`0`) frames
+  every card. A line along the bottom shows the cards, the marks and the view; drag the view to
+  pan. Show in page pans and zooms to the place. A pinned panel makes room beside the plane;
+  on Rail or Hover it opens over it. A phone and print show one column.
 - A line down the right edge is the whole reading end to end. It marks every question (a ring, filled
   once answered) and every thread (a dash) at its place, blue when it has a new reply, and the
   span now in view. A click on a mark opens it, a click elsewhere goes there, and a drag scrubs
