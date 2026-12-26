@@ -178,6 +178,7 @@ ${FOLD_JS}  /** Give the focus back to el; hidden, to the button that shows it: 
   }
   // The contents float under the thumb; as a column, the thumb shows and hides it and nothing folds.
   const navFold = foldOut([$('#thumb'), $('#nav-pane')], $('#thumb'), () => floats() && isOpen('nav'), (on) => openPane('nav', on), () => floats());
+  $('#nav-pane [data-fold-close]').addEventListener('click', () => navFold.close());
   /** The thumb, the conversation button, [ and ]. byKey: the focus follows into a floating pane. */
   function togglePane(k, byKey) {
     if (k === 'nav' && floats()) navFold.toggle(); else openPane(k, !isOpen(k), true);

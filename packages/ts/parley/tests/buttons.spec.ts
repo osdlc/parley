@@ -87,7 +87,7 @@ const faults = (page: Page, mode: string) =>
       if (!ic || !w.length || !w.some((x) => x.textContent.trim())) { out.push(name + ': no icon or no word'); continue; }
       if (!b.title) out.push(name + ': no title');
       if (shown(ic) !== ${mode !== 'labels'}) out.push(name + ': the icon');
-      const always = /^(Reply|Send|Add|Queue|Delete (thread|draft)$|Finish review|Change verdict|Request changes|Approve)/.test(b.textContent.trim()) || b.id === 'finish-cancel';
+      const always = !!b.closest('.say');
       if (w.some(shown) !== (always || ${mode !== 'icons'})) out.push(name + ': the word');
       const r = b.getBoundingClientRect();
       if (b.scrollWidth > b.clientWidth + 1) out.push(name + ': its words are cut');
@@ -148,6 +148,40 @@ for (const mode of MODES)
       await page.context().close()
     })
 
+test('icons: every button beside a send, a delete or the verdict keeps its word', async () => {
+  const page = await open('icons')
+  // By what each one does, not by its class: the class is what is tested.
+  const worded = async (surface: string, buttons: string[]) => {
+    await page.waitForFunction(SETTLED)
+    const seen = await page.evaluate<string[]>(
+      `[...document.querySelectorAll('${surface} button')].filter((b) => b.checkVisibility({ visibilityProperty: true })).map((b) => b.innerText.trim().replace(/\\s+/g, ' ') + ([...b.querySelectorAll('.w')].some((w) => w.getBoundingClientRect().width > 1.5) ? '' : ': no word'))`,
+    )
+    expect(seen, surface).toEqual(buttons)
+  }
+  await page.click('#island-bar')
+  await worded('.island-acts', [
+    '1 new reply',
+    '1 not marked seen',
+    'Send 1 draft',
+    'Finish review',
+  ])
+  await page.click('#finish')
+  await worded('#finish-sheet', ['Close', 'Cancel', 'Request changes', 'Approve'])
+  await page.keyboard.press('Escape')
+  if (!(await page.locator('#conv').isVisible())) await page.click('#talk')
+  await openThread(page, 'c1')
+  await worded('#right .thread-on .reply-form', ['Reply', 'Mark seen'])
+  await worded('#right .thread-on .foot', ['Delete thread'])
+  await openThread(page, 'draft')
+  await worded('#right .thread-on .foot', ['Delete draft', 'Send to agent'])
+  await page.keyboard.press('Escape')
+  await page.evaluate(
+    `document.querySelector('#left [data-node="op-type"]').click(); document.querySelector('#comment-here').click()`,
+  )
+  await worded('#composer .form-row', ['Cancel', 'Save draft', 'Send to agent'])
+  await page.context().close()
+})
+
 test('it is kept in this browser, and the corner, Settings and the palette all set it', async () => {
   const page = await open('icons')
   const mode = () => page.evaluate<string>(`document.documentElement.dataset.buttons || 'icons'`)
@@ -201,6 +235,7 @@ test('touch: each fold-out has a close button in sight; with a mouse there is no
   for (const [button, sheet] of [
     ['#corner-btn', '#corner-more'],
     ['#island-bar', '#island-more'],
+    ['#thumb', '#nav-pane'],
   ] as const) {
     await page.tap(button)
     await expect(page.locator(sheet)).toBeVisible()
@@ -211,6 +246,10 @@ test('touch: each fold-out has a close button in sight; with a mouse there is no
   const wide = await open('icons')
   await wide.click('#corner-btn')
   await expect(wide.locator('#corner-more [data-fold-close]')).toBeHidden()
+  await wide.keyboard.press('Escape')
+  await wide.click('#thumb')
+  await expect(wide.locator('#nav-pane')).toBeVisible()
+  await expect(wide.locator('#nav-pane [data-fold-close]')).toBeHidden()
   await wide.context().close()
 })
 

@@ -36,6 +36,7 @@ const GLYPHS = {
   minus: '<path d="M3.5 8h9"/>',
   fit: '<path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/>',
   region: '<rect x="2.5" y="2.5" width="11" height="11" rx="1.5" stroke-dasharray="2.2 1.8"/>',
+  eye: '<path d="M1.5 8S4 3.8 8 3.8 14.5 8 14.5 8 12 12.2 8 12.2 1.5 8 1.5 8z"/><circle cx="8" cy="8" r="1.9"/>',
   pencil: '<path d="M3 13l1-3.5L10.5 3 13 5.5 6.5 12z"/>',
 } as const
 export type Glyph = keyof typeof GLYPHS
@@ -65,15 +66,13 @@ export const ICONS_CSS = `\
 export const ctl = (g: Glyph, word: string): string => `${icon(g)}<span class="w">${word}</span>`
 
 /**
- * A control that sends, deletes or gives the verdict. Its word is on screen whatever Buttons says:
- * an icon alone is for tools and navigation.
+ * Icons is the default, so it is the mode with nothing on the root. A foot, a form or a sheet that
+ * sends, deletes or gives the verdict has the class `say`: every button in it keeps its word in all
+ * three, since an icon alone is for tools and navigation.
+ * A number in a control's words shows in all three too.
  */
-export const act = (g: Glyph, word: string): string =>
-  `${icon(g)}<span class="w say">${word}</span>`
-
-/** Icons is the default, so it is the mode with nothing on the root. A number in a control's words shows in all three. */
 export const BUTTONS_CSS = `\
-:root:not([data-buttons]) .ic ~ .w:not(.say) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+:root:not([data-buttons]) .ic ~ .w:not(.say *) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 :root[data-buttons="labels"] .ic:has(~ .w) { display: none; }
 :where(:has(> .ic ~ .w)) { position: relative; }
 /* The room Show in page takes beside a row's words, which grows with the text. */

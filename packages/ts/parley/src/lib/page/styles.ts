@@ -121,6 +121,8 @@ body.still .conv, body.still .left, body.still .island { animation: none; transi
 .conv-grab { display: none; flex: none; height: 28px; padding: 0; border: 0; background: none; cursor: pointer; }
 .conv-grab::before { content: ''; width: 40px; height: 4px; border-radius: 2px; background: var(--line-strong); }
 .conv-head { flex: none; display: flex; align-items: center; padding-right: 8px; border-bottom: 1px solid var(--line); }
+.nav-top [data-fold-close] { margin-left: auto; }
+body:not(.floating) .nav-top [data-fold-close] { display: none; }
 .nav { flex: 1; overflow: auto; padding: 0 8px 12px; font-size: 13px; }
 .nav-top { flex: none; margin: 0; padding: 12px 8px 6px 16px; }
 .nav-foot { padding: 8px 12px; border-top: 1px solid var(--line); }

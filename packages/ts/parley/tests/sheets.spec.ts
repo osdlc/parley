@@ -81,7 +81,9 @@ for (const [id, openIt] of SHEETS)
           (await close.boundingBox())!,
           (await sheet.locator('.sheet-body').boundingBox())!,
         ]
-        expect(c.width).toBe(28)
+        // It holds the verdict, so its close button has its word too.
+        if (id === 'finish-sheet') expect(c.width).toBeGreaterThan(50)
+        else expect(c.width).toBe(28)
         expect(s.x + s.width - c.x - c.width).toBeLessThan(16)
         expect(c.y - s.y).toBeLessThan(16)
         if (out === 'Escape') await page.keyboard.press('Escape')

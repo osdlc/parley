@@ -22,14 +22,14 @@ import {
   TALK_HTML,
   THUMB_HTML,
 } from './page/chrome.ts'
-import { cornerHtml } from './page/corner.ts'
+import { cornerHtml, FOLD_CLOSE } from './page/corner.ts'
 import { CLIENT } from './page/client.ts'
 import { CHAT_HTML, COMPOSER_HTML, sectionHtml } from './page/comments.ts'
 import { EXPORT_SHEET_HTML } from './page/export-sheet.ts'
 import { NAME_BUTTON_HTML, NAME_SHEET_HTML } from './page/identity.ts'
 import { SHARE_BUTTON_HTML, SHARE_SHEET_HTML } from './page/lan-share.ts'
 import { FINISH_SHEET_HTML, REVIEW_PROGRESS_HTML, REVIEW_STATE_HTML } from './page/finish.ts'
-import { closeBtn, act, ctl, showBtn, SPRITE_HTML } from './page/icons.ts'
+import { closeBtn, ctl, showBtn, SPRITE_HTML } from './page/icons.ts'
 import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
@@ -210,7 +210,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
       .filter((p) => p.place === 'section' && p.section === id)
       .map((p) => questionLink(p.q))
       .join('')
-  const exportBtns = `<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">${ctl('share', 'Export')}</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" >${ctl('download', 'Download answers JSON')}</button></span>`
+  const exportBtns = `<span class="split-btn" id="export-btns"><button id="export" type="button" class="quiet" title="Show the answers JSON">${ctl('code', 'Export')}</button><button id="export-download" type="button" class="quiet" title="Download ${escapeHtml(meta.id)}.answers.json" >${ctl('download', 'Download')}</button></span>`
   return `<!doctype html>
 <html lang="en">
 <head>
@@ -241,7 +241,7 @@ ${NAME_SHEET_HTML}
 ${KEYS_SHEET_HTML}
 <main class="split" id="split">
   <div class="pane nav-pane" id="nav-pane">
-    <div class="pane-head nav-top"><span class="eyebrow">Contents</span></div>
+    <div class="pane-head nav-top"><span class="eyebrow">Contents</span>${FOLD_CLOSE}</div>
     <nav class="nav" id="nav" aria-label="Contents" data-live="nav">
       ${renderNav(page.nav)}
     </nav>
@@ -283,7 +283,7 @@ ${KEYS_SHEET_HTML}
           ? questions.map((q) => renderQuestion(q, placed.has(q.id), meta)).join('')
           : '<p class="empty muted">This document asks no questions.</p>'
       }</div>
-      <div class="q-finish"><span id="q-finish-text" class="muted"></span><button type="button" class="primary" data-finish title="Finish review">${act('flag', 'Finish review')}</button></div>
+      <div class="q-finish say"><span id="q-finish-text" class="muted"></span><button type="button" class="primary" data-finish title="Finish review">${ctl('flag', 'Finish review')}</button></div>
     </div>
     <div class="panel" id="panel-doc" role="tabpanel" aria-labelledby="tab-doc" hidden>
       <div class="pane docpane" id="docpane" data-live="general">${sectionHtml(meta.id, { cls: 'general', lead: '<h2>About the whole document</h2><p class="muted">One conversation with the agent about the document as a whole (m). Anything for the verdict goes in Finish review.</p>' })}</div>

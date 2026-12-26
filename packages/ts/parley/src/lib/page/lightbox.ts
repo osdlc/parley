@@ -139,7 +139,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   function zShow() {
     const f = zv.fit, v = zv.vb, z = f.w / v.w;
     zv.svg.setAttribute('viewBox', z <= 1 ? zv.attr : [v.x, v.y, v.w, v.h].join(' '));
-    zv.stage.classList.toggle('zoomed', z > 1); const out = $('.lb-zoom', lightbox); if (out) out.textContent = z > 1 ? Math.round(z * 100) + '%' : 'Fit';
+    zv.stage.classList.toggle('zoomed', z > 1); const out = $('.lb-zoom', lightbox); if (out) out.textContent = z > 1 ? Math.round(z * 100) + '%' : 'Fitted';
     hideTip(); drawFigurePins();
   }
   // Set the view, clamped: zoom from fit to 8x fit, and the view keeps at least 10% of each axis on the diagram.
@@ -165,7 +165,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
     else if (dx || dy) zSet({ ...v, x: v.x + dx * v.w, y: v.y + dy * v.h });
     else zSet({ ...zv.fit });
   }
-  const ZOOM_BAR = '<div role="toolbar" aria-label="Zoom" class="lb-bar">' + [['-', 'Zoom out', '${ctl('minus', 'Zoom out')}'], ['+', 'Zoom in', '${ctl('plus', 'Zoom in')}'], ['0', 'Fit to view', '${ctl('fit', 'Fit')}']].map(([k, n, g]) => '<button type="button" class="bar-btn" data-zoom="' + k + '" title="' + n + ' (' + k + ')">' + g + '</button>').join('') + '<span class="lb-zoom" aria-live="polite">Fit</span></div>';
+  const ZOOM_BAR = '<div role="toolbar" aria-label="Zoom" class="lb-bar">' + [['-', 'Zoom out', '${ctl('minus', 'Zoom out')}'], ['+', 'Zoom in', '${ctl('plus', 'Zoom in')}'], ['0', 'Fit to view', '${ctl('fit', 'Fit')}']].map(([k, n, g]) => '<button type="button" class="bar-btn" data-zoom="' + k + '" title="' + n + ' (' + k + ')">' + g + '</button>').join('') + '<span class="lb-zoom" aria-live="polite">Fitted</span></div>';
   // Ctrl or Cmd + wheel (and trackpad pinch, which arrives as one) zooms at the pointer; a plain wheel pans once zoomed in.
   lightbox.addEventListener('wheel', (e) => {
     if (!zv || !e.target.closest('.lb-stage')) return;

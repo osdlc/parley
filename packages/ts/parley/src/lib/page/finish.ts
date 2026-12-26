@@ -1,25 +1,26 @@
 /** Finishing a review: the threads still waiting, the verdict sheet and the chip after. */
-import { act } from './icons.ts'
+import { ctl } from './icons.ts'
 import { sheetHtml } from './sheet.ts'
 
 /** The status island: how many threads wait for a reply. Question progress is the question bar's. */
 export const REVIEW_PROGRESS_HTML = `<span id="review-progress" class="progress" hidden></span>`
 
 /** The status island's actions: Finish review, and the verdict chip after. */
-export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary" title="Finish review">${act('flag', 'Finish review')}</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="quiet" title="Take the verdict back">${act('undo', 'Change verdict')}</button></span></div>`
+export const REVIEW_STATE_HTML = `<div class="review-state"><button id="finish" type="button" class="primary" title="Finish review">${ctl('flag', 'Finish review')}</button><span id="verdict-note" class="verdict-note" hidden>Review finished. Edits are kept for the next round.</span><span id="verdict-chip" class="verdict-chip" hidden><span class="vc-label"></span><button type="button" id="change-verdict" class="quiet" title="Take the verdict back">${ctl('undo', 'Change verdict')}</button></span></div>`
 
 /** The verdict sheet. */
 export const FINISH_SHEET_HTML = /* @__PURE__ */ sheetHtml({
   id: 'finish-sheet',
   name: 'finish',
   title: 'Finish review',
+  cls: 'say',
   body: `<p class="sheet-lead"><span id="finish-how">The verdict goes to the agent with everything you have answered and sent.</span> <b>Request changes</b>: revise and come back. <b>Approve</b>: build it.</p>
   <div id="finish-blocking" class="finish-warn" role="alert" hidden></div>
   <h4 id="finish-open-head"></h4><ul id="finish-open" class="finish-open"></ul>
   <label class="finish-label" for="finish-summary">Note with your verdict</label>
   <textarea id="finish-summary" rows="3" placeholder="Optional"></textarea>
   <p id="finish-why" class="sheet-lead" hidden></p>`,
-  foot: `<span class="spacer"></span><button type="button" id="finish-cancel" class="quiet" title="Cancel">${act('close', 'Cancel')}</button><button type="button" id="finish-changes" class="quiet" title="Request changes">${act('pencil', 'Request changes')}</button><button type="button" id="finish-approve" class="primary" title="Approve" aria-describedby="finish-why">${act('check', 'Approve')}</button>`,
+  foot: `<span class="spacer"></span><button type="button" id="finish-cancel" class="quiet" title="Cancel">${ctl('close', 'Cancel')}</button><button type="button" id="finish-changes" class="quiet" title="Request changes">${ctl('pencil', 'Request changes')}</button><button type="button" id="finish-approve" class="primary" title="Approve" aria-describedby="finish-why">${ctl('check', 'Approve')}</button>`,
 })
 
 /** Waiting threads, the sheet and the verdict chip. */

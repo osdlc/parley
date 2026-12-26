@@ -9,7 +9,7 @@ import { escapeHtml } from './doc.ts'
 import { CORNER_JS, cornerHtml, FOLD_JS, SHARED_CSS } from './page/corner.ts'
 import { SPRITE_HTML } from './page/icons.ts'
 import { minifyCss, minifyJs } from './page/minify.ts'
-import { PREFS, PREFS_JS } from './page/preferences.ts'
+import { KEPT_JS, PREFS_JS, PREFS_JSON } from './page/preferences.ts'
 import { SCALE_CSS, scaleCss } from './page/scale.ts'
 import { CSS } from './page/styles.ts'
 import type { Waits } from './waits.ts'
@@ -55,9 +55,7 @@ export const INDEX_SCRIPT: string =
     ? __PARLEY_INDEX_SCRIPT__
     : minifyJs(`(() => {
   const root = document.documentElement;
-  for (const { pref, fallback, choices } of ${JSON.stringify(PREFS.map(({ pref, fallback, choices }) => ({ pref, fallback, choices })))}) {
-    try { const kept = localStorage.getItem('parley:' + pref); if (kept !== fallback && choices.includes(kept)) root.dataset[pref] = kept; } catch {}
-  }
+${KEPT_JS}  for (const p of ${PREFS_JSON}) { const kept = keptChoice(p); if (kept !== p.fallback) root.dataset[p.pref] = kept; }
   document.addEventListener('DOMContentLoaded', () => {
     const body = document.body;
     const $ = (s, el = document) => el.querySelector(s), $$ = (s, el = document) => Array.from(el.querySelectorAll(s));

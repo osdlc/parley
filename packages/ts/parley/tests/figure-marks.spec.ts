@@ -207,7 +207,7 @@ test('with the focus on a choice, + and - still zoom and the arrow keys still ch
   await expect(page.locator('.question input[value="tue"]')).toBeFocused()
   expect(await view()).toBe(was)
   await page.keyboard.press('-')
-  await expect(page.locator('.lb-zoom')).toHaveText('Fit')
+  await expect(page.locator('.lb-zoom')).toHaveText('Fitted')
   await page.close()
 })
 

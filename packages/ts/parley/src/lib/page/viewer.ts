@@ -14,7 +14,7 @@ export const VIEWER_HTML = `<div id="viewer" class="viewer" hidden><div class="v
       <div id="viewer-composer"></div>
       <div class="comments" id="viewer-comments"><ul class="comment-list"></ul></div>
       <p class="muted" id="viewer-empty">No comments on this file yet.</p>
-      <form id="viewer-form" class="viewer-form"><textarea rows="3" placeholder="A comment on the whole file…" aria-label="Comment on the whole file"></textarea><div class="form-row"><span class="spacer"></span><button type="submit" class="quiet" value="draft" title="Save draft">${ctl('pencil', 'Save draft')}</button><button type="submit" class="primary" value="send" title="Send to agent">${icon('send')}<span class="w say"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></span></button></div></form>
+      <form id="viewer-form" class="viewer-form"><textarea rows="3" placeholder="A comment on the whole file…" aria-label="Comment on the whole file"></textarea><div class="form-row say"><span class="spacer"></span><button type="submit" class="quiet" value="draft" title="Save draft">${ctl('pencil', 'Save draft')}</button><button type="submit" class="primary" value="send" title="Send to agent">${icon('send')}<span class="w"><span class="if-served">Send to agent</span><span class="if-static">Add comment</span></span></button></div></form>
     </aside>
   </div>
 </div></div>`

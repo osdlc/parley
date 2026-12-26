@@ -11,7 +11,7 @@
 import { icon } from './icons.ts'
 
 /** The status island's count. Hidden while there is nothing new. */
-export const UNREAD_HTML = `<button type="button" id="unread" class="quiet unread-count" title="Go to the next reply you have not seen (u)" hidden>${icon('chat')}</button><button type="button" id="unseen" class="quiet unseen-count" title="Threads the agent wrote last in. Mark seen or a reply takes one off this count; press to go to the next" hidden>${icon('check')}</button>`
+export const UNREAD_HTML = `<button type="button" id="unread" class="quiet unread-count" title="Go to the next reply you have not seen (u)" hidden>${icon('chat')}</button><button type="button" id="unseen" class="quiet unseen-count" title="Threads the agent wrote last in. Mark seen or a reply takes one off this count; press to go to the next" hidden>${icon('eye')}</button>`
 
 /** The dots and the count in the status island. */
 export const UNREAD_CSS = `\

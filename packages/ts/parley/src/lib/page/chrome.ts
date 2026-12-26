@@ -19,7 +19,7 @@ export const THUMB_HTML = `<button type="button" class="thumb" id="thumb" data-t
  * the save and listener state, and the actions (new replies, Send, Finish review).
  */
 export function islandHtml(part: { meter: string; state: string; actions: string }): string {
-  return `<section class="island" id="island" aria-label="Review status"><button type="button" class="island-bar" id="island-bar" aria-expanded="false" aria-controls="island-more" aria-describedby="persist listener"><span class="island-n" id="island-n"></span><span class="island-new" id="island-new"></span></button><div class="island-more" id="island-more" hidden><div class="slot" data-live="qbar">${part.meter}</div><p class="island-talk" id="island-talk"></p><ul class="island-open" id="island-open"></ul><div class="island-state">${part.state}</div><div class="island-acts">${part.actions}${FOLD_CLOSE}</div></div></section>`
+  return `<section class="island" id="island" aria-label="Review status"><button type="button" class="island-bar" id="island-bar" aria-expanded="false" aria-controls="island-more" aria-describedby="persist listener"><span class="island-n" id="island-n"></span><span class="island-new" id="island-new"></span></button><div class="island-more" id="island-more" hidden><div class="slot" data-live="qbar">${part.meter}</div><p class="island-talk" id="island-talk"></p><ul class="island-open" id="island-open"></ul><div class="island-state">${part.state}</div><div class="island-acts say">${part.actions}${FOLD_CLOSE}</div></div></section>`
 }
 
 /** The conversation's button, in the corner island. */
@@ -35,7 +35,7 @@ export const KEYS_SHEET_HTML = /* @__PURE__ */ sheetHtml({
   id: 'keys',
   name: 'keys',
   title: 'Keyboard shortcuts',
-  body: `${KEYS_HTML}<p>Buttons, in Settings, shows icons, words or both. What sends, deletes or gives the verdict always has its word.</p>`,
+  body: `${KEYS_HTML}<p>Buttons, in Settings, shows icons, words or both. The buttons that send, delete or give the verdict, and those beside them, always have their words.</p>`,
 })
 
 /** The thumb, the two islands and their fold-outs, in Islands and in Bars. */

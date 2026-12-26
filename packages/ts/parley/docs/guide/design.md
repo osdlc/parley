@@ -80,9 +80,10 @@ parley; this file is for people changing it.
   does not open on hover: its button, `]`, a selection or the first-visit card opens it.
 - Every control holds an icon and a word (`ctl` in `src/lib/page/icons.ts`), and the Buttons setting
   picks which of the two shows. The word is the control's name in each mode, so nothing is lost
-  with icons alone. A control that sends, deletes or gives the verdict shows its word in every mode
-  (`act`): an icon alone is for tools and navigation. What is content is not a control: rows, filters, pins and the choices of a
-  setting keep their words.
+  with icons alone. An icon alone is for tools and navigation: a foot, a form or a sheet that sends,
+  deletes or gives the verdict has the class `say`, and every button in it keeps its word in each
+  mode. What is content is not a control: rows, filters, pins and the choices of a setting keep
+  their words.
 - Text comes in one scale: 11, 12, 13, 14, 16, 19 and 22px, and 11px capitals for a label. The
   drawings keep sizes of their own.
 - The index page is another page with the same settings: it takes the start of the review page's

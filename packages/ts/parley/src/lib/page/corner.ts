@@ -33,7 +33,7 @@ button.primary { background: var(--accent-fill); color: #fff; border-color: tran
 :is(.bar-btn, .x-btn):hover, .bar-btn[aria-expanded="true"] { color: var(--fg); }
 :is(.form-row, .q-foot, .q-finish, .chat-form) > button { min-width: 32px; height: 32px; }
 /* An icon alone is round. */
-:root:not([data-buttons]) :is(button.quiet, button.primary, .bar-btn, .show-in, .x-btn):has(> .ic + .w:last-child:not(.say)) { padding: 0; border-radius: 50%; aspect-ratio: 1; }
+:root:not([data-buttons]) :is(button.quiet, button.primary, .bar-btn, .show-in, .x-btn):has(> .ic + .w:last-child:not(.say *)) { padding: 0; border-radius: 50%; aspect-ratio: 1; }
 .segmented { display: inline-flex; padding: 2px; border-radius: 8px; background: var(--code-bg); border: 1px solid var(--line); }
 .segmented button { padding: 3px 10px; border: 0; border-radius: 6px; background: transparent; color: var(--muted); font-size: 12px; cursor: pointer; }
 .segmented button[aria-checked="true"] { background: var(--pane); color: var(--fg); box-shadow: 0 1px 2px rgba(0,0,0,.12); }
