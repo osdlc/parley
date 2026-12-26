@@ -119,13 +119,17 @@ export function linkHtml(label: string, href: string): string {
   return `<a href="${t.href}">${label}</a>`
 }
 
-/** One line of text: escaped, then code, wikilinks, links and bold. */
+/**
+ * One line of text: escaped, then code, wikilinks, links and bold. A line break at either end of
+ * code (a fence shown as typed) goes outside it: Chromium lets the code's end padding hang past a
+ * full line that ends in a break.
+ */
 const inline = (s: string): string =>
   escapeHtml(s)
     .split(/(`[^`]+`)/)
     .map((p) =>
       p.length > 1 && p.startsWith('`') && p.endsWith('`')
-        ? `<code>${p.slice(1, -1)}</code>`
+        ? p.slice(1, -1).replace(/^(\n*)([^]*?)(\n*)$/, '$1<code>$2</code>$3')
         : p
             .replace(/\[\[([^\]]+)\]\]/g, (_m, n: string) => wikilinkHtml(n))
             .replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (_m, label: string, href: string) =>

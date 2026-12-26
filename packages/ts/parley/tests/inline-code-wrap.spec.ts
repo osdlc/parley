@@ -73,7 +73,7 @@ const DOC = {
 
 const SENT = '2026-10-23T00:00:00.000Z'
 const REPLY =
-  'Short answers now; the change log is per document, at `$XDG_STATE_HOME/parley/logs/<folder hash>/<doc id>.jsonl` (default state folder). See https://example.test/parley/logs/a-very-long-path-without-any-spaces-at-all/and-more-segments-here.\n\n- **log-truth.** Each document gets a change log: one JSON line per change, numbered 1, 2, 3, at `$XDG_STATE_HOME/parley/logs/<folder hash>/<doc id>.jsonl`.\n\n| Field | Meaning |\n| --- | --- |\n| seq_number_of_the_operation | the_position_of_the_op_in_the_log |'
+  'Short answers now; the change log is per document, at `$XDG_STATE_HOME/parley/logs/<folder hash>/<doc id>.jsonl` (default state folder). See https://example.test/parley/logs/a-very-long-path-without-any-spaces-at-all/and-more-segments-here.\n\n- **log-truth.** Each document gets a change log: one JSON line per change, numbered 1, 2, 3, at `$XDG_STATE_HOME/parley/logs/<folder hash>/<doc id>.jsonl`.\n\n| Field | Meaning |\n| --- | --- |\n| seq_number_of_the_operation | the_position_of_the_op_in_the_log |\n\n```\nsolutions/library/entities/model/index.ts\nsolutions/library/entities/model/task/ready.md\n```'
 const ANSWERS = {
   ...emptyAnswers('wrap'),
   comments: [
