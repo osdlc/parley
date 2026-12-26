@@ -33,7 +33,9 @@ import { renderDoc, type ParleyDoc } from '../src/lib/compose.ts'
 const BUNDLE_LIMIT = 832 * 1024
 // Owner, 2026-11-21: raised to 400 KB for the finding block and reviewer keep choices; per-document
 // block code (load only the blocks a page uses) is a later experiment.
-const PAGE_LIMIT = 400 * 1024
+// Owner, 2026-12-26: raised to 448 KB. The canvas layout brought the largest page to 396 KB, and the
+// contents tree (#36) and the first-time tour (#39) are next.
+const PAGE_LIMIT = 448 * 1024
 // The page library for the browser (`dist/page.js`): the renderer, the blocks and the page's own
 // script and styles, about 456 KB when it was added.
 // Raised from 512 KB to 576 KB, 2026-12-26, for the same callout and panel modes.
