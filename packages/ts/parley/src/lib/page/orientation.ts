@@ -5,7 +5,7 @@
  */
 import { ctl } from './icons.ts'
 import { sheetHtml } from './sheet.ts'
-import { BUILD_ID, BUILT, version } from '../build-info.ts'
+import { BUILD_ID, BUILT, version, versionLine } from '../build-info.ts'
 import type { DocMeta } from '../doc.ts'
 import { escapeHtml, repoKey } from '../doc.ts'
 import { KEYS_HTML } from './palette.ts'
@@ -33,10 +33,18 @@ export interface ServerInfo {
 export const STALE_SERVER =
   'A newer parley is on disk than this server runs. Restart it to use the new one: parley stop, then parley serve.'
 
-/** About: the version, build id and date baked in at build, and the server's program file. */
+/** What About says of a page no server sends. */
+const STATIC_PAGE =
+  'This is a static page: no server keeps it up to date. Your answers stay in this browser until you export them.'
+
+/** The version at the foot of the corner's fold-out, which opens About. */
+export const ABOUT_LINK_HTML = /* @__PURE__ */ (() =>
+  `<a href="#about" id="about-link" title="About parley">parley ${escapeHtml(versionLine())}</a>`)()
+
+/** About: the version, build id and date baked in at build, and the server's program file. Copy takes it as text, for a bug report. */
 function aboutHtml(server: ServerInfo | undefined): string {
   const row = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`
-  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Written by', '<span id="about-written"></span>')}${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server: a static page')}</dl>${server?.stale ? `<p class="about-stale">${STALE_SERVER}</p>` : ''}</section>`
+  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Written by', '<span id="about-written"></span>')}${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server')}</dl>${server && !server.stale ? '' : `<p class="about-note">${server ? STALE_SERVER : STATIC_PAGE}</p>`}<span class="say"><button type="button" id="about-copy" class="quiet" title="Copy the version, build, server file and browser, for a bug report">${ctl('copy', 'Copy')}</button></span></section>`
 }
 
 /**
@@ -102,8 +110,12 @@ export const ORIENTATION_CSS = `\
 .keylist, .about { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; margin: 0; font-size: 13px; }
 .keylist dd, .about dd { margin: 0; color: var(--muted); overflow-wrap: anywhere; }
 .keylist kbd { font: 11px var(--mono); padding: 0 4px; border: 1px solid var(--line-strong); border-radius: 4px; }
-.about dt { color: var(--muted); }
-.about-stale { margin: 0; font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); }
+.about dt { color: var(--muted); white-space: nowrap; }
+.about dd code { overflow-wrap: anywhere; }
+#about { scroll-margin-top: 56px; }
+#about-link { display: block; padding: 6px 16px 10px; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
+#about-link:hover { color: var(--fg); }
+.about-note { margin: 0; font-size: 13px; padding: 6px 10px; border-radius: var(--radius-sm); background: var(--warn-soft); color: var(--warn-text); }
 .menu-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; }
 #settings #editor, #nav-pane #docs { width: 100%; }
 
@@ -120,6 +132,20 @@ export const ORIENTATION_JS = `\
   const settings = $('#settings'); const settingsBtn = $('#settings-btn');
   const openSettings = () => showSheet(settings, $('[role="radio"][tabindex="0"]', settings));
   settingsBtn.addEventListener('click', openSettings);
+  const aboutCopy = $('#about-copy');
+  const openAbout = () => { showSheet(settings, aboutCopy); $('#about').scrollIntoView(); };
+  $('#about-link').addEventListener('click', (e) => { e.preventDefault(); openAbout(); cornerFold.close(); });
+  aboutCopy.addEventListener('click', async () => {
+    const note = $('.about-note'), rows = $$('.about dt').slice(1).map((dt) => dt.textContent + ': ' + dt.nextElementSibling.textContent);
+    const lines = ['parley', ...rows, 'Browser: ' + navigator.userAgent, ...(note ? [note.textContent] : [])].join('\\n');
+    try { await navigator.clipboard.writeText(lines); } catch {
+      // Over plain http on the local network a browser has no clipboard API: copy from a field.
+      const old = $('#about textarea'); if (old) old.remove();
+      const t = document.createElement('textarea'); t.value = lines; t.readOnly = true; aboutCopy.after(t); t.select();
+      if (!document.execCommand('copy')) return; t.remove(); aboutCopy.focus();
+    }
+    copied(aboutCopy);
+  });
   settings.addEventListener('click', (e) => { if (e.target.closest('#export, #export-download')) hideSheet(settings); });
   // The update time arrives as an ISO stamp; show it in the reader's time zone.
   function localTimes() {

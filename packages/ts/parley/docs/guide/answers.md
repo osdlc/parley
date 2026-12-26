@@ -129,7 +129,10 @@ answers file holds. The skill text, /[[parley]] and its `loop.md`, says what to 
   per repository and, in Bars, which panes are open, for every document. The answers file keeps
   whether the first-visit card is shown, so it follows the reviewer to any browser. Settings also
   holds Export and the keys, and ends with **About**: the parley version, the build id and date
-  baked in at build, and the server's `parley.mjs` (its name only on the local network). When a
+  baked in at build, and the server's `parley.mjs` (its name only on the local network). The version
+  at the foot of the corner's fold-out opens it, and so does "About parley" in the command palette.
+  Copy there takes these lines and the browser as text, for a bug report. A static page says there
+  that no server keeps it up to date. The index shows the version at its foot. When a
   newer build is on disk than the server runs, the page says so and asks for a restart; the server
   checks the file each time it renders a page.
 - A first visit with questions to answer and no thread yet starts on the Questions tab, unless the

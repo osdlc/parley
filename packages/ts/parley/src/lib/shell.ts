@@ -35,7 +35,13 @@ import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
 import { panelBtn, RAILS_HTML } from './page/panels.ts'
-import { INTRO_HTML, type ServerInfo, SETTINGS_HTML, STALE_SERVER } from './page/orientation.ts'
+import {
+  ABOUT_LINK_HTML,
+  INTRO_HTML,
+  type ServerInfo,
+  SETTINGS_HTML,
+  STALE_SERVER,
+} from './page/orientation.ts'
 import { PALETTE_BTN_HTML, PALETTE_HTML } from './page/palette.ts'
 import { questionLink, renderQuestionBar, SEND_RULE_HTML } from './page/questions.ts'
 import { LAYOUT_PREF } from './page/preferences.ts'
@@ -236,7 +242,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     state: `<span id="written" hidden></span>${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
     actions: `${UNREAD_HTML}${SEND_ALL_HTML}<span class="grow"></span>${exportBtns}${REVIEW_STATE_HTML}`,
   })}
-  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML, rows: [LAYOUT_PREF] })}</div>
+  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML, rows: [LAYOUT_PREF], foot: ABOUT_LINK_HTML })}</div>
 </header>
 ${FINISH_SHEET_HTML}
 ${SETTINGS_HTML(meta, page.server)}

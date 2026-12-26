@@ -3,13 +3,13 @@
  * as a hash per output. `page-identity.test.ts` holds them to `fixtures/example-pages.json`, so a
  * change to how blocks are declared cannot change a page. The package version is left out of the
  * hash, so the Version Packages pull request, which bumps it, keeps them: the version in the About
- * section, and the page's `version` and `shell` digests in its data, which cover the About section.
+ * section and at the foot of the corner's fold-out, and the page's `version` and `shell` digests in its data, which cover the About section.
  */
 import { createHash } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 
-import { version } from '../src/lib/build-info.ts'
+import { version, versionLine } from '../src/lib/build-info.ts'
 import { compose, type ParleyDoc } from '../src/lib/compose.ts'
 import { renderMarkdown } from '../src/lib/markdown.ts'
 import { exampleDoc } from '../src/lib/reference-md.ts'
@@ -23,6 +23,7 @@ const hash = (s: string) => createHash('sha256').update(s).digest('hex').slice(0
 export const withoutVersion = (page: string): string =>
   page
     .replace(`<dt>Version</dt><dd>${version()}</dd>`, '<dt>Version</dt><dd>VERSION</dd>')
+    .replace(`>parley ${versionLine()}<`, '>parley VERSION<')
     .replace(
       /"version":"[0-9a-f]{16}","shell":"[0-9a-f]{16}"/,
       '"version":"DIGEST","shell":"DIGEST"',

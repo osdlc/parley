@@ -691,7 +691,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
       if (url.pathname === '/')
         return send(
           200,
-          indexPage(dir, ...indexArgs(), url.searchParams.get('show') ?? undefined),
+          indexPage(dir, ...indexArgs(), url.searchParams.get('show') ?? undefined, stale()),
           undefined,
           { 'content-security-policy': INDEX_CSP },
         )
