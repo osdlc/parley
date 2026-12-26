@@ -9,24 +9,14 @@
  * keyed by its folder, so the CLI can send its changes there instead of writing the file itself.
  */
 import { createHash } from 'node:crypto'
-import {
-  chmodSync,
-  closeSync,
-  mkdirSync,
-  openSync,
-  readdirSync,
-  readFileSync,
-  realpathSync,
-  rmSync,
-  writeSync,
-} from 'node:fs'
+import { chmodSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 
 import { atomicWrite, etag, WriteConflictError } from '@osdlc/etag-write'
 
 import type { Answers } from './doc.ts'
 import { emptyAnswers } from './doc.ts'
-import { alive, HOST, sweepTemps, withFileLock } from './file-lock.ts'
+import { alive, HOST, sweepTemps, tryFileLock, withFileLock } from './file-lock.ts'
 import { stateDir } from './state-dir.ts'
 import { readText, storeExists, storeOn, storeWrite } from './store.ts'
 
@@ -248,28 +238,16 @@ export function writeServerInfo(dir: string, info: ServerInfo): void {
 
 /**
  * Take the lock that lets one `serve` start the server for `dir`; undefined while another holds it.
- * A lock whose process has exited is taken over. The holder releases it once its record is written.
+ * A lock whose process has exited is taken over (`tryFileLock`). The holder releases it once its
+ * record is written. With no lock to be had (a folder it cannot write), `serve` starts without one.
  */
 export function claimStart(dir: string): (() => void) | undefined {
-  const file = serverFile(dir).replace(/\.json$/, '.lock')
   mkdirSync(serversDir(), { recursive: true, mode: 0o700 })
-  for (let tries = 0; tries < 2; tries++) {
-    try {
-      const fd = openSync(file, 'wx', 0o600)
-      writeSync(fd, String(process.pid))
-      closeSync(fd)
-      return () => rmSync(file, { force: true })
-    } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EEXIST') return () => {}
-      let pid = 0
-      try {
-        pid = Number(readFileSync(file, 'utf8').trim())
-      } catch {}
-      if (pid && alive(pid)) return undefined
-      rmSync(file, { force: true })
-    }
+  try {
+    return tryFileLock(serverFile(dir).replace(/\.json$/, ''))
+  } catch {
+    return () => {}
   }
-  return undefined
 }
 
 /** Remove the record if it is still this server's; another may have started since. */

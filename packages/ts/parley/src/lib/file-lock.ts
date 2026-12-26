@@ -202,6 +202,31 @@ export function sweepTemps(file: string, all: boolean, held: boolean): void {
   }
 }
 
+/** The text of a lock this process takes: who it is, and a token no other holder shares. */
+const ownText = () =>
+  JSON.stringify({ pid: process.pid, host: HOST, token: randomBytes(8).toString('hex') }) + '\n'
+
+/**
+ * Take `<file>.lock` without waiting, under the rules of {@link withFileLock}: a function that
+ * releases it, or undefined while another process holds it. For a holder that awaits.
+ *
+ * @throws when the lock cannot be created, e.g. in a folder this process cannot write.
+ */
+export function tryFileLock(file: string): (() => void) | undefined {
+  const lock = `${file}.lock`
+  const me = ownText()
+  // Twice: the first try may find a lock that is released meanwhile, or a stale one to remove.
+  for (let tries = 0; tries < 2; tries++) {
+    if (createWith(lock, me)) {
+      sweepTemps(file, false, true)
+      return () => removeIf(lock, me)
+    }
+    const held = readHeld(lock)
+    if (held && !(stale(held) && takeOver(lock, held.text, me))) return undefined
+  }
+  return undefined
+}
+
 /**
  * Run `fn` holding `<file>.lock`. The lock holds this process's pid, host and a token of its own;
  * it is created whole (`createWith`) and removed after only while it still holds that token.
@@ -214,8 +239,7 @@ export function sweepTemps(file: string, all: boolean, held: boolean): void {
  */
 export function withFileLock<T>(file: string, fn: () => T, timeoutMs = 10_000): T {
   const lock = `${file}.lock`
-  const me =
-    JSON.stringify({ pid: process.pid, host: HOST, token: randomBytes(8).toString('hex') }) + '\n'
+  const me = ownText()
   const end = Date.now() + timeoutMs
   let tookOver = false
   for (;;) {
