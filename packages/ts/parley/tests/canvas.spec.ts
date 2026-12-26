@@ -18,6 +18,8 @@ import { pressIn, showConversation } from './panes.ts'
 const DOC = 'canvas-board'
 const LINEAR = 'linear-board'
 const REWRITE = 'rewrite-board'
+const PLACE = 'place-board'
+const RELOAD = 'reload-board'
 const svg = (w: number, h: number) =>
   `data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 width=%22${w}%22 height=%22${h}%22%3E%3Crect width=%22${w}%22 height=%22${h}%22 fill=%22%23888%22/%3E%3C/svg%3E`
 let blocks: unknown[] = []
@@ -60,6 +62,8 @@ test.beforeAll(async () => {
     [DOC, 'canvas'],
     [LINEAR, 'linear'],
     [REWRITE, 'canvas'],
+    [PLACE, 'canvas'],
+    [RELOAD, 'canvas'],
   ] as const) {
     writeFileSync(join(base, 'docs', `${id}.json`), JSON.stringify(board(id, layout)))
     writeFileSync(
@@ -392,47 +396,68 @@ test('j and k on a small plane zoom to the item, at a size to read', async () =>
   await page.context().close()
 })
 
-test('Show in page keeps the place clear of a conversation open over the plane', async () => {
+test('Show in page keeps a wide card clear of a conversation open over the plane', async () => {
   const page = await open(DOC, {
     width: 1280,
     init: `localStorage.setItem('parley:pane:right:mode', 'hover')`,
   })
-  await page.click('#block-scope p')
+  expect(
+    await page.evaluate<boolean>(
+      `document.querySelector('#block-db-ops').classList.contains('cv-wide')`,
+    ),
+  ).toBe(true)
+  // A row of the wide card is as wide as the card.
+  await page.click('#left [data-node="op-add"] .title')
   await page.keyboard.press(']')
   await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
   await page.click('#tab-threads')
   await page.click('#show-here')
   await settle(page)
-  const r = await page.evaluate<{ place: number; conv: number; z: number }>(
-    `({ place: document.querySelector('#block-scope').getBoundingClientRect().right, conv: document.querySelector('#conv').getBoundingClientRect().left, z: ${Z} })`,
+  const r = await page.evaluate<{
+    w: number
+    l: number
+    r: number
+    pane: number
+    conv: number
+    z: number
+  }>(
+    `(() => { const b = document.querySelector('#left [data-node="op-add"]').getBoundingClientRect(); return { w: b.width, l: b.left, r: b.right, pane: document.querySelector('#left').getBoundingClientRect().left, conv: document.querySelector('#conv').getBoundingClientRect().left, z: ${Z} } })()`,
   )
   expect(r.z).toBeGreaterThanOrEqual(0.6)
-  expect(r.place).toBeLessThanOrEqual(r.conv)
+  expect(r.w).toBeGreaterThan(600)
+  expect(r.l).toBeGreaterThanOrEqual(r.pane)
+  expect(r.r).toBeLessThanOrEqual(r.conv)
   await page.context().close()
 })
 
-test('a plain wheel scrolls a linear page, and Space with a drag pans over a card without selecting it', async () => {
+test('a plain wheel scrolls a linear page, and Space with a drag pans over a diagram node without selecting it', async () => {
   const flat = await open(LINEAR)
   await flat.mouse.move(600, 450)
   await flat.mouse.wheel(0, 600)
   await flat.waitForFunction(`document.querySelector('#left').scrollTop > 0`, undefined, WAIT)
   await flat.context().close()
   const page = await open()
-  await page.keyboard.press('+')
-  await page.keyboard.press('+')
+  const node = page.locator('#left [data-node="w-open"]')
+  // Zoom in on the node, so the plane has room to pan and the node stays under the pointer.
+  let b = (await node.boundingBox())!
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
+  await page.keyboard.down('Control')
+  await page.mouse.wheel(0, -300)
+  await page.keyboard.up('Control')
   await settle(page)
+  b = (await node.boundingBox())!
   const before = await scrolled(page)
-  const b = await page.locator('#block-review').boundingBox()
   await page.keyboard.down('Space')
-  await page.mouse.move(b!.x + b!.width / 2, b!.y + 40)
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height / 2)
   await page.mouse.down()
-  await page.mouse.move(b!.x + b!.width / 2 - 120, b!.y - 20, { steps: 6 })
+  await page.mouse.move(b.x + b.width / 2 - 120, b.y + b.height / 2 - 60, { steps: 6 })
   await page.mouse.up()
   await page.keyboard.up('Space')
   expect(await scrolled(page)).not.toBe(before)
-  expect(
-    await page.evaluate<number>(`document.querySelectorAll('#left .on[data-node]').length`),
-  ).toBe(0)
+  await expect(node).not.toHaveClass(/\bon\b/)
+  // A plain click on the node does select it.
+  await node.click()
+  await expect(node).toHaveClass(/\bon\b/)
   await page.context().close()
 })
 
@@ -462,20 +487,98 @@ test('the bottom line pans the plane, and a mark on it opens', async () => {
   await page.context().close()
 })
 
-test('the right-edge line drags the plane up and down', async () => {
+test("the right-edge line's span in view is a handle: the plane moves as far as it is dragged", async () => {
   const page = await open()
   await page.keyboard.press('+')
   await page.keyboard.press('+')
   await settle(page)
-  const y0 = await page.evaluate<number>(`document.querySelector('#left').scrollTop`)
+  const at = () =>
+    page.evaluate<{ top: number; h: number; line: number }>(
+      `({ top: document.querySelector('#left').scrollTop, h: document.querySelector('#left').scrollHeight, line: document.querySelector('.line').clientHeight })`,
+    )
+  const a = await at()
   const v = (await page.locator('.line-view').boundingBox())!
-  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2)
+  // Pressed near the span's lower end, it does not jump to the pointer.
+  const x = v.x + v.width / 2,
+    y = v.y + v.height - 3
+  await page.mouse.move(x, y)
   await page.mouse.down()
-  await page.mouse.move(v.x + v.width / 2, v.y + v.height / 2 + 80, { steps: 4 })
+  await page.mouse.move(x, y + 30, { steps: 5 })
   await page.mouse.up()
-  expect(await page.evaluate<number>(`document.querySelector('#left').scrollTop`)).toBeGreaterThan(
-    y0,
+  const b = await at()
+  expect(Math.abs(b.top - a.top - (30 / a.line) * a.h)).toBeLessThan(4)
+  await page.context().close()
+})
+
+test('a saved place lets go once the reader scrolls: a later resize leaves the view alone', async () => {
+  const page = await open(PLACE)
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await settle(page)
+  writeFileSync(
+    join(base, 'docs', `${PLACE}.json`),
+    JSON.stringify(
+      board(PLACE, 'canvas', [
+        {
+          type: 'prose',
+          id: 'added',
+          title: 'Added',
+          text: 'A paragraph the agent added at the top. '.repeat(8),
+        },
+      ]),
+    ),
   )
+  await page.waitForFunction(`document.querySelector('#block-added')`, undefined, WAIT)
+  await settle(page)
+  // The reader scrolls with the scrollbar, then a pinned conversation opens and the pane narrows.
+  await page.evaluate(`document.querySelector('#left').scrollBy(0, 300)`)
+  const top = await page.evaluate<number>(`document.querySelector('#left').scrollTop`)
+  await page.keyboard.press(']')
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+  await settle(page)
+  expect(
+    Math.abs((await page.evaluate<number>(`document.querySelector('#left').scrollTop`)) - top),
+  ).toBeLessThan(2)
+  await page.context().close()
+})
+
+test("the page's own reload puts the reader's place back", async () => {
+  const page = await open(RELOAD)
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await settle(page)
+  await page.evaluate(`document.querySelector('#left').scrollBy(120, 200)`)
+  const [z, before] = [await zoom(page), await cards(page)]
+  // The next fetch of the document answers 404, which reloads the page.
+  let gone = false
+  await page.route(`**/d/${RELOAD}`, (route) => {
+    if (!gone && route.request().resourceType() === 'fetch') {
+      gone = true
+      return route.fulfill({ status: 404, body: 'gone' })
+    }
+    return route.continue()
+  })
+  const loaded = page.waitForEvent('load')
+  writeFileSync(
+    join(base, 'docs', `${RELOAD}.json`),
+    JSON.stringify(board(RELOAD, 'canvas')) + '\n',
+  )
+  await loaded
+  await page.waitForFunction(
+    `/saved/.test(document.querySelector('#persist').textContent)`,
+    undefined,
+    WAIT,
+  )
+  await settle(page)
+  expect(gone).toBe(true)
+  expect(await zoom(page)).toBeCloseTo(z, 3)
+  const after = await cards(page)
+  for (const k of Object.keys(before)) {
+    expect(after[k]!.col).toBe(before[k]!.col)
+    expect(Math.abs(after[k]!.x - before[k]!.x)).toBeLessThan(2)
+    expect(Math.abs(after[k]!.y - before[k]!.y)).toBeLessThan(2)
+  }
   await page.context().close()
 })
 

@@ -110,7 +110,7 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
   // and a rewrite puts each card back in its column with the card the reader was looking at in place.
   const cvFoot = $('#cv-foot'), cvLine = $('#cv-line'), cvView = $('.cv-view', cvLine), cvZOut = $('.cv-z', cvFoot);
   const CV_U = ${CV_U}, CV_G = ${CV_G}, CV_P = ${CV_P}, CV_MAX = ${CV_MAX};
-  let cvZ = 1, cvW = 0, cvH = 0, cvCols = 2, cvLive = false, cvTouched = false, cvWant = null, cvT = 0, cvAnim = 0, cvGoal = 0, layoutPick = null;
+  let cvZ = 1, cvW = 0, cvH = 0, cvCols = 2, cvLive = false, cvTouched = false, cvWant = null, cvT = 0, cvAnim = 0, cvGoal = 0, cvPlaced = null, layoutPick = null;
   function cvOn() { return body.classList.contains('canvas'); }
   const cvInner = () => $('.left-inner', left);
   const cvCards = () => $$(':scope > :not(.pins)', cvInner());
@@ -199,7 +199,9 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     s.setProperty('--z', String(cvZ));
     s.setProperty('--cv-x', Math.max(0, (left.clientWidth - cvW * cvZ) / 2) + 'px');
     s.setProperty('--cv-y', top + Math.max(0, (room - cvH * cvZ) / 2) + 'px');
-    s.setProperty('--cv-ex', cvW - 1 + 'px'); s.setProperty('--cv-ey', cvH - 1 + cvBottom() / cvZ + 'px');
+    // A panel open over the plane's right side lets the plane scroll on by as much, so its last cards can come clear of it.
+    const cover = Math.max(0, left.getBoundingClientRect().left + left.clientWidth - cvBounds().r);
+    s.setProperty('--cv-ex', cvW - 1 + cover / cvZ + 'px'); s.setProperty('--cv-ey', cvH - 1 + cvBottom() / cvZ + 'px');
     cvZOut.textContent = Math.round(cvZ * 100) + '%';
     cvDraw();
   }
@@ -349,6 +351,8 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
     if (!cvOn()) return;
     cancelAnimationFrame(cvT);
     cvT = requestAnimationFrame(() => {
+      // A saved place holds while the cards settle, and is the reader's no more once they scroll away from it.
+      if (cvWant && cvPlaced && (Math.abs(left.scrollLeft - cvPlaced[0]) > 1 || Math.abs(left.scrollTop - cvPlaced[1]) > 1)) cvWant = null;
       cvLayout(!cvTouched);
       if (cvWant) cvPlace(cvWant); else if (!cvTouched) cvFitNow();
       marksSoon();
@@ -361,26 +365,28 @@ export const CANVAS_JS = /* @__PURE__ */ (() => `\
   addEventListener('storage', (e) => { if (e.key === layoutKey()) { layoutPick = null; cvApply(); } });
   /**
    * The reader's place, once they have moved the plane: the zoom, each card's column, and the card
-   * nearest the middle of the view with where it is on screen. A view still at Fit is framed again.
+   * nearest the middle of the view with where it is in the reading pane (a banner may move the pane).
+   * A view still at Fit is framed again.
    */
   function cvKeep() {
     if (!cvOn() || !cvTouched) return null;
-    const [mx, my] = cvMid(), cards = {}; let near = null, best = Infinity;
+    const [mx, my] = cvMid(), v = left.getBoundingClientRect(), cards = {}; let near = null, best = Infinity;
     for (const c of cvCards()) {
       if (!c.id) continue; cards[c.id] = Number(c.dataset.cv);
       const b = c.getBoundingClientRect(), d = Math.hypot(Math.max(b.left - mx, 0, mx - b.right), Math.max(b.top - my, 0, my - b.bottom));
-      if (d < best) { best = d; near = [c.id, b.left, b.top]; }
+      if (d < best) { best = d; near = [c.id, b.left - v.left, b.top - v.top]; }
     }
     return { z: cvZ, x: left.scrollLeft, y: left.scrollTop, cols: cvCols, cards, near };
   }
   /** Give the cards of a place their columns again: the same card, by id, in the same column. */
   function cvCarry(at) { cvCols = at.cols || cvCols; for (const c of cvCards()) { const k = c.id && at.cards ? at.cards[c.id] : null; if (k != null) c.dataset.cv = String(k); else delete c.dataset.cv; } }
-  /** Zoom as the place was, and pan so its card is where it was on screen. */
+  /** Zoom as the place was, and pan so its card is where it was in the reading pane. */
   function cvPlace(at) {
     cvZ = Math.max(cvMin(), Math.min(CV_MAX, at.z)); cvSize();
-    const c = at.near && document.getElementById(at.near[0]);
-    if (c && left.contains(c)) { const b = c.getBoundingClientRect(); left.scrollLeft += b.left - at.near[1]; left.scrollTop += b.top - at.near[2]; }
+    const c = at.near && document.getElementById(at.near[0]), v = left.getBoundingClientRect();
+    if (c && left.contains(c)) { const b = c.getBoundingClientRect(); left.scrollLeft += b.left - v.left - at.near[1]; left.scrollTop += b.top - v.top - at.near[2]; }
     else { left.scrollLeft = at.x; left.scrollTop = at.y; }
+    cvPlaced = [left.scrollLeft, left.scrollTop];
   }
   /** After a rewrite is swapped in: the cards keep their columns and the reader's card stays put. */
   function cvBack(at) {
