@@ -309,7 +309,7 @@ for (const [style, width, mode] of [
   ['bars', 1000, 'hover'],
   ['bars', 1280, 'rail'],
 ] as const) {
-  test(`${style} at ${width} px, ${mode}: an open conversation insets the plane, as tall as it needs`, async () => {
+  test(`${style} at ${width} px, ${mode}: an open conversation insets the plane and the banners, as tall as it needs`, async () => {
     const page = await open(DOC, {
       width,
       height: 860,
@@ -328,12 +328,15 @@ for (const [style, width, mode] of [
       h: number
       room: number
       over: number
+      banners: number
     }>(
-      `(() => { const c = document.querySelector('#conv'), l = document.querySelector('#left'), b = c.getBoundingClientRect(); return { float: document.body.classList.contains('right-float'), plane: l.getBoundingClientRect().right, foot: document.querySelector('#cv-foot').getBoundingClientRect().right, conv: b.left, h: b.height, room: l.clientHeight, over: c.scrollHeight - c.clientHeight } })()`,
+      `(() => { const c = document.querySelector('#conv'), l = document.querySelector('#left'), b = c.getBoundingClientRect(); const n = document.querySelector('.banners'), nb = n.getBoundingClientRect(), ns = getComputedStyle(n); return { float: document.body.classList.contains('right-float'), plane: l.getBoundingClientRect().right, foot: document.querySelector('#cv-foot').getBoundingClientRect().right, conv: b.left, h: b.height, room: l.clientHeight, over: c.scrollHeight - c.clientHeight, banners: nb.right - parseFloat(ns.paddingRight) } })()`,
     )
     expect(r.float).toBe(true)
     expect(r.plane).toBeLessThanOrEqual(r.conv + 1)
     expect(r.foot).toBeLessThanOrEqual(r.conv + 1)
+    // The banners' words, the how-to strip among them, end where the card starts too.
+    expect(r.banners).toBeLessThanOrEqual(r.conv + 1)
     // An item with no threads: a short card, and nothing in it cut off.
     expect(r.h).toBeLessThan(r.room / 2)
     expect(r.over).toBeLessThanOrEqual(1)
@@ -352,7 +355,7 @@ for (const [style, width] of [
   ['bars', 1000],
   ['bars', 1280],
 ] as const) {
-  test(`${style} at ${width} px: the contents open over the plane inset it from the left`, async () => {
+  test(`${style} at ${width} px: the contents open over the plane inset it and the banners from the left`, async () => {
     const page = await open(DOC, {
       width,
       height: 860,
@@ -361,11 +364,12 @@ for (const [style, width] of [
     await page.keyboard.press('[')
     await page.waitForFunction(`document.body.classList.contains('nav-open')`, undefined, WAIT)
     await settle(page)
-    const r = await page.evaluate<{ float: boolean; plane: number; nav: number }>(
-      `(() => ({ float: document.body.classList.contains('nav-float'), plane: document.querySelector('#left').getBoundingClientRect().left, nav: document.querySelector('#nav-pane').getBoundingClientRect().right }))()`,
+    const r = await page.evaluate<{ float: boolean; plane: number; nav: number; banners: number }>(
+      `(() => { const n = document.querySelector('.banners'), nb = n.getBoundingClientRect(), ns = getComputedStyle(n); return { float: document.body.classList.contains('nav-float'), plane: document.querySelector('#left').getBoundingClientRect().left, nav: document.querySelector('#nav-pane').getBoundingClientRect().right, banners: nb.left + parseFloat(ns.paddingLeft) } })()`,
     )
     expect(r.float).toBe(true)
     expect(r.plane).toBeGreaterThanOrEqual(r.nav - 1)
+    expect(r.banners).toBeGreaterThanOrEqual(r.nav - 1)
     await page.context().close()
   })
 }

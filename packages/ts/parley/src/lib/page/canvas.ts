@@ -47,6 +47,9 @@ body:not(.canvas) .keylist .cv-only { display: none; }
   body.canvas { --room-l: 0px; --room-r: 0px; --cv-foot: ${CV_ROOM.islands[1]}px; }
   body.canvas.nav-float.nav-open { --room-l: calc(var(--nav-card) + 32px); }
   body.canvas.right-float.right-open { --room-r: var(--conv-room); }
+  /* The banners over the plane end where an open card starts, as a pinned card's do. */
+  body.canvas.nav-float.nav-open .banners { padding-left: calc(var(--nav-card) + 32px); }
+  body.canvas.right-float.right-open .banners { padding-right: calc(var(--conv-room) - 36px); }
   :root[data-style="bars"] body.canvas { --cv-foot: 38px; }
   body.canvas .left { margin: 0 var(--room-r) 0 var(--room-l); padding: 0 !important; overscroll-behavior: contain; touch-action: pan-x pan-y; transition: none; background-image: radial-gradient(var(--line-strong) 1px, transparent 1.5px); background-size: max(12px, calc(24px * var(--z, 1))) max(12px, calc(24px * var(--z, 1))); background-position: var(--cv-x, 0) var(--cv-y, 0); background-attachment: local; }
   body.canvas .center::before { display: none; }
