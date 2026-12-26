@@ -266,15 +266,15 @@ ${KEYS_SHEET_HTML}
     </div>${closeBtn('data-conv-close aria-label="Close the conversation"', 'Close', 'Close the conversation (])')}</div>
     ${INTRO_HTML}
     <div class="panel" id="panel-threads" role="tabpanel" aria-labelledby="tab-threads">
-      <div class="here" id="here" role="group" aria-label="On this item" hidden><span class="here-name" id="here-name"></span>${showBtn('', ' id="show-here"')}<button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${ctl('comment', 'Comment')}</button></div>
-      <div class="composer-slot" id="composer-slot">${COMPOSER_HTML}</div>
       <div class="filters" id="filters" role="group" aria-label="Show threads"><button type="button" class="filter" data-filter="" aria-pressed="true">All</button><button type="button" class="filter" data-filter="new" aria-pressed="false">New reply</button><button type="button" class="filter" data-filter="waiting" aria-pressed="false">Waiting</button><button type="button" class="filter" data-filter="draft" aria-pressed="false">Drafts</button></div>
+      <div class="here" id="here" role="group" aria-label="On this item" hidden><span class="here-name" id="here-name"></span>${showBtn('', ' id="show-here"')}<button type="button" id="comment-here" class="quiet" data-comment-on="" title="Comment on the selected item (c)">${ctl('comment', 'Comment')}</button></div>
       ${THREAD_HEAD_HTML}
       <div class="pane right" id="right" data-live="right">
         ${page.nav.map((e) => sectionHtml(e.id, { heading: `${e.n != null ? `${e.n}. ` : ''}${escapeHtml(e.title)}`, questions: qLinks(e.id) })).join('\n')}
         <p class="elsewhere eyebrow" hidden>Elsewhere</p>
         <p class="empty muted">No threads yet. Select an item or some words to comment.</p>
       </div>
+      <div class="composer-slot" id="composer-slot">${COMPOSER_HTML}</div>
     </div>
     <div class="panel" id="panel-questions" role="tabpanel" aria-labelledby="tab-questions" hidden>
       ${SEND_RULE_HTML}

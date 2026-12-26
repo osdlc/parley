@@ -66,3 +66,39 @@ test('one line names the selected item: its number, title and kind', async () =>
   await expect(line(figure).locator('b')).toHaveText('Pay button')
   await figure.close()
 })
+
+for (const [width, hash] of [
+  [1280, '#op-backfill'],
+  [390, '#op-backfill'],
+] as const)
+  test(`the form opens at the foot of the tab, under the item and its threads, and all of it shows: ${width}`, async () => {
+    const page = await open('orders-design-review', width, hash)
+    await page.evaluate(`document.querySelector('#comment-here').click()`)
+    const form = page.locator('#composer')
+    await expect(form.locator('textarea')).toBeFocused()
+    await expect(form.locator('#composer-label')).toContainText('New thread on')
+    await expect
+      .poll(async () => {
+        const top = await line(page).boundingBox()
+        const list = await page.locator('#right').boundingBox()
+        const box = await form.boundingBox()
+        const dock = await page.locator('#conv').boundingBox()
+        return (
+          !!top &&
+          !!list &&
+          !!box &&
+          !!dock &&
+          list.y >= top.y + top.height - 1 &&
+          box.y >= list.y + list.height - 1 &&
+          box.y + box.height <= dock.y + dock.height + 1
+        )
+      })
+      .toBe(true)
+    await expect(form.getByRole('button', { name: 'Send to agent' })).toBeInViewport({ ratio: 1 })
+    // Sent, the thread is in the list over the form's place.
+    await form.locator('textarea').fill('Is the batch size safe?')
+    await form.getByRole('button', { name: 'Send to agent' }).click()
+    await expect(form).toBeHidden()
+    await expect(page.locator('#right')).toContainText('Is the batch size safe?')
+    await page.close()
+  })

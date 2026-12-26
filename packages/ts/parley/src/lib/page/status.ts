@@ -58,7 +58,7 @@ export const NOTICE_JS = `\
     noticeAct = act || null;
     if (act) { const b = document.createElement('button'); b.type = 'button'; b.textContent = act.label; b.addEventListener('click', () => { act.run(); hideNotice(); }); n.append(' ', b); }
     // It sits over the box a message is typed in, not on it.
-    n.style.bottom = ''; const r = n.getBoundingClientRect(), box = $$('#chat, .thread-on > .reply-form').map((x) => x.getBoundingClientRect()).find((x) => x.height && x.top < r.bottom && x.bottom > r.top && x.left < r.right && x.right > r.left);
+    n.style.bottom = ''; const r = n.getBoundingClientRect(), box = $$('#chat, #composer-slot, .thread-on > .reply-form').map((x) => x.getBoundingClientRect()).find((x) => x.height && x.top < r.bottom && x.bottom > r.top && x.left < r.right && x.right > r.left);
     if (box) n.style.bottom = innerHeight - box.top + 8 + 'px';
     if (keepTimer && showing && !act) return;
     clearTimeout(noticeTimer); noticeTimer = setTimeout(noticeOver, act ? 5000 : 3500);
