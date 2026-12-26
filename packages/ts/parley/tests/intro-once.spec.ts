@@ -1,6 +1,7 @@
 /**
  * The how-to card, closed once, stays closed in this browser: a new document from the same server
- * does not show it again (#84). "Show the how-to card" in Settings brings it back.
+ * does not show it again (#84). "Show the how-to card" in Settings brings it back for new
+ * documents.
  */
 import { copyFileSync, mkdirSync, mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
@@ -33,6 +34,7 @@ interface Browser {
 const EXAMPLES = join(import.meta.dirname, '..', 'examples')
 const ONE = 'orders-design-review'
 const TWO = 'checkout-perf-review'
+const THREE = 'model-routing'
 const WAIT = { timeout: 45_000 }
 const READY = `document.querySelector('#persist').textContent !== '…'`
 const shown = `(() => { const e = document.querySelector('#intro'); return !!e && e.getClientRects().length > 0; })()`
@@ -49,6 +51,7 @@ test.beforeAll(async () => {
   mkdirSync(dir)
   copyFileSync(join(EXAMPLES, 'sql', `${ONE}.json`), join(dir, `${ONE}.json`))
   copyFileSync(join(EXAMPLES, 'numbers', `${TWO}.json`), join(dir, `${TWO}.json`))
+  copyFileSync(join(EXAMPLES, 'routing', `${THREE}.json`), join(dir, `${THREE}.json`))
   server = startServer({ dir, port: 0, root: base })
   port = await server.ready
 })
@@ -75,6 +78,9 @@ test('a card closed on one document stays closed on the next, until Settings tur
   expect(await one.evaluate<boolean>(shown)).toBe(true)
   await one.click('#intro-close')
   expect(await one.evaluate<boolean>(shown)).toBe(false)
+  expect(await one.evaluate<string>(`typeof localStorage.getItem('parley:intro-closed')`)).toBe(
+    'string',
+  )
 
   // Another document, never opened before: no card.
   const two = await open(context, TWO, errors)
@@ -90,6 +96,9 @@ test('a card closed on one document stays closed on the next, until Settings tur
   expect(await two.evaluate<string | null>(`localStorage.getItem('parley:intro-closed')`)).toBe(
     null,
   )
+  // A document opened after that shows the card again.
+  const three = await open(context, THREE, errors)
+  expect(await three.evaluate<boolean>(shown)).toBe(true)
   expect(errors).toEqual([])
   await context.close()
 })
