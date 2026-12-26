@@ -127,7 +127,7 @@ test('Fit frames every card, and the zoom keys and the zoom control zoom', async
   expect(await inside()).toBe(true)
   await page.keyboard.press('+')
   await page.waitForFunction(`${Z} > ${fit * 1.2}`, undefined, WAIT)
-  await expect(page.locator('#cv-zoom output')).toHaveText(`${Math.round(fit * 125)}%`)
+  await expect(page.locator('#cv-zoom .cv-z')).toHaveText(`${Math.round(fit * 125)}%`)
   await page.keyboard.press('-')
   await page.keyboard.press('-')
   await page.waitForFunction(`${Z} < ${fit * 0.9}`, undefined, WAIT)

@@ -207,7 +207,8 @@ test('the index has the settings fold-out of a review page, and a change there a
     p.$$eval('#corner-more .corner-row', (rows) =>
       rows.map((r) => r.textContent!.replace(/\s+/g, ' ')),
     )
-  expect(await groups(page)).toEqual(await groups(doc))
+  // A review page adds one row of its own, the document's layout.
+  expect([...(await groups(page)), 'LayoutLinearCanvas']).toEqual(await groups(doc))
   expect(await groups(page)).toHaveLength(5)
 
   const size = parseFloat(await css(page, '.card p', 'fontSize'))

@@ -19,7 +19,7 @@ export const CANVAS_NOTE_HTML = `<div class="banner" id="cv-note" role="status" 
 export const CANVAS_HTML = /* @__PURE__ */ (() =>
   `<div class="cv-foot" id="cv-foot" hidden><div class="cv-line" id="cv-line" role="group" aria-label="The canvas from left to right"><span class="cv-rule"></span><div class="cv-cards"></div><div class="cv-marks"></div><span class="cv-view" title="Drag to pan"></span></div><div class="cv-zoom" id="cv-zoom" role="toolbar" aria-label="Zoom">${[
     ['-', 'Zoom out (-)', ctl('minus', 'Zoom out')],
-    ['', '', '<output class="cv-z" aria-live="polite">100%</output>'],
+    ['', '', '<span class="cv-z" title="Zoom level">100%</span>'],
     ['+', 'Zoom in (+)', ctl('plus', 'Zoom in')],
     ['0', 'Fit every card (0)', ctl('fit', 'Fit')],
   ]
