@@ -20,7 +20,7 @@
     "links": "node scripts/check-links.ts",
     "build-packs": "node scripts/build-packs.ts",
     "sdlc:publish": "scripts/skillwright publish --vault sdlc --yes",
-    "sdlc:check": "scripts/skillwright status --vault sdlc --check --quiet",
+    "sdlc:check": "node scripts/check-sdlc-skills.ts",
     "version-packages": "node scripts/changeset-version.ts && pnpm install --lockfile-only && node scripts/build-packs.ts"
   },
   "devDependencies": {

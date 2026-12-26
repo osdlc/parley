@@ -5,7 +5,7 @@
       "path": ".agents/skills/work-issue/SKILL.md",
       "target": "codex",
       "source_note": "plugins/parley-dev/skills/work-issue/work-issue.md",
-      "source_hash": "c87cc1ad7137c733a098356a867b7f7067a5cdc9c6a195a0445080059b1c1948",
+      "source_hash": "5c05bdc70ea5e99907c9cdd307e185d3382591fa3b55f50839ddaa3fb2a5df5d",
       "contributing_notes": [
         "plugins/parley-dev/skills/work-issue/work-issue.md"
       ],
@@ -13,15 +13,15 @@
       "calls": [
         "work-issue"
       ],
-      "emitted_hash": "9ec7f37d7bf2fccb5d6f738788262fa3d1e88efe2d832cce645049fd24607782",
+      "emitted_hash": "1f915bed554458a35decfe777e303b863f16e7384e86fbe86780f4f0eadbb4c3",
       "executable": false,
-      "published_at": "2026-12-26T16:09:33.178Z"
+      "published_at": "2026-12-26T16:23:52.922Z"
     },
     {
       "path": ".claude/skills/work-issue/SKILL.md",
       "target": "claude",
       "source_note": "plugins/parley-dev/skills/work-issue/work-issue.md",
-      "source_hash": "c87cc1ad7137c733a098356a867b7f7067a5cdc9c6a195a0445080059b1c1948",
+      "source_hash": "5c05bdc70ea5e99907c9cdd307e185d3382591fa3b55f50839ddaa3fb2a5df5d",
       "contributing_notes": [
         "plugins/parley-dev/skills/work-issue/work-issue.md"
       ],
@@ -29,15 +29,15 @@
       "calls": [
         "work-issue"
       ],
-      "emitted_hash": "bb95d784a79dc08b3e560cbca3649bc3434e112d26c33fee601cf5305c6ce560",
+      "emitted_hash": "536f84078db6a9a9524c45b5cf2f027b3bb112dd6ed7e5782956de16134c308a",
       "executable": false,
-      "published_at": "2026-12-26T16:09:33.173Z"
+      "published_at": "2026-12-26T16:23:52.917Z"
     },
     {
       "path": ".cursor/skills/work-issue/SKILL.md",
       "target": "cursor",
       "source_note": "plugins/parley-dev/skills/work-issue/work-issue.md",
-      "source_hash": "c87cc1ad7137c733a098356a867b7f7067a5cdc9c6a195a0445080059b1c1948",
+      "source_hash": "5c05bdc70ea5e99907c9cdd307e185d3382591fa3b55f50839ddaa3fb2a5df5d",
       "contributing_notes": [
         "plugins/parley-dev/skills/work-issue/work-issue.md"
       ],
@@ -45,15 +45,15 @@
       "calls": [
         "work-issue"
       ],
-      "emitted_hash": "bb95d784a79dc08b3e560cbca3649bc3434e112d26c33fee601cf5305c6ce560",
+      "emitted_hash": "536f84078db6a9a9524c45b5cf2f027b3bb112dd6ed7e5782956de16134c308a",
       "executable": false,
-      "published_at": "2026-12-26T16:09:33.179Z"
+      "published_at": "2026-12-26T16:23:52.925Z"
     },
     {
       "path": ".pi/skills/work-issue/SKILL.md",
       "target": "pi",
       "source_note": "plugins/parley-dev/skills/work-issue/work-issue.md",
-      "source_hash": "c87cc1ad7137c733a098356a867b7f7067a5cdc9c6a195a0445080059b1c1948",
+      "source_hash": "5c05bdc70ea5e99907c9cdd307e185d3382591fa3b55f50839ddaa3fb2a5df5d",
       "contributing_notes": [
         "plugins/parley-dev/skills/work-issue/work-issue.md"
       ],
@@ -61,9 +61,9 @@
       "calls": [
         "work-issue"
       ],
-      "emitted_hash": "8ebba3579df9eb6fb53002d388d60d5b62ee073453e919ab9fe69637c035285f",
+      "emitted_hash": "c66983f23402bf07420e6d14b67b75f7afb319680c0dca8d8c62d541d1b80184",
       "executable": false,
-      "published_at": "2026-12-26T16:09:33.181Z"
+      "published_at": "2026-12-26T16:23:52.928Z"
     }
   ]
 }

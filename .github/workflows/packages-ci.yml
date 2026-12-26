@@ -7,7 +7,7 @@
 # installs, builds, typechecks, runs `check:extra` (the skill bundle, the conformance suite and the
 # size budget), the unit tests, the smoke test, lint and the format check, and on Node 24
 # `package-checks ts` (the tarball, publint and attw). `changes` also runs the repository scripts'
-# tests and typecheck.
+# tests and typecheck, and checks the project skills against their notes in sdlc/.
 #
 # macOS has a workflow of its own, packages-macos.yml, which runs daily on main. Hosted macOS runners
 # can stay queued for an hour, so no pull request waits for one. A release does
@@ -50,6 +50,7 @@ jobs:
       repo-checks: |
         pnpm run test:scripts
         pnpm run typecheck:scripts
+        pnpm run sdlc:check
 
   browser:
     name: browser tests (${{ matrix.part }})

@@ -10,6 +10,8 @@ packages/ts/parley/dist/
 test-results/
 playwright-report/
 .DS_Store
+# Worktrees, one per branch (AGENTS.md).
+.worktrees/
 
 # Claude Code project-local files, except the shared settings.
 .claude/*

@@ -85,7 +85,7 @@ tasks:
       cache: false
       runInCI: false
 
-  # Fails when a committed skill copy differs from its note in sdlc/.
+  # Fails when a skill note in sdlc/ has no committed copy, or a copy differs from its note.
   sdlc-check:
     command: 'pnpm run sdlc:check'
     toolchains: 'system'
