@@ -118,8 +118,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     if (remember && beside(k)) store(k, on ? '1' : '0');
     if (!on) { const back = p.back; p.back = null; if (back && !isOpen(back) && !loose(back) && cvOn()) openPane(back, true); }
     syncToggles(); marksSoon();
-    // Not back into the other pane, or onto its button, once it is closed: a fold's button opens it on focus.
-    if (had) focusBack(p.from && !isOpen(o) && (PANES[o].el.contains(p.from) || p.from === PANES[o].btn) ? null : p.from, p.btn);
+    // Not back into the other pane, or onto its button, once it is closed and loose: a fold's button opens it on focus.
+    if (had) focusBack(p.from && !isOpen(o) && loose(o) && (PANES[o].el.contains(p.from) || p.from === PANES[o].btn) ? null : p.from, p.btn);
     if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
   }
   /** Move the focus into a floating pane the keyboard opened: it comes after the whole reading. */

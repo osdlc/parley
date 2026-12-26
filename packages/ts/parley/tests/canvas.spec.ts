@@ -546,6 +546,21 @@ test('a conversation crowded out and then set to Hover stays closed when the con
   await page.context().close()
 })
 
+test("closing the contents gives the focus back to a pinned conversation's button", async () => {
+  const page = await open(DOC, {
+    width: 1280,
+    init: `localStorage.setItem('parley:pane:right:mode', 'pinned')`,
+  })
+  await page.focus('#talk')
+  await page.keyboard.press('[')
+  await page.waitForFunction(`document.body.classList.contains('nav-open')`, undefined, WAIT)
+  await page.keyboard.press('Escape')
+  await page.waitForFunction(`!document.body.classList.contains('nav-open')`, undefined, WAIT)
+  expect(await page.evaluate<string>(`document.activeElement.id`)).toBe('talk')
+  expect(await page.evaluate<boolean>(`document.body.classList.contains('right-open')`)).toBe(false)
+  await page.context().close()
+})
+
 test('a window too short for the plane still zooms above 0', async () => {
   const page = await open(DOC, { width: 1280, height: 100 })
   await settle(page)
