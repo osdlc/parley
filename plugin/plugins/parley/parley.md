@@ -1,7 +1,7 @@
 ---
 name: parley
 description: "Review pages for agent work: write a parley document, serve it, and read the reviewer's answers back."
-version: 0.7.1
+version: 0.8.0
 license: MIT OR Apache-2.0
 keywords:
   - review

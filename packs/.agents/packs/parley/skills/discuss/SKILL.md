@@ -28,6 +28,7 @@ would change. Name the files you read in the document.
 ## The document
 
 Write `docs/parley/discuss-<short name>.json`. The document `id` is the file name without `.json`.
+Set its `author` to your model id and harness.
 `examples/numbers/checkout-perf-review.json` in the parley skill folder is a close whole example.
 
 1. A `prose` block: the problem, why it matters now, and the constraints that bound the answer.
