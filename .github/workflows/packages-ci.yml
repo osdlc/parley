@@ -10,7 +10,8 @@
 # tests and typecheck.
 #
 # macOS has a workflow of its own, packages-macos.yml, which runs daily on main. Hosted macOS runners
-# can stay queued for an hour, so no pull request and no release waits for one.
+# can stay queued for an hour, so no pull request waits for one. A release does
+# (packages-publish.yml).
 #
 # `browser` runs the Playwright tests, which the shared CI leaves out. It starts beside `packages`
 # instead of after it, so it picks the packages itself, with the same command as `changes`. Three

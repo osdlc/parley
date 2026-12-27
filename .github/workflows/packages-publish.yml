@@ -1,10 +1,10 @@
 # Releases @osdlc/parley with Changesets on every push to main: packages-ci.yml first, then
-# ts-packages-release.yml from osdlc/osdlc, pinned to a commit. The checks here run on Ubuntu alone:
-# hosted macOS runners can stay queued for an hour, and a release should not wait for them. macOS has
-# a daily run on main (packages-macos.yml). When the package's version is not on npm yet, it
-# publishes it, tags it `@osdlc/parley@<version>` and makes the GitHub release from the CHANGELOG
-# entry. When changesets are pending under .changeset/, it opens or updates the Version Packages pull request,
-# whose branch runs `pnpm run version-packages`: `changeset version`, the changelog rewrite, the
+# ts-packages-release.yml from osdlc/osdlc, pinned to a commit. The first checks run on Ubuntu alone:
+# hosted macOS runners can stay queued for an hour, and a push that publishes nothing should not wait
+# for one. When the package's version is not on npm yet, it tests the package on macOS (`test-os`) and,
+# only if that passes, publishes it, tags it `@osdlc/parley@<version>` and makes the GitHub release
+# from the CHANGELOG entry. When changesets are pending under .changeset/, it opens or updates the
+# Version Packages pull request, whose branch runs `pnpm run version-packages`: `changeset version`, the changelog rewrite, the
 # lockfile refresh and the plugin packs in packs/, rebuilt for the new version
 # (scripts/build-packs.ts). Merging that pull request is the release.
 #
@@ -45,8 +45,10 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    uses: osdlc/osdlc/.github/workflows/ts-packages-release.yml@448c6965d4ef96a84ae75082c69a55cef52548f2 # osdlc/osdlc main, 2026-12-22
+    uses: osdlc/osdlc/.github/workflows/ts-packages-release.yml@b868f44c583b02ad7a2b4b71fc030834800d59c8 # osdlc/osdlc#1695, before its merge
     with:
       app-client-id: Iv23liYTGAl78fzN8YWm # osdlc-release
+      # Not Windows: the package is untested there, as its README says.
+      test-os: '["macos-latest"]'
     secrets:
       RELEASE_PLZ_APP_PRIVATE_KEY: ${{ secrets.RELEASE_PLZ_APP_PRIVATE_KEY }}
