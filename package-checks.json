@@ -1,7 +1,6 @@
 {
   "shared": [
     "^\\.github/workflows/packages-ci\\.yml$",
-    "^\\.github/workflows/packages-macos\\.yml$",
     "^package\\.json$",
     "^pnpm-workspace\\.yaml$",
     "^pnpm-lock\\.yaml$"
