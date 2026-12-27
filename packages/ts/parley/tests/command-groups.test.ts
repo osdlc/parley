@@ -27,9 +27,7 @@ import { main as render } from '../src/commands/render.ts'
 import { main as schema } from '../src/commands/schema.ts'
 import { main as parley } from '../src/cli.ts'
 import { SHARE_GROUPS } from '../src/commands/share.ts'
-import { NODE_TS } from './node-ts.ts'
-
-const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
+import { CLI } from './built-cli.ts'
 
 /** Whether this tree has the `share` group: the published package's tree does not (share-off.ts). */
 const SHARE = SHARE_GROUPS.length > 0
@@ -471,11 +469,10 @@ describe('answers', () => {
 describe('serve', () => {
   test('--json prints one envelope when the server is up', async () => {
     // Long-lived process: serve runs until killed.
-    const child = spawn(
-      process.execPath,
-      [...NODE_TS, ENTRY, 'serve', docs, '--port', '0', '--json'],
-      { cwd: dir, stdio: ['ignore', 'pipe', 'pipe'] },
-    )
+    const child = spawn(process.execPath, [CLI, 'serve', docs, '--port', '0', '--json'], {
+      cwd: dir,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
     try {
       let out = ''
       await new Promise<void>((resolve, reject) => {
@@ -498,7 +495,7 @@ describe('serve', () => {
     }
   }, 30_000)
   test('text prints the link and a next step with a real id', async () => {
-    const child = spawn(process.execPath, [...NODE_TS, ENTRY, 'serve', '--port', '0'], {
+    const child = spawn(process.execPath, [CLI, 'serve', '--port', '0'], {
       cwd: dir,
       stdio: ['ignore', 'pipe', 'pipe'],
     })

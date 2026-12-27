@@ -19,7 +19,7 @@ import type { Answers } from '../src/lib/doc.ts'
 import { acked } from '../src/lib/ack.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { recordAnswers } from '../src/lib/lifecycle.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
 const T0 = '2026-10-20T10:00:00.000Z'
 const T1 = '2026-10-20T10:05:00.000Z'
@@ -244,17 +244,9 @@ describe('parley answers --ack', () => {
   })
   afterEach(() => rmSync(dir, { recursive: true, force: true }))
   const run = (...args: string[]) => {
-    const r = spawnRunner(process.execPath).run(
-      [
-        ...NODE_TS,
-        join(import.meta.dirname, '../scripts/bundle-entry.ts'),
-        'answers',
-        'demo',
-        dir,
-        ...args,
-      ],
-      { cwd: dir },
-    )
+    const r = spawnRunner(process.execPath).run([CLI, 'answers', 'demo', dir, ...args], {
+      cwd: dir,
+    })
     return { out: r.stdout, err: r.stderr, status: r.exitCode }
   }
   const onDisk = () => JSON.parse(readFileSync(join(dir, 'demo.answers.json'), 'utf8')) as Answers

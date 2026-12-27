@@ -16,7 +16,7 @@ import { addReply, digest } from '../src/lib/answers.ts'
 import { inspectDoc, renderDoc } from '../src/lib/compose.ts'
 import type { Answers, Choice, Question } from '../src/lib/doc.ts'
 import { questionState, recordAnswers } from '../src/lib/lifecycle.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
 const KEYS = ['__proto__', 'constructor', 'toString', 'hasOwnProperty']
 const AT = '2026-10-17T10:00:00.000Z'
@@ -217,7 +217,6 @@ describe('check on reserved node ids', () => {
 })
 
 describe('parley answers --reply with a reserved id', () => {
-  const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
   const node = spawnRunner(process.execPath)
   let dir: string
   beforeAll(() => {
@@ -227,12 +226,9 @@ describe('parley answers --reply with a reserved id', () => {
   afterAll(() => rmSync(dir, { recursive: true, force: true }))
   const reply = (target: string, file: string) => {
     writeFileSync(join(dir, 'demo.answers.json'), file)
-    const r = node.run(
-      [...NODE_TS, ENTRY, 'answers', 'demo', dir, '--reply', target, '--text', 'ok'],
-      {
-        cwd: dir,
-      },
-    )
+    const r = node.run([CLI, 'answers', 'demo', dir, '--reply', target, '--text', 'ok'], {
+      cwd: dir,
+    })
     return { status: r.exitCode, out: r.stdout, err: r.stderr }
   }
   // Written as text so `__proto__` is an own key once parsed, as in a hand-edited file.

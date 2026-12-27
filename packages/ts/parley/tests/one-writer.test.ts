@@ -42,10 +42,10 @@ import type { Answers, Message, Question } from '../src/lib/doc.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { recordAnswers } from '../src/lib/lifecycle.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
+import { CLI } from './built-cli.ts'
 import { NODE_TS } from './node-ts.ts'
 
 const SRC = join(import.meta.dirname, '../src')
-const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
 const node = spawnRunnerAsync(process.execPath)
 const DOC = {
   id: 'demo',
@@ -97,8 +97,7 @@ const BROKEN = (c1: object): [string, string, string][] => {
   ]
 }
 const onDisk = () => JSON.parse(readFileSync(FILE(), 'utf8')) as Answers
-const cli = (...args: string[]) =>
-  node.run([...NODE_TS, ENTRY, 'answers', 'demo', dir, ...args], { cwd: dir })
+const cli = (...args: string[]) => node.run([CLI, 'answers', 'demo', dir, ...args], { cwd: dir })
 const serve = async (now?: () => Date) => {
   server = startServer({ dir, port: 0, root: dir, now })
   return `http://127.0.0.1:${await server.ready}`

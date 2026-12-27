@@ -40,7 +40,8 @@ pnpm run test:browser
 
 `pnpm run bundle` writes the skill to `build/skill/` and `pnpm run build` writes `dist/`. The unit
 tests read `build/skill/`, and the browser tests also load `dist/page.js`, so build both first and
-again after a change to `src/`. `pnpm run test` runs the unit tests. `pnpm run test:browser`
+again after a change to `src/`. `pnpm run test` runs the unit tests; the ones that spawn the CLI
+run a build of it that the run makes first from `src/` (`tests/cli-build.ts`). `pnpm run test:browser`
 installs Chromium and runs the browser tests.
 
 Other checks:

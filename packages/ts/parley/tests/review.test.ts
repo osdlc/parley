@@ -26,7 +26,7 @@ import {
 import { renderMarkdown } from '../src/lib/markdown.ts'
 import { checkMedia, missingShots, storyBase, storyUrls } from '../src/lib/media.ts'
 import { startServer, type Server } from '../src/commands/serve.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
 const Q: Question = {
   id: 'layout',
@@ -459,12 +459,8 @@ describe('answers --mark-read', () => {
         choices: { layout: { selected: ['tabs'], at: '2026-10-10T10:00:00Z' } },
       }),
     )
-    const entry = join(import.meta.dirname, '../scripts/bundle-entry.ts')
     const run = () =>
-      spawnRunner(process.execPath).run(
-        [...NODE_TS, entry, 'answers', 'demo', dir, '--mark-read'],
-        { cwd: dir },
-      )
+      spawnRunner(process.execPath).run([CLI, 'answers', 'demo', dir, '--mark-read'], { cwd: dir })
     const r = run()
     expect(r.exitCode).toBe(0)
     expect(r.stdout).toContain('[new]')

@@ -15,14 +15,13 @@ import { etag } from '@osdlc/etag-write'
 import { main as parley } from '../src/cli.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { storeRead, storeWrite } from '../src/lib/store.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
-const entry = join(import.meta.dirname, '../scripts/bundle-entry.ts')
 let child: ChildProcess
 let dir: string
 
 beforeAll(async () => {
-  child = spawn(process.execPath, [...NODE_TS, entry, 'store'], {
+  child = spawn(process.execPath, [CLI, 'store'], {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   const url = await new Promise<string>((resolve, reject) => {

@@ -37,9 +37,7 @@ import { serverBase } from '../src/lib/server-check.ts'
 import { waitsOn } from '../src/lib/waits.ts'
 import { open, status, stop } from '../src/commands/servers.ts'
 import { main as parley } from '../src/cli.ts'
-import { NODE_TS } from './node-ts.ts'
-
-const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
+import { CLI } from './built-cli.ts'
 
 type Cmd = (argv: readonly string[], ctx: CliContext) => number | Promise<number>
 async function run(cmd: Cmd, args: string[], cwd: string, env: Record<string, string> = {}) {
@@ -741,14 +739,10 @@ describe('parley stop', () => {
 
 /** Start `parley serve` as a child and wait for its json line. */
 async function startServe(cwd: string, dir: string) {
-  const child = spawn(
-    process.execPath,
-    [...NODE_TS, ENTRY, 'serve', dir, '--port', '0', '--json'],
-    {
-      cwd,
-      stdio: ['ignore', 'pipe', 'pipe'],
-    },
-  )
+  const child = spawn(process.execPath, [CLI, 'serve', dir, '--port', '0', '--json'], {
+    cwd,
+    stdio: ['ignore', 'pipe', 'pipe'],
+  })
   let out = ''
   await new Promise<void>((resolve, reject) => {
     const t = setTimeout(() => reject(new Error(`no output: ${out}`)), 15_000)
@@ -769,14 +763,10 @@ describe('a real serve', () => {
     const first = await startServe(root, docs)
     try {
       const second = await new Promise<{ code: number | null; out: string }>((done) => {
-        const c = spawn(
-          process.execPath,
-          [...NODE_TS, ENTRY, 'serve', docs, '--port', '0', '--json'],
-          {
-            cwd: root,
-            stdio: ['ignore', 'pipe', 'ignore'],
-          },
-        )
+        const c = spawn(process.execPath, [CLI, 'serve', docs, '--port', '0', '--json'], {
+          cwd: root,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        })
         let out = ''
         c.stdout.on('data', (d) => (out += d))
         c.on('exit', (code) => done({ code, out }))
@@ -802,7 +792,7 @@ describe('a real serve', () => {
       writeFileSync(join(project, 'docs/review.json'), JSON.stringify(doc('review')))
       const child = spawn(
         process.execPath,
-        [...NODE_TS, ENTRY, 'serve', join(project, 'docs'), '--port', '0', '--json'],
+        [CLI, 'serve', join(project, 'docs'), '--port', '0', '--json'],
         { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] },
       )
       let err = ''
@@ -827,7 +817,7 @@ describe('a real serve', () => {
   /** Run `parley serve` to its first output line (it exits when it reuses a server). */
   const serveOnce = (...args: string[]) =>
     new Promise<{ code: number | null; out: string; err: string }>((done) => {
-      const c = spawn(process.execPath, [...NODE_TS, ENTRY, 'serve', docs, '--json', ...args], {
+      const c = spawn(process.execPath, [CLI, 'serve', docs, '--json', ...args], {
         cwd: root,
         stdio: ['ignore', 'pipe', 'pipe'],
       })
@@ -882,14 +872,10 @@ describe('a real serve', () => {
     const kids: ChildProcess[] = []
     const start = () =>
       new Promise<string>((done) => {
-        const c = spawn(
-          process.execPath,
-          [...NODE_TS, ENTRY, 'serve', docs, '--port', '0', '--json'],
-          {
-            cwd: root,
-            stdio: ['ignore', 'pipe', 'ignore'],
-          },
-        )
+        const c = spawn(process.execPath, [CLI, 'serve', docs, '--port', '0', '--json'], {
+          cwd: root,
+          stdio: ['ignore', 'pipe', 'ignore'],
+        })
         kids.push(c)
         let out = ''
         c.stdout.on('data', (d) => {

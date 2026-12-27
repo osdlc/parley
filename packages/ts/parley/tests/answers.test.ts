@@ -16,13 +16,12 @@ import { spawnRunner } from '@osdlc/command-seam'
 
 import { main as answersMain } from '../src/commands/answers.ts'
 import { listeningDocs } from '../src/lib/listener.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
-const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
 const node = spawnRunner(process.execPath)
 /** One finished `parley answers demo <dir> …` run. */
 const answers = (...args: string[]) => {
-  const r = node.run([...NODE_TS, ENTRY, 'answers', 'demo', dir, ...args], { cwd: dir })
+  const r = node.run([CLI, 'answers', 'demo', dir, ...args], { cwd: dir })
   return { stdout: r.stdout, status: r.exitCode }
 }
 const DOC = {
@@ -64,7 +63,7 @@ afterEach(() => {
 function start(
   args: string[],
 ): Promise<{ code: number | null; out: string; err: string }> & { ready: Promise<void> } {
-  child = spawn(process.execPath, [...NODE_TS, ENTRY, 'answers', 'demo', dir, ...args], {
+  child = spawn(process.execPath, [CLI, 'answers', 'demo', dir, ...args], {
     stdio: ['ignore', 'pipe', 'pipe'],
   })
   let out = ''
@@ -479,7 +478,7 @@ describe('answers --mark-read', () => {
   })
   test('is refused with --wait or --notify', () => {
     for (const watch of [['--wait'], ['--notify', 'true']]) {
-      const r = node.run([...NODE_TS, ENTRY, 'answers', 'demo', dir, '--mark-read', ...watch], {
+      const r = node.run([CLI, 'answers', 'demo', dir, '--mark-read', ...watch], {
         cwd: dir,
       })
       expect(r.exitCode).toBe(2)

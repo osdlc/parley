@@ -27,9 +27,8 @@ import { afterAll, describe, expect, test } from 'vitest'
 
 import { configHash } from '../src/lib/extensions.ts'
 import { trust } from '../src/lib/trust.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
-const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
 const FIXTURE = join(import.meta.dirname, 'fixtures/extension')
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'parley-ext-')))
 const state = join(root, 'state')
@@ -85,7 +84,7 @@ const env = (extra: Record<string, string> = {}) => ({
 })
 
 function parley(cwd: string, args: string[], extra: Record<string, string> = {}) {
-  const r = spawnRunner(process.execPath).run([...NODE_TS, ENTRY, ...args], {
+  const r = spawnRunner(process.execPath).run([CLI, ...args], {
     cwd,
     env: env(extra),
   })
@@ -533,7 +532,7 @@ describe('opted in', () => {
     async function serve(dir: string) {
       const child = spawn(
         process.execPath,
-        [...NODE_TS, ENTRY, 'serve', join(dir, 'docs'), '--port', '0', '--json'],
+        [CLI, 'serve', join(dir, 'docs'), '--port', '0', '--json'],
         {
           cwd: dir,
           env: env({ PARLEY_EXPERIMENTAL_EXTENSIONS: '1' }),
