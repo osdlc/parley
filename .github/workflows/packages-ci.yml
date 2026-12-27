@@ -9,11 +9,14 @@
 # `package-checks ts` (the tarball, publint and attw). `changes` also runs the repository scripts'
 # tests and typecheck.
 #
-# macOS has a workflow of its own, packages-macos.yml, for pull requests alone. Hosted macOS runners
-# can stay queued for an hour, and `browser` waits for every job of `packages`.
+# macOS has a workflow of its own, packages-macos.yml, which runs daily on main. Hosted macOS runners
+# can stay queued for an hour, so no pull request and no release waits for one.
 #
-# `browser` runs the Playwright tests, which the shared CI leaves out, on one runner. It is the
-# only job that retries: a browser test can fail on a slow runner for no reason of its own, so
+# `browser` runs the Playwright tests, which the shared CI leaves out. It starts beside `packages`
+# instead of after it, so it picks the packages itself, with the same command as `changes`. Three
+# runners share the tests: one has the accessibility tests, about a third of the time in one file,
+# and two share the rest. Each runs one worker per core; Playwright's default is half of them. It is
+# the only job that retries: a browser test can fail on a slow runner for no reason of its own, so
 # Playwright reruns a failed test up to twice before it counts.
 #
 # Every job reads the repository only. A pull request from a fork gets a read-only token and no
@@ -48,17 +51,26 @@ jobs:
         pnpm run typecheck:scripts
 
   browser:
-    name: browser tests (ubuntu-latest, node 24)
-    needs: packages
-    # Runs when the pick holds the package, even when a `verify` job failed.
-    if: >-
-      !cancelled() && contains(fromJSON(needs.packages.outputs.packages || '[]'), 'packages/ts/parley')
+    name: browser tests (${{ matrix.part }})
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        # `--grep-invert` matches the file name too, so every spec file runs in exactly one part.
+        include:
+          - part: accessibility
+            args: a11y.spec.ts
+          - part: rest, 1 of 2
+            args: --grep-invert=a11y.spec.ts --shard=1/2
+          - part: rest, 2 of 2
+            args: --grep-invert=a11y.spec.ts --shard=2/2
     steps:
+      # Depth 2 brings in the base branch, which the pick diffs a pull request against.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          fetch-depth: 2
 
       - uses: pnpm/action-setup@ea17c68df8912ef543352723c149a84f56e3d413 # v6.1.0
 
@@ -70,15 +82,28 @@ jobs:
       - name: Install
         run: pnpm install --frozen-lockfile
 
+      # The package's folder is in `packages` when the pull request changes it, and on every other
+      # event. The later steps run only then.
+      - name: Pick the packages to check
+        id: pick
+        env:
+          EVENT: ${{ github.event_name }}
+        run: pnpm exec package-checks affected
+
       # The page library's browser test loads dist/page.js, and several tests read the built skill
       # folder.
       - name: Build
+        if: contains(fromJSON(steps.pick.outputs.packages), 'packages/ts/parley')
         run: |
           pnpm --filter @osdlc/parley run build
           pnpm --filter @osdlc/parley run bundle
 
       - name: Install Chromium and WebKit
+        if: contains(fromJSON(steps.pick.outputs.packages), 'packages/ts/parley')
         run: pnpm --filter @osdlc/parley exec playwright install --with-deps chromium webkit
 
       - name: Browser tests
-        run: pnpm --filter @osdlc/parley exec playwright test --config tests/playwright.config.ts --retries=2
+        if: contains(fromJSON(steps.pick.outputs.packages), 'packages/ts/parley')
+        run: >-
+          pnpm --filter @osdlc/parley exec playwright test --config tests/playwright.config.ts
+          --retries=2 --workers=100% ${{ matrix.args }}

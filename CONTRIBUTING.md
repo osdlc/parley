@@ -35,7 +35,8 @@ moon run :check
 
 `moon run :check` is the gate: typecheck, lint, format, the unit and browser tests, the size budget,
 the smoke test of the built package and the link check. CI runs the same gate on every pull
-request, so run it before you push.
+request, on Linux, so run it before you push. macOS runs once a day on `main`; for a change that
+could behave differently there, start the `packages-macos` workflow on your branch by hand.
 
 The site has its own lockfile and is not a workspace package: install it with
 `pnpm install --ignore-workspace` in `site/`.
