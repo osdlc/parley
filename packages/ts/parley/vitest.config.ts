@@ -20,6 +20,8 @@ export default defineConfig({
   },
   test: {
     include: ['tests/**/*.test.ts', 'examples/**/*.test.ts'],
+    // Builds the CLI that the tests spawn.
+    globalSetup: ['tests/cli-build.ts'],
     setupFiles: ['tests/state-home.ts'],
     // The default 5 s fails tests that spawn the CLI, run `npm pack`, wait on a file watcher or
     // run the checker over every example once the machine is loaded. The slowest test without

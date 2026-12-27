@@ -28,9 +28,8 @@ import { afterAll, describe, expect, test } from 'vitest'
 
 import { configHash } from '../src/lib/extensions.ts'
 import { insideRepo, openTrust, revoke, trust, trustState } from '../src/lib/trust.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
-const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
 const FIXTURE = join(import.meta.dirname, 'fixtures/extension')
 const root = realpathSync(mkdtempSync(join(tmpdir(), 'parley-trust-')))
 afterAll(() => rmSync(root, { recursive: true, force: true }))
@@ -58,7 +57,7 @@ const env = (p: Project) => ({
 })
 
 function parley(p: Project, args: string[], cwd = p.dir) {
-  const r = spawnRunner(process.execPath).run([...NODE_TS, ENTRY, ...args], {
+  const r = spawnRunner(process.execPath).run([CLI, ...args], {
     cwd,
     env: env(p),
   })
@@ -236,7 +235,7 @@ describe('without trust', { timeout: 60_000 }, () => {
     const ran = trap(p)
     const child = spawn(
       process.execPath,
-      [...NODE_TS, ENTRY, 'serve', join(p.dir, 'docs'), '--port', '0', '--json'],
+      [CLI, 'serve', join(p.dir, 'docs'), '--port', '0', '--json'],
       {
         cwd: p.dir,
         env: env(p),
@@ -464,7 +463,7 @@ describe('parley trust', { timeout: 60_000 }, () => {
       ps.map(
         (p) =>
           new Promise((resolve) =>
-            spawn(process.execPath, [...NODE_TS, ENTRY, 'trust'], {
+            spawn(process.execPath, [CLI, 'trust'], {
               cwd: p.dir,
               env: { ...env(p), XDG_STATE_HOME: state },
               stdio: 'ignore',
@@ -488,7 +487,7 @@ describe('parley trust', { timeout: 60_000 }, () => {
 
   test('without the opt-in, trust still records and its hints say how to opt in', () => {
     const p = project()
-    const r = spawnRunner(process.execPath).run([...NODE_TS, ENTRY, 'trust'], {
+    const r = spawnRunner(process.execPath).run([CLI, 'trust'], {
       cwd: p.dir,
       env: { ...env(p), PARLEY_EXPERIMENTAL_EXTENSIONS: '' },
     })

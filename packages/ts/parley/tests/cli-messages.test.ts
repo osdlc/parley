@@ -23,12 +23,11 @@ import { spawnRunner } from '@osdlc/command-seam'
 
 import { nestedMessage } from '../src/lib/index-page.ts'
 import { nestedDocs, startServer } from '../src/commands/serve.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
-const ENTRY = join(import.meta.dirname, '../scripts/bundle-entry.ts')
 const node = spawnRunner(process.execPath)
 const sh = spawnRunner('bash')
-const cli = (...args: string[]) => node.run([...NODE_TS, ENTRY, ...args], { cwd: dir })
+const cli = (...args: string[]) => node.run([CLI, ...args], { cwd: dir })
 
 const DOC = {
   id: 'demo',
@@ -152,7 +151,8 @@ test('--version prints the package version and the build id, and exits 0', () =>
   const pkg = JSON.parse(readFileSync(join(import.meta.dirname, '../package.json'), 'utf8'))
   const r = cli('--version')
   expect(r.exitCode).toBe(0)
-  expect(r.stdout).toBe(`${pkg.version} (build source)\n`)
+  expect(r.stdout).toMatch(/^\S+ \(build [0-9a-f]{12}\)\n$/)
+  expect(r.stdout.split(' ')[0]).toBe(pkg.version)
 })
 
 test('--where --json names the running file, and exits 0', () => {
@@ -160,10 +160,10 @@ test('--where --json names the running file, and exits 0', () => {
   expect(r.exitCode).toBe(0)
   expect(JSON.parse(r.stdout)).toMatchObject({
     name: 'parley',
-    file: realpathSync(ENTRY),
+    file: realpathSync(CLI),
     compiled: false,
   })
-  expect(cli('--where').stdout).toContain(`file      ${realpathSync(ENTRY)}\n`)
+  expect(cli('--where').stdout).toContain(`file      ${realpathSync(CLI)}\n`)
 })
 
 describe('a closed pipe', () => {
@@ -175,7 +175,7 @@ describe('a closed pipe', () => {
     const r = sh.run(
       [
         '-c',
-        `${[process.execPath, ...NODE_TS, ENTRY].join(' ')} ${args.replace('$DOC', doc)} | head -1; exit \${PIPESTATUS[0]:-0}`,
+        `${[process.execPath, CLI].join(' ')} ${args.replace('$DOC', doc)} | head -1; exit \${PIPESTATUS[0]:-0}`,
       ],
       { cwd: dir },
     )
@@ -278,7 +278,7 @@ describe('an empty folder with documents in subfolders', () => {
         [only, 1],
       ] as const) {
         // Long-lived process: serve runs until killed, which the capture-only command seam cannot do.
-        const child = spawn(process.execPath, [...NODE_TS, ENTRY, 'serve', folder, '--port', '0'], {
+        const child = spawn(process.execPath, [CLI, 'serve', folder, '--port', '0'], {
           stdio: ['ignore', 'pipe', 'pipe'],
         })
         try {
@@ -311,11 +311,9 @@ describe('serve on a port that is taken', () => {
       const port = await holder.ready
       // Another folder: a second server on the holder's folder is refused before it binds.
       const other = mkdtempSync(join(tmpdir(), 'parley-taken-'))
-      const child = spawn(
-        process.execPath,
-        [...NODE_TS, ENTRY, 'serve', other, '--port', String(port)],
-        { cwd: dir },
-      )
+      const child = spawn(process.execPath, [CLI, 'serve', other, '--port', String(port)], {
+        cwd: dir,
+      })
       let err = ''
       child.stderr.on('data', (d: Buffer) => (err += d.toString()))
       // A server that kept running would never exit; kill it so the test fails instead of hanging.

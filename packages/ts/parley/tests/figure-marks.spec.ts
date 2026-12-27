@@ -161,11 +161,13 @@ test('a step has its pin in the open figure; it follows the zoom and opens the t
   const pin = page.locator('#lightbox .pin')
   await expect(pin).toHaveCount(1)
   const off = async () => {
-    const p = (await pin.boundingBox())!
-    const s = (await step(page, 's7').boundingBox())!
+    const p = await pin.boundingBox()
+    const s = await step(page, 's7').boundingBox()
+    // A redraw replaces the pin, so for a moment there is none; the poll then asks again.
+    if (!p || !s) return Infinity
     return Math.round(Math.hypot(p.x + 9 - (s.x + s.width), p.y + 9 - s.y))
   }
-  expect(await off()).toBeLessThan(6)
+  await expect.poll(off).toBeLessThan(6)
   await page.click('[data-zoom="+"]')
   // Pins are redrawn in the frame after the zoom.
   await expect.poll(off).toBeLessThan(6)

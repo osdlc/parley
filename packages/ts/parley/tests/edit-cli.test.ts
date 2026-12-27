@@ -23,7 +23,7 @@ import { add, apply, move, remove, set } from '../src/commands/edit.ts'
 import { main as get } from '../src/commands/get.ts'
 import { main as parley } from '../src/cli.ts'
 import { parsePair } from '../src/commands/edit.ts'
-import { NODE_TS } from './node-ts.ts'
+import { CLI } from './built-cli.ts'
 
 type Cmd = (argv: readonly string[], ctx: CliContext) => number | Promise<number>
 
@@ -327,15 +327,10 @@ describe('apply', () => {
   })
 
   test('- reads the ops from stdin', () => {
-    const entry = join(import.meta.dirname, '../scripts/bundle-entry.ts')
-    const out = runChecked(
-      spawnRunner('node'),
-      [...NODE_TS, entry, 'apply', 'review', '-', '--json'],
-      {
-        cwd: dir,
-        input: JSON.stringify(OPS),
-      },
-    )
+    const out = runChecked(spawnRunner('node'), [CLI, 'apply', 'review', '-', '--json'], {
+      cwd: dir,
+      input: JSON.stringify(OPS),
+    })
     expect(JSON.parse(out.stdout)).toMatchObject({ ok: true, command: 'apply' })
   }, 30_000)
 })
@@ -440,8 +435,7 @@ describe('review fixes', () => {
     const lock = `${file()}.lock`
     writeFileSync(lock, JSON.stringify({ pid: process.pid, host: hostname(), token: 't' }) + '\n')
     const node = spawnRunnerAsync(process.execPath)
-    const entry = join(import.meta.dirname, '../scripts/bundle-entry.ts')
-    const edit = (...args: string[]) => node.run([...NODE_TS, entry, ...args], { cwd: dir })
+    const edit = (...args: string[]) => node.run([CLI, ...args], { cwd: dir })
     const a = edit('set', 'review', 'problem', 'text=From A.')
     const b = edit('set', 'review', 'scan', 'summary=From B.')
     // Both start and wait on the lock; an edit lands meanwhile, as another writer's would.
