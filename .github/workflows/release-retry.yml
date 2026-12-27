@@ -1,0 +1,19 @@
+# Re-runs a release when GitHub cancelled its macOS job because no runner was free, which it does
+# after half an hour to an hour. Up to 5 attempts; a failed test is not retried. The steps are in
+# osdlc/osdlc's retry-no-runner.yml, pinned to a commit.
+name: release-retry
+
+on:
+  workflow_run:
+    workflows: [packages-publish]
+    types: [completed]
+    branches: [main]
+
+permissions: {}
+
+jobs:
+  retry:
+    permissions:
+      actions: write
+      checks: read
+    uses: osdlc/osdlc/.github/workflows/retry-no-runner.yml@0fc0ac28a87e2440e1de93cb5756f8345c079337 # osdlc/osdlc#1695, before its merge

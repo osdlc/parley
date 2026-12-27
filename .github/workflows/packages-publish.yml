@@ -45,7 +45,7 @@ jobs:
     permissions:
       contents: write
       id-token: write
-    uses: osdlc/osdlc/.github/workflows/ts-packages-release.yml@b868f44c583b02ad7a2b4b71fc030834800d59c8 # osdlc/osdlc#1695, before its merge
+    uses: osdlc/osdlc/.github/workflows/ts-packages-release.yml@0fc0ac28a87e2440e1de93cb5756f8345c079337 # osdlc/osdlc#1695, before its merge
     with:
       app-client-id: Iv23liYTGAl78fzN8YWm # osdlc-release
       # Not Windows: the package is untested there, as its README says.
