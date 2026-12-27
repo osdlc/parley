@@ -9,6 +9,24 @@ Versions 0.1.0 to 0.2.2 shipped only as plugin packs and have no git tag.
 
 ## [Unreleased]
 
+## [0.9.1] - 2026-12-27
+
+### Added
+
+- 6b223e2: the parley version is at the foot of the corner's fold-out and of the index page. A click on it in a review page opens About, where a Copy button takes the version, build, server file and browser as text for a bug report. A small mark on the status island says when the page is offline, static, or served by an outdated parley, and opens About.
+
+### Changed
+
+- 59489f8: The how-to card, once closed, stays closed for new documents in the same browser. Settings > Show the how-to card brings it back.
+
+### Fixed
+
+- 04906fd: on a canvas, an open conversation or contents panel makes room beside the plane in every mode (pinned below 1000 px, Rail and Hover at any width), so it never covers cards the reader cannot reach, and the banners over the plane, the how-to strip among them, end where the panel starts. Before, a floating panel opened over the plane and hid the cards under it. Where the two panels together would leave the plane too narrow to read, opening one closes the other, as on a phone; a pinned panel closed that way comes back when the other closes. A window that narrows with both open closes the contents. A floating conversation is now only as tall as what it holds, up to the bottom of the plane.
+
+  Fixed: a block with no title goes by the name of its own row in the contents everywhere the page names it: the conversation's item line, a thread's place, the comment box, Show in page, and the keep and check labels. Before, these used the block's type, so a prose block with no title was called "prose" and the contents showed a fold named "prose" over its one row. The name is the one each block already gave its row: a prose block's first words (now without its Markdown marks), a figure's caption or alt text, a question's first prompt, a finding's reference and summary, a code block's language, a chart's kind ("Bar chart"), and a story's or steps block's caption, else its id.
+- 6b223e2: a page that loads while its server does not answer says it is offline and sends its answers once the server is back. It used to act as a static page until a reload. A folder served through a symbolic link gets a new id once, so unsent edits a browser kept for it before this version are not sent.
+- 6b223e2: a long server path no longer pushes the Close button out of Settings.
+
 ## [0.9.0] - 2026-12-26
 
 ### Added

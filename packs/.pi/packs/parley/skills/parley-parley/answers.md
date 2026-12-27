@@ -39,8 +39,8 @@ answers file holds. The skill text, `/skill:parley-parley` and its `loop.md`, sa
   order. Drag the empty plane, hold Space and drag, or scroll to pan; `Ctrl` or `Cmd` with the
   wheel, a pinch, `+` and `-`, or the zoom control at the bottom right zoom, and Fit (`0`) frames
   every card. A line along the bottom shows the cards, the marks and the view; drag the view to
-  pan. Show in page pans and zooms to the place. A pinned panel makes room beside the plane;
-  on Rail or Hover it opens over it. A phone and print show one column.
+  pan. Show in page pans and zooms to the place. An open panel makes room beside the plane in
+  every mode, so it never covers a card. A phone and print show one column.
 - A line down the right edge is the whole reading end to end. It marks every question (a ring, filled
   once answered) and every thread (a dash) at its place, blue when it has a new reply, and the
   span now in view. A click on a mark opens it, a click elsewhere goes there, and a drag scrubs
@@ -129,9 +129,15 @@ answers file holds. The skill text, `/skill:parley-parley` and its `loop.md`, sa
   per repository and, in Bars, which panes are open, for every document. The answers file keeps
   whether the first-visit card is shown, so it follows the reviewer to any browser. Settings also
   holds Export and the keys, and ends with **About**: the parley version, the build id and date
-  baked in at build, and the server's `parley.mjs` (its name only on the local network). When a
-  newer build is on disk than the server runs, the page says so and asks for a restart; the server
-  checks the file each time it renders a page.
+  baked in at build, and the server's `parley.mjs` (its name only on the local network). The version
+  at the foot of the corner's fold-out opens it, and so does "About parley" in the command palette.
+  Copy there takes these lines and the browser as text, for a bug report. About also names the
+  state of the page: live, offline, static, or out of date. A mark on the status island shows the last
+  three, says why in its tooltip and opens About. A page that loads while its server does not answer is
+  offline: it shows the edits this browser kept, and sends them once the server answers, except where
+  the answer has changed since. The index shows the version at its foot. When a
+  newer build is on disk than the server runs, the page says so and asks for a restart, also when
+  the build arrives while the page is open.
 - A first visit with questions to answer and no thread yet starts on the Questions tab, unless the
   browser keeps another. It also shows a card on how to review. While the card is due, a screen 1000
   px or wider opens the conversation on load, in both styles, and shows the card over its tab; the
