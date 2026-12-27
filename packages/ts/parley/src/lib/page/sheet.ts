@@ -21,7 +21,7 @@ ${s.body}${s.foot ? `\n<div class="form-row">${s.foot}</div>` : ''}
 
 export const SHEET_CSS = `\
 .sheet { position: fixed; inset: 0; z-index: 60; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 24px; }
-.sheet-body { width: 480px; max-width: 100%; max-height: 100%; overflow-y: auto; background: var(--pane); border-radius: 14px; box-shadow: var(--shadow); padding: 0 20px 18px; display: grid; gap: 10px; }
+.sheet-body { width: 480px; max-width: 100%; max-height: 100%; overflow-y: auto; background: var(--pane); border-radius: 14px; box-shadow: var(--shadow); padding: 0 20px 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
 .sheet-head { position: sticky; top: 0; z-index: 1; display: flex; align-items: center; gap: 8px; margin: 0 -20px; padding: 10px 12px 9px 20px; border-bottom: 1px solid var(--line); background: var(--pane); }
 .sheet-head h3 { flex: 1; min-width: 0; margin: 0; font-size: 16px; }
 .sheet-lead { margin: 0; color: var(--muted); font-size: 13px; }

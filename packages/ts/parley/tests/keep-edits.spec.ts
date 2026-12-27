@@ -37,18 +37,19 @@ interface Page {
   keyboard: { type(text: string): Promise<void> }
   waitForFunction(fn: string, arg?: unknown, opts?: { timeout: number }): Promise<unknown>
   evaluate<T>(fn: string): Promise<T>
+  route(url: string, handler: (route: Route) => unknown): Promise<void>
 }
 interface Route {
   request(): { method(): string; postData(): string | null }
   abort(): Promise<void>
   continue(): Promise<void>
+  fulfill(r: { status: number; headers: Record<string, string>; body: string }): Promise<void>
 }
 interface Context {
   newPage(): Promise<Page>
   close(): Promise<void>
   addInitScript(script: string): Promise<void>
   route(url: string, handler: (route: Route) => unknown): Promise<void>
-  unroute(url: string): Promise<void>
 }
 interface Browser {
   newContext(): Promise<Context>
@@ -128,6 +129,18 @@ test.describe('the page keeps every edit', () => {
   const IDS = ['cleared', 'noat', 'nocomments', 'broken', 'repaired', 'follow', 'offline', 'echo']
   IDS.push('reload', 'copyonly', 'keepalive', 'later', 'reopened', 'reloads', 'twooffline')
   IDS.push('quota', 'legacy', 'elsewhere', 'replied', 'heard', 'inflight', 'folders')
+  IDS.push('first', 'firstoffline', 'firstleft', 'firstsent')
+  IDS.push('blind', 'blindlate', 'blindfull', 'blindport', 'blindidle')
+  IDS.push('blindretry', 'takenedit', 'takentab')
+  IDS.push(
+    'blindpage',
+    'blindtabs',
+    'blindraced',
+    'blindcleared',
+    'blindremoved',
+    'leftraced',
+    'blindnull',
+  )
   const TABS = Array.from({ length: 7 }, (_, i) => `tab${i}`)
   const LIVE = ['hidden', 'refused', 'handover', 'lockhidden']
   const file = (id: string) => join(dir, `${id}.answers.json`)
@@ -383,12 +396,14 @@ test.describe('the page keeps every edit', () => {
     test.setTimeout(60_000)
     const ctx = await browser!.newContext()
     const page = await ready(ctx, 'copyonly')
-    await ctx.route('**/a/copyonly', (r) =>
-      r.request().method() === 'PUT' ? r.abort() : r.continue(),
-    )
+    // Every save is lost until the next load reads the answers: the save sent on leaving can be late.
+    let loaded = false
+    await ctx.route('**/a/copyonly', (r) => {
+      if (r.request().method() === 'GET') loaded = true
+      return loaded ? r.continue() : r.abort()
+    })
     await page.fill(NOTE, 'kept in this browser')
-    await page.reload({ waitUntil: 'commit' })
-    await ctx.unroute('**/a/copyonly')
+    await page.reload()
     await until(() => onDisk('copyonly').choices.why?.note === 'kept in this browser')
     await page.waitForFunction(NOTICE(KEPT))
     await ctx.close()
@@ -446,6 +461,553 @@ test.describe('the page keeps every edit', () => {
     expect(onDisk('elsewhere').choices.why?.note).toBe('typed on another machine')
     expect(await next.inputValue(NOTE)).toBe('typed on another machine')
     await next.waitForFunction(NOTICE('Did not send edits this browser kept'))
+    await ctx.close()
+  })
+
+  // The page is served, but its first read of the answers fails: a server that is restarting.
+  // The route stays when the server is "back": a request made while a route is removed can hang for good.
+  const gone = new Set<string>()
+  const unanswered = (ctx: Context, id: string) => {
+    gone.add(id)
+    return ctx.route(`**/a/${id}`, (r) => (gone.has(id) ? r.abort() : r.continue()))
+  }
+  const answered = (id: string) => gone.delete(id)
+  const OFFLINE = `!document.querySelector('#health').hidden`
+
+  test('a page whose first read fails takes the answers on the server, and lays its own edit over them', async () => {
+    test.setTimeout(60_000)
+    const kept = {
+      ...emptyAnswers('first'),
+      updated: SENT,
+      verdict: 'changes-requested',
+      summary: 'Two things to fix',
+      settings: { intro: 'closed' },
+      comments: [COMMENT],
+      choices: { why: { selected: [], note: 'given before', at: SENT } },
+    }
+    writeFileSync(file('first'), JSON.stringify(kept))
+    const before = readFileSync(file('first'), 'utf8')
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'first')
+    const page = await open(ctx, 'first')
+    await page.waitForFunction(OFFLINE)
+    answered('first')
+    await page.waitForFunction(PERSIST('saved to server'))
+    await expect.poll(() => page.inputValue(NOTE)).toBe('given before')
+    await sleep(1000)
+    expect(readFileSync(file('first'), 'utf8')).toBe(before)
+    await page.close()
+
+    await unanswered(ctx, 'first')
+    const edited = await open(ctx, 'first')
+    await edited.waitForFunction(OFFLINE)
+    await edited.fill(NOTE, 'typed while away')
+    answered('first')
+    await until(() => onDisk('first').choices.why?.note === 'typed while away')
+    const { verdict, summary, settings, comments } = onDisk('first') as typeof kept
+    expect({ verdict, summary, settings }).toEqual({
+      verdict: 'changes-requested',
+      summary: 'Two things to fix',
+      settings: { intro: 'closed' },
+    })
+    expect(comments.map((c) => c.id)).toEqual(['c1'])
+    await ctx.close()
+  })
+
+  test('a page whose first read fails does not send a kept edit over an answer given elsewhere since', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'firstoffline')
+    await unanswered(ctx, 'firstoffline')
+    await page.fill(NOTE, 'typed offline here')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    const other = await browser!.newContext()
+    const there = await ready(other, 'firstoffline')
+    await there.fill(NOTE, 'typed on another machine')
+    await until(() => onDisk('firstoffline').choices.why?.note === 'typed on another machine')
+    await other.close()
+    const next = await open(ctx, 'firstoffline')
+    await next.waitForFunction(OFFLINE)
+    // Until the server answers, the page shows the edit this browser has.
+    expect(await next.inputValue(NOTE)).toBe('typed offline here')
+    await sleep(2500)
+    answered('firstoffline')
+    await next.waitForFunction(PERSIST('saved to server'))
+    await next.waitForFunction(NOTICE('Did not send edits this browser kept'))
+    await expect.poll(() => next.inputValue(NOTE)).toBe('typed on another machine')
+    await sleep(1000)
+    expect(onDisk('firstoffline').choices.why?.note).toBe('typed on another machine')
+    await ctx.close()
+  })
+
+  test('a page whose first read fails does not send a copy left by a closed tab over a later answer', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    const a = await ready(ctx, 'firstleft')
+    const b = await ready(ctx, 'firstleft')
+    await a.fill(NOTE, 'first')
+    await a.close({ runBeforeUnload: true })
+    await until(() => onDisk('firstleft').choices.why?.note === 'first')
+    await b.fill(NOTE, 'third, typed later in tab b')
+    await until(() => onDisk('firstleft').choices.why?.note === 'third, typed later in tab b')
+    await unanswered(ctx, 'firstleft')
+    await b.reload()
+    await b.waitForFunction(OFFLINE)
+    // That copy most likely reached the server, and may be behind it: it is not shown meanwhile.
+    expect(await b.inputValue(NOTE)).toBe('')
+    answered('firstleft')
+    await b.waitForFunction(PERSIST('saved to server'))
+    await sleep(1000)
+    expect(onDisk('firstleft').choices.why?.note).toBe('third, typed later in tab b')
+    await expect.poll(() => b.inputValue(NOTE)).toBe('third, typed later in tab b')
+    await ctx.close()
+  })
+
+  test('a page whose first read fails sends a kept edit once, also after a reload while still away', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'firstsent')
+    await unanswered(ctx, 'firstsent')
+    await page.fill(NOTE, 'typed offline here')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    const next = await open(ctx, 'firstsent')
+    await next.waitForFunction(OFFLINE)
+    await sleep(2500)
+    await next.reload()
+    await next.waitForFunction(OFFLINE)
+    expect(await next.inputValue(NOTE)).toBe('typed offline here')
+    answered('firstsent')
+    await until(() => onDisk('firstsent').choices.why?.note === 'typed offline here')
+    await next.waitForFunction(PERSIST('saved to server'))
+    expect(
+      await next.evaluate<string[]>(
+        `Object.keys(localStorage).filter((k) => k.startsWith('parley:answers:firstsent'))`,
+      ),
+    ).toEqual([])
+    await ctx.close()
+  })
+
+  const given = (note: string, at: string) => ({ why: { selected: [], note, at } })
+  const seed = (id: string, choices = {}) =>
+    writeFileSync(file(id), JSON.stringify({ ...emptyAnswers(id), updated: SENT, choices }))
+
+  test('an edit typed on a page that never reached the server survives a reload, over an earlier answer', async () => {
+    test.setTimeout(60_000)
+    seed('blind', given('on the server before', SENT))
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'blind')
+    const page = await open(ctx, 'blind')
+    await page.waitForFunction(OFFLINE)
+    await page.fill(NOTE, 'typed while away')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.reload()
+    await page.waitForFunction(OFFLINE)
+    expect(await page.inputValue(NOTE)).toBe('typed while away')
+    // Away from the page first, or its own retry could send the edit before the reload.
+    await page.goto('about:blank')
+    answered('blind')
+    await page.goto(`http://127.0.0.1:${port}/d/blind`)
+    await page.waitForFunction(NOTICE(KEPT))
+    await until(() => onDisk('blind').choices.why?.note === 'typed while away')
+    expect(await page.inputValue(NOTE)).toBe('typed while away')
+    await ctx.close()
+  })
+
+  test('an edit typed on a page that never reached the server gives way to an answer given after it', async () => {
+    test.setTimeout(60_000)
+    seed('blindlate', given('on the server before', SENT))
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'blindlate')
+    const page = await open(ctx, 'blindlate')
+    await page.waitForFunction(OFFLINE)
+    await page.fill(NOTE, 'typed while away')
+    await page.fill(HOW_NOTE, 'also typed while away')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    await sleep(1000)
+    const other = await browser!.newContext()
+    const there = await ready(other, 'blindlate')
+    await there.fill(NOTE, 'typed later elsewhere')
+    await until(() => onDisk('blindlate').choices.why?.note === 'typed later elsewhere')
+    await other.close()
+    answered('blindlate')
+    const next = await open(ctx, 'blindlate')
+    await next.waitForFunction(NOTICE('except where the answer has changed since'))
+    await until(() => onDisk('blindlate').choices.how?.ask === 'also typed while away')
+    expect(onDisk('blindlate').choices.why?.note).toBe('typed later elsewhere')
+    await ctx.close()
+  })
+
+  test('with no room in this browser, a kept edit that was sent is not sent again over a later one', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'blindfull')
+    await unanswered(ctx, 'blindfull')
+    await page.fill(NOTE, 'typed offline here')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    const next = await open(ctx, 'blindfull')
+    await next.waitForFunction(OFFLINE)
+    await next.evaluate(`Storage.prototype.setItem = () => { throw new Error('full') }`)
+    answered('blindfull')
+    await until(() => onDisk('blindfull').choices.why?.note === 'typed offline here')
+    await next.waitForFunction(PERSIST('saved to server'))
+    expect(
+      await next.evaluate<string[]>(
+        `Object.keys(localStorage).filter((k) => k.startsWith('parley:answers:blindfull'))`,
+      ),
+    ).toEqual([])
+    await ctx.close()
+  })
+
+  test('a page does not send its edits to a server of another folder on the same port', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'blindport')
+    const page = await open(ctx, 'blindport')
+    await page.waitForFunction(OFFLINE)
+    await page.fill(NOTE, 'typed while away')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    let asked = 0
+    let other = true
+    const sent: string[] = []
+    // The newest route goes first.
+    await ctx.route('**/a/blindport', (r) => {
+      if (!other) return r.continue()
+      if (r.request().method() !== 'GET') sent.push(r.request().method())
+      else asked++
+      return r.fulfill({
+        status: 200,
+        headers: { etag: '"1"', 'parley-folder': 'another', 'parley-seq': '0', 'parley-log': 'x' },
+        body: JSON.stringify(emptyAnswers('blindport')),
+      })
+    })
+    await until(() => asked > 1)
+    expect(sent).toEqual([])
+    expect(await page.evaluate<boolean>(OFFLINE)).toBe(true)
+    other = false
+    await until(() => onDisk('blindport').choices.why?.note === 'typed while away')
+    await ctx.close()
+  })
+
+  test('an edit made before a later answer elsewhere gives way to it, however long its page kept trying', async () => {
+    test.setTimeout(60_000)
+    // Both questions have an answer already. Only the one given after the edit stands.
+    seed('blindretry', {
+      why: { selected: [], note: 'why before', at: SENT },
+      how: { selected: [], ask: 'how before', at: SENT },
+    })
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'blindretry')
+    const page = await open(ctx, 'blindretry')
+    await page.waitForFunction(OFFLINE)
+    await page.fill(NOTE, 'typed first')
+    await page.fill(HOW_NOTE, 'typed first too')
+    await page.waitForFunction(`Number(document.querySelector('#persist').dataset.pushes) > 0`)
+    await sleep(500)
+    const other = await browser!.newContext()
+    const there = await ready(other, 'blindretry')
+    await there.fill(NOTE, 'typed later elsewhere')
+    await until(() => onDisk('blindretry').choices.why?.note === 'typed later elsewhere')
+    await other.close()
+    // The page fails again after that, and writes its copy again.
+    const pushes = `Number(document.querySelector('#persist').dataset.pushes)`
+    const before = await page.evaluate<number>(pushes)
+    await page.waitForFunction(`${pushes} > ${before}`)
+    await page.close()
+    answered('blindretry')
+    const next = await open(ctx, 'blindretry')
+    await next.waitForFunction(NOTICE('except where the answer has changed since'))
+    await until(() => onDisk('blindretry').choices.how?.ask === 'typed first too')
+    expect(onDisk('blindretry').choices.why?.note).toBe('typed later elsewhere')
+    expect(await next.inputValue(NOTE)).toBe('typed later elsewhere')
+    await ctx.close()
+  })
+
+  const TYPED = 'Did not send some of what you typed while the server was away'
+
+  test('what is typed on an open page before it reaches the server gives way to a later answer', async () => {
+    test.setTimeout(60_000)
+    seed('blindpage', { how: { selected: [], ask: 'how before', at: SENT } })
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'blindpage')
+    const page = await open(ctx, 'blindpage')
+    await page.waitForFunction(OFFLINE)
+    await page.fill(NOTE, 'typed first')
+    await page.fill(HOW_NOTE, 'typed over an earlier one')
+    await sleep(500)
+    const other = await browser!.newContext()
+    const there = await ready(other, 'blindpage')
+    await there.fill(NOTE, 'typed later elsewhere')
+    await until(() => onDisk('blindpage').choices.why?.note === 'typed later elsewhere')
+    await other.close()
+    answered('blindpage')
+    await page.waitForFunction(PERSIST('saved to server'))
+    await page.waitForFunction(NOTICE(TYPED))
+    await until(() => onDisk('blindpage').choices.how?.ask === 'typed over an earlier one')
+    expect(onDisk('blindpage').choices.why?.note).toBe('typed later elsewhere')
+    await expect.poll(() => page.inputValue(NOTE)).toBe('typed later elsewhere')
+    await ctx.close()
+  })
+
+  test("of two tabs that never reached the server, the later answer is sent, also a closed tab's", async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'blindtabs')
+    const a = await open(ctx, 'blindtabs')
+    const b = await open(ctx, 'blindtabs')
+    await a.waitForFunction(OFFLINE)
+    await b.waitForFunction(OFFLINE)
+    await a.fill(NOTE, 'typed first in a')
+    await sleep(500)
+    await b.fill(NOTE, 'typed later in b')
+    await b.waitForFunction(
+      `Object.values(localStorage).some((v) => v.includes('typed later in b'))`,
+    )
+    await b.close()
+    answered('blindtabs')
+    await a.waitForFunction(PERSIST('saved to server'))
+    await a.waitForFunction(NOTICE(TYPED))
+    expect(onDisk('blindtabs').choices.why?.note).toBe('typed later in b')
+    // A field in use is never rewritten: the words that were not sent are still there to copy.
+    expect(await a.inputValue(NOTE)).toBe('typed first in a')
+    await ctx.close()
+  })
+
+  test('an answer written between the first read and the save is not written over by a kept edit', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'blindraced')
+    await unanswered(ctx, 'blindraced')
+    await page.fill(NOTE, 'typed offline here')
+    await page.fill(HOW_NOTE, 'also typed offline')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    let raced = 0
+    await ctx.route('**/a/blindraced', (r) => {
+      if (gone.has('blindraced')) return r.abort()
+      if (r.request().method() === 'PUT' && raced++ === 0)
+        seed('blindraced', given('written meanwhile', new Date().toISOString()))
+      return r.continue()
+    })
+    const next = await open(ctx, 'blindraced')
+    await next.waitForFunction(OFFLINE)
+    answered('blindraced')
+    await until(() => onDisk('blindraced').choices.how?.ask === 'also typed offline')
+    expect(raced).toBe(2)
+    expect(onDisk('blindraced').choices.why?.note).toBe('written meanwhile')
+    await expect.poll(() => next.inputValue(NOTE)).toBe('written meanwhile')
+    await ctx.close()
+  })
+
+  test('an edit lost on leaving is sent, also when an answer is written just before its save', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'leftraced')
+    let raced = 0
+    let left = false
+    await ctx.route('**/a/leftraced', (r) => {
+      const put = r.request().method() === 'PUT'
+      if (gone.has('leftraced') || (put && !left)) return r.abort()
+      if (put && raced++ === 0)
+        seed('leftraced', { how: { selected: [], ask: 'written meanwhile', at: SENT } })
+      return r.continue()
+    })
+    await page.fill(NOTE, 'typed just before leaving')
+    await page.goto('about:blank')
+    gone.add('leftraced')
+    left = true
+    const next = await open(ctx, 'leftraced')
+    await next.waitForFunction(OFFLINE)
+    expect(await next.evaluate<string>(`JSON.stringify(localStorage)`)).toMatch(
+      /left[^a-z]+true.*typed just before leaving|typed just before leaving.*left[^a-z]+true/,
+    )
+    answered('leftraced')
+    await until(() => onDisk('leftraced').choices.why?.note === 'typed just before leaving')
+    expect(raced).toBe(2)
+    expect(onDisk('leftraced').choices.how?.ask).toBe('written meanwhile')
+    await ctx.close()
+  })
+
+  test('a file with an entry that is no comment keeps no edit back, once it is repaired', async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'blindnull')
+    await unanswered(ctx, 'blindnull')
+    await page.fill(NOTE, 'typed offline here')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    const broken = { ...emptyAnswers('blindnull'), updated: SENT, comments: [null] }
+    writeFileSync(file('blindnull'), JSON.stringify(broken))
+    const next = await open(ctx, 'blindnull')
+    await next.waitForFunction(OFFLINE)
+    answered('blindnull')
+    await next.waitForFunction(
+      `document.querySelector('#persist').textContent.includes('is broken')`,
+    )
+    await next.fill(HOW_NOTE, 'typed while broken')
+    await sleep(500)
+    writeFileSync(file('blindnull'), JSON.stringify({ ...broken, comments: [COMMENT] }))
+    await until(() => onDisk('blindnull').choices.how?.ask === 'typed while broken')
+    expect(onDisk('blindnull').choices.why?.note).toBe('typed offline here')
+    expect(onDisk('blindnull').comments.map((c) => c.id)).toEqual(['c1'])
+    await ctx.close()
+  })
+
+  test('an edit of an answer cleared elsewhere meanwhile does not bring it back', async () => {
+    test.setTimeout(60_000)
+    seed('blindcleared', given('on the server before', SENT))
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'blindcleared')
+    await unanswered(ctx, 'blindcleared')
+    await page.fill(NOTE, 'edited offline')
+    await page.fill(HOW_NOTE, 'typed offline here')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    const next = await open(ctx, 'blindcleared')
+    await next.waitForFunction(OFFLINE)
+    expect(await next.inputValue(NOTE)).toBe('edited offline')
+    await next.fill(NOTE, 'edited again while away')
+    await sleep(500)
+    seed('blindcleared')
+    answered('blindcleared')
+    await until(() => onDisk('blindcleared').choices.how?.ask === 'typed offline here')
+    await next.waitForFunction(NOTICE(TYPED))
+    expect(onDisk('blindcleared').choices.why).toBeUndefined()
+    await ctx.close()
+  })
+
+  test('a comment removed elsewhere stays removed when a page that was away had edited it', async () => {
+    test.setTimeout(60_000)
+    const draft = { id: 'c1', node: 'intro', text: 'before', at: SENT }
+    const base = { ...emptyAnswers('blindremoved'), updated: SENT, comments: [draft] }
+    const mine = {
+      ...base,
+      updated: new Date().toISOString(),
+      comments: [
+        { ...draft, text: 'edited while away' },
+        { id: 'c2', node: 'intro', text: 'new while away', at: new Date().toISOString() },
+      ],
+    }
+    seed('blindremoved')
+    const ctx = await browser!.newContext()
+    // The copy such a page keeps, laid over a server that no longer has the comment.
+    const copy = { answers: mine, base, version: null, left: false, blind: true, kept: Date.now() }
+    await ctx.addInitScript(
+      `if (!sessionStorage.once) { sessionStorage.once = 1; localStorage.setItem('parley:answers:blindremoved:x', ${JSON.stringify(JSON.stringify(copy))}) }`,
+    )
+    await open(ctx, 'blindremoved')
+    await until(() => onDisk('blindremoved').comments.length > 0)
+    expect(onDisk('blindremoved').comments.map((c) => c.id)).toEqual(['c2'])
+    await ctx.close()
+  })
+
+  /** A context whose saves of id fail once \`lost\` is set, after a page that kept an edit and closed. */
+  const withKept = async (id: string) => {
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, id)
+    await unanswered(ctx, id)
+    await page.fill(NOTE, 'from the visit before')
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    await page.close()
+    const saves = { lost: true, tried: 0 }
+    await ctx.route(`**/a/${id}`, (r) => {
+      if (gone.has(id)) return r.abort()
+      if (r.request().method() !== 'PUT' || !saves.lost) return r.continue()
+      saves.tried++
+      return r.abort()
+    })
+    return { ctx, saves }
+  }
+
+  test('an edit over a kept one is the one sent, when the save after the first read failed', async () => {
+    test.setTimeout(60_000)
+    const { ctx, saves } = await withKept('takenedit')
+    const page = await open(ctx, 'takenedit')
+    await page.waitForFunction(OFFLINE)
+    answered('takenedit')
+    await until(() => saves.tried > 0)
+    await page.waitForFunction(PERSIST('saved in this browser'))
+    const pushes = `Number(document.querySelector('#persist').dataset.pushes)`
+    const before = await page.evaluate<number>(pushes)
+    await page.fill(NOTE, 'changed since')
+    await page.waitForFunction(`${pushes} > ${before}`)
+    await page.waitForFunction(
+      `Object.values(localStorage).some((v) => v.includes('changed since'))`,
+    )
+    await sleep(300)
+    await page.close()
+    saves.lost = false
+    const next = await ready(ctx, 'takenedit')
+    await until(() => onDisk('takenedit').choices.why?.note === 'changed since')
+    expect(await next.inputValue(NOTE)).toBe('changed since')
+    await ctx.close()
+  })
+
+  test("a page that sends another tab's kept edit leaves what that tab kept since", async () => {
+    test.setTimeout(60_000)
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'takentab')
+    const b = await open(ctx, 'takentab')
+    await b.waitForFunction(OFFLINE)
+    await b.fill(NOTE, 'kept by b')
+    await b.waitForFunction(`Number(document.querySelector('#persist').dataset.pushes) > 0`)
+    // Tab a reads the server's answers, and its save is held while b keeps more and closes.
+    let release = () => {}
+    const held = new Promise<void>((done) => (release = done))
+    let out = false
+    let reads = 0
+    const a = cspSafe(await ctx.newPage())
+    await a.route('**/a/takentab', async (r) => {
+      if (r.request().method() === 'GET' && reads++ === 0) return r.abort()
+      if (r.request().method() === 'PUT') {
+        out = true
+        await held
+      }
+      return r.continue()
+    })
+    await a.goto(`http://127.0.0.1:${port}/d/takentab`)
+    await until(() => out)
+    await b.fill(HOW_NOTE, 'kept by b later')
+    await b.waitForFunction(
+      `Object.values(localStorage).some((v) => v.includes('kept by b later'))`,
+    )
+    await b.close()
+    release()
+    await until(() => onDisk('takentab').choices.why?.note === 'kept by b')
+    await a.waitForFunction(PERSIST('saved to server'))
+    answered('takentab')
+    await ready(ctx, 'takentab')
+    await until(() => onDisk('takentab').choices.how?.ask === 'kept by b later')
+    await ctx.close()
+  })
+
+  test('an untouched page keeps nothing while away, and names a broken answers file once the server is back', async () => {
+    test.setTimeout(60_000)
+    writeFileSync(file('blindidle'), '{ "half": ')
+    const ctx = await browser!.newContext()
+    await unanswered(ctx, 'blindidle')
+    const page = await open(ctx, 'blindidle')
+    await page.waitForFunction(OFFLINE)
+    await page.evaluate(`Storage.prototype.setItem = () => { throw new Error('full') }`)
+    await sleep(2500)
+    expect(
+      await page.evaluate<string>(`document.querySelector('#persist').className`),
+    ).not.toContain('lost')
+    expect(
+      await page.evaluate<string[]>(
+        `Object.keys(localStorage).filter((k) => k.startsWith('parley:answers:blindidle'))`,
+      ),
+    ).toEqual([])
+    answered('blindidle')
+    await page.waitForFunction(BROKEN_PILL('it is not JSON'))
+    // The server answers: the file is what is wrong, not the connection.
+    await page.waitForFunction(`!(${OFFLINE})`)
+    seed('blindidle', given('repaired', SENT))
+    await page.waitForFunction(PERSIST('saved to server'))
+    await expect.poll(() => page.inputValue(NOTE)).toBe('repaired')
     await ctx.close()
   })
 

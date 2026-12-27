@@ -42,6 +42,8 @@ const GLYPHS = {
   rail: '<rect x="2" y="3" width="12" height="10" rx="1.5"/><path d="M11.5 3v10"/>',
   hover:
     '<rect x="2" y="3" width="12" height="10" rx="1.5" stroke-dasharray="2.2 1.8"/><path d="M7 6l4 2-1.8.7L8.5 10.5z"/>',
+  offline: `<path d="M2 6.4a8.6 8.6 0 0 1 12 0M4.5 9a5 5 0 0 1 7 0M3 13.5L13 2.5"/><circle cx="8" cy="11.6" r="1.1" ${DOT}/>`,
+  file: '<path d="M4 2.5h5l3 3v8H4zM9 2.5v3h3"/>',
   pencil: '<path d="M3 13l1-3.5L10.5 3 13 5.5 6.5 12z"/>',
 } as const
 export type Glyph = keyof typeof GLYPHS

@@ -87,7 +87,9 @@ export const NOTICE_JS = `\
   function streamDown(on) {
     // A failed reconnect inside the wait keeps the first drop's timer.
     if (on) { if (!away && !awayTimer) awayTimer = setTimeout(() => { awayTimer = 0; setAway(true); }, AWAY_MS); return; }
-    clearTimeout(awayTimer); awayTimer = 0; setAway(false);
+    clearTimeout(awayTimer); awayTimer = 0;
+    // A stream alone does not show that the server has this document.
+    if (met) setAway(false);
   }
   function setAway(on) {
     if (away === on) return;
@@ -95,6 +97,7 @@ export const NOTICE_JS = `\
     const s = $('#away');
     s.textContent = on ? "Can't reach the server. Your answers are kept in this browser. Send and Finish review queue until it is back." : '';
     s.hidden = !on;
+    drawHealth();
     // Whether an agent listens is not known while the server is away.
     if (hosted) $('#listener').hidden = on;
     if (on) delete document.body.dataset.agent;

@@ -4,11 +4,13 @@
  */
 import { join } from 'node:path'
 
+import { versionLine } from './build-info.ts'
 import { shortArg } from './cli-path.ts'
 import { escapeHtml } from './doc.ts'
 import { CORNER_JS, cornerHtml, FOLD_JS, SHARED_CSS } from './page/corner.ts'
 import { SPRITE_HTML } from './page/icons.ts'
 import { minifyCss, minifyJs } from './page/minify.ts'
+import { STALE_SERVER } from './page/orientation.ts'
 import { KEPT_JS, PREFS_JS, PREFS_JSON } from './page/preferences.ts'
 import { SCALE_CSS, scaleCss } from './page/scale.ts'
 import { CSS } from './page/styles.ts'
@@ -110,6 +112,7 @@ h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
 .new::before { content: ''; width: 7px; height: 7px; border-radius: 50%; background: var(--accent); }
 .when { font: 11px var(--mono); }
 .empty { color: var(--muted); }
+.ver { margin: 28px 0 0; font-size: 12px; color: var(--muted); }
 @media (max-width: 720px) {
   .split { display: block; }
   .rail { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -167,12 +170,13 @@ function emptyMessage(dir: string, nested: Nested | undefined): string {
   return `No documents in this folder, but ${nestedMessage(dir, nested)}`
 }
 
-/** `show` keeps only the entries of one filter; anything else shows them all. */
+/** `show` keeps only the entries of one filter; anything else shows them all. `stale`: a newer build is on disk than the server runs. */
 export function indexPage(
   dir: string,
   entries: IndexEntry[],
   nested?: Nested,
   show?: string,
+  stale = false,
 ): string {
   const filter = FILTERS.find(([key]) => key === show)
   const states: readonly string[] | undefined = filter?.[2]
@@ -224,6 +228,7 @@ export function indexPage(
   <h1>${escapeHtml(title)}</h1>
   <p class="folder"><code>${escapeHtml(dir)}</code> · ${listed.length} document${listed.length === 1 ? '' : 's'}</p>
   <div class="cards">${rows || `<p class="empty">${escapeHtml(empty)}</p>`}</div>
+  <p class="ver">parley ${escapeHtml(versionLine())}${stale ? `. ${STALE_SERVER}` : ''}</p>
 </main>
 </div>
 ${SPRITE_HTML}

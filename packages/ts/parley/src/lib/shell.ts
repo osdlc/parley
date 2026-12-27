@@ -35,7 +35,13 @@ import { LIGHTBOX_HTML } from './page/lightbox.ts'
 import { LINE_HTML } from './page/marks.ts'
 import { PANES_BOOT_JS, renderNav } from './page/navigation.ts'
 import { panelBtn, RAILS_HTML } from './page/panels.ts'
-import { INTRO_HTML, type ServerInfo, SETTINGS_HTML, STALE_SERVER } from './page/orientation.ts'
+import {
+  ABOUT_LINK_HTML,
+  INTRO_HTML,
+  type ServerInfo,
+  SETTINGS_HTML,
+  STALE_SERVER,
+} from './page/orientation.ts'
 import { PALETTE_BTN_HTML, PALETTE_HTML } from './page/palette.ts'
 import { questionLink, renderQuestionBar, SEND_RULE_HTML } from './page/questions.ts'
 import { LAYOUT_PREF } from './page/preferences.ts'
@@ -81,6 +87,8 @@ export interface Page {
   questions: PlacedQuestion[]
   /** The server that renders the page, for About; a static page has none. */
   server?: ServerInfo | undefined
+  /** The id of the folder its server serves. A page that has it is a server's, also while none answers. */
+  folder?: string | undefined
   /** The answers a static copy starts from (`RenderOptions.answers`). */
   seed?: unknown
   /** The page never calls a server (`RenderOptions.static`). */
@@ -194,6 +202,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     ask: ASK_VALUE,
     seed: page.seed,
     ...(page.static ? { static: true } : {}),
+    ...(page.folder ? { served: page.folder } : {}),
     ...(page.base ? { base: page.base } : {}),
     version,
     shell,
@@ -236,7 +245,7 @@ function renderPageWith(page: Page, version: string, shell: string): string {
     state: `<span id="written" hidden></span>${LISTENER_HTML}${REVIEW_PROGRESS_HTML}<span id="persist" class="pill" title="Where answers are saved">…</span>`,
     actions: `${UNREAD_HTML}${SEND_ALL_HTML}<span class="grow"></span>${exportBtns}${REVIEW_STATE_HTML}`,
   })}
-  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML, rows: [LAYOUT_PREF] })}</div>
+  <div class="bar-right">${cornerHtml({ talk: TALK_HTML, tools: PALETTE_BTN_HTML + NAME_BUTTON_HTML + SHARE_BUTTON_HTML + SETTINGS_BTN_HTML, rows: [LAYOUT_PREF], foot: ABOUT_LINK_HTML })}</div>
 </header>
 ${FINISH_SHEET_HTML}
 ${SETTINGS_HTML(meta, page.server)}

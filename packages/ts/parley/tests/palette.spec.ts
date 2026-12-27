@@ -359,6 +359,8 @@ test.describe('About', () => {
       await page.waitForFunction(READY, undefined, WAIT)
       expect(await page.evaluate<string>(text('#about'))).toContain('A newer parley is on disk')
       expect(await page.evaluate<string>(text('#about'))).toContain(prog)
+      await page.goto(`http://127.0.0.1:${p}/`)
+      expect(await page.evaluate<string>(text('.ver'))).toContain('Restart it to use the new one')
       expect(errors).toEqual([])
       await context.close()
     } finally {
@@ -381,7 +383,8 @@ test.describe('About', () => {
     const about = await page.evaluate<string>(text('#about'))
     expect(about).toContain(`Version${PKG.version}`)
     expect(about).toContain('Buildsource')
-    expect(about).toContain('No server: a static page')
+    expect(about).toContain('Served byNo server')
+    expect(about).toContain('Static: a page with no server')
     expect(await page.evaluate<string>(text('#set-doc-where'))).toContain('in the file you export')
     await context.close()
   })

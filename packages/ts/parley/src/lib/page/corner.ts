@@ -12,13 +12,18 @@ export const FOLD_CLOSE = closeBtn('data-fold-close')
 
 /**
  * The corner island: a fold-out with the style, buttons, appearance, text size and density choices,
- * and a review page's own `rows` after them (its Layout).
+ * and a review page's own `rows` after them (its Layout) and `foot` under its tools (the version).
  * A review page puts its conversation button (`TALK_HTML`) before the fold-out's button and its
  * tools (search, name, share, Settings) under the choices.
  */
-export function cornerHtml(page?: { talk: string; tools: string; rows?: Pref[] }): string {
+export function cornerHtml(page?: {
+  talk: string
+  tools: string
+  rows?: Pref[]
+  foot?: string
+}): string {
   const row = (p: Pref) => `<div class="corner-row"><span>${p.label}</span>${prefGroup(p)}</div>`
-  return `<section class="corner-island" id="corner" aria-label="${page ? 'Conversation and settings' : 'Settings'}"><div class="corner-bar">${page?.talk ?? ''}<button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="${page ? 'Style, appearance and tools' : 'Style and appearance'}">${ctl('sliders', 'View')}</button></div><div class="corner-more" id="corner-more" hidden>${[...PREFS, ...(page?.rows ?? [])].map(row).join('')}<div class="corner-tools">${page?.tools ?? ''}${FOLD_CLOSE}</div></div></section>`
+  return `<section class="corner-island" id="corner" aria-label="${page ? 'Conversation and settings' : 'Settings'}"><div class="corner-bar">${page?.talk ?? ''}<button type="button" class="corner-btn" id="corner-btn" aria-expanded="false" aria-controls="corner-more" title="${page ? 'Style, appearance and tools' : 'Style and appearance'}">${ctl('sliders', 'View')}</button></div><div class="corner-more" id="corner-more" hidden>${[...PREFS, ...(page?.rows ?? [])].map(row).join('')}<div class="corner-tools">${page?.tools ?? ''}${FOLD_CLOSE}</div>${page?.foot ?? ''}</div></section>`
 }
 
 /** The button kinds, a row of choices, and the corner island in Islands and in Bars. */

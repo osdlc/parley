@@ -16,10 +16,11 @@ export const THUMB_HTML = `<button type="button" class="thumb" id="thumb" data-t
 
 /**
  * The status island: a short count that folds out into the question meter, the open questions,
- * the save and listener state, and the actions (new replies, Send, Finish review).
+ * the save and listener state, and the actions (new replies, Send, Finish review). The mark beside
+ * the count shows only when the page is not live: offline, static, or an outdated server (`drawHealth`).
  */
 export function islandHtml(part: { meter: string; state: string; actions: string }): string {
-  return `<section class="island" id="island" aria-label="Review status"><button type="button" class="island-bar" id="island-bar" aria-expanded="false" aria-controls="island-more" aria-describedby="persist listener"><span class="island-n" id="island-n"></span><span class="island-new" id="island-new"></span></button><div class="island-more" id="island-more" hidden><div class="slot" data-live="qbar">${part.meter}</div><p class="island-talk" id="island-talk"></p><ul class="island-open" id="island-open"></ul><div class="island-state">${part.state}</div><div class="island-acts say">${part.actions}${FOLD_CLOSE}</div></div></section>`
+  return `<section class="island" id="island" aria-label="Review status"><div class="island-head"><button type="button" class="island-bar" id="island-bar" aria-expanded="false" aria-controls="island-more" aria-describedby="persist listener"><span class="island-n" id="island-n"></span><span class="island-new" id="island-new"></span></button><button type="button" class="bar-btn" id="health" aria-haspopup="dialog" title="" hidden>${ctl('offline', 'Offline')}</button></div><div class="island-more" id="island-more" hidden><div class="slot" data-live="qbar">${part.meter}</div><p class="island-talk" id="island-talk"></p><ul class="island-open" id="island-open"></ul><div class="island-state">${part.state}</div><div class="island-acts say">${part.actions}${FOLD_CLOSE}</div></div></section>`
 }
 
 /** The conversation's button, in the corner island. */
@@ -56,6 +57,11 @@ body:not(.nav-open) .top-title { width: 1px; height: 1px; overflow: hidden; clip
 .island { z-index: 10; left: calc(50% + var(--from-nav, 0px) - var(--from-conv, 0px)); transform: translateX(-50%); max-width: calc(100vw - 120px); transition: left .22s var(--ease); }
 .island.open { z-index: 14; max-width: calc(100vw - 16px); }
 .island-bar { display: flex; align-items: center; gap: 10px; max-width: 100%; height: 40px; margin: 0 auto; padding: 0 16px; overflow: hidden; border: 0; border-radius: 20px; background: transparent; color: inherit; font-size: 13px; white-space: nowrap; cursor: pointer; }
+/* The mark of a page that is not live, beside the count. */
+.island-head { display: flex; align-items: center; justify-content: center; min-width: 0; }
+.island-head .island-bar { flex: 0 1 auto; min-width: 0; margin: 0; }
+#health { margin-right: 6px; color: var(--warn-text); }
+#health[data-state="static"] { color: var(--muted); }
 /* Its words are redrawn as a field loses the focus to it; a press on a word would then be no click. */
 .island-bar > * { pointer-events: none; }
 .island-n { color: var(--muted); font-variant-numeric: tabular-nums; }
@@ -112,6 +118,7 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
   :root[data-style="bars"] .island { flex: 1; min-width: 0; display: flex; justify-content: center; }
   :root[data-style="bars"] .island-more { position: fixed; top: calc(var(--bar) + 6px); left: 8px; right: 8px; translate: none; width: auto; }
 }
+.island-head:has(#health:not([hidden])) .island-bar { padding-right: 6px; }
 @media (max-width: 599px) { .island-n .wide { display: none; } }
 /* With words on, the contents button is a pill, and a phone's status moves to a row of its own. */
 :root[data-buttons] .thumb { display: inline-flex; align-items: center; gap: 6px; width: auto; padding: 0 14px; border-radius: 20px; box-shadow: 0 0 0 1px var(--line); font-size: 13px; }

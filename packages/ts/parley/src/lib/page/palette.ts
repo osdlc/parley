@@ -95,7 +95,7 @@ export const PALETTE_JS = `\
     // The copies are links in Settings, which may be closed; a link click needs no visible parent.
     if (hosted) [['#dl-html', 'Download a copy of the page (.html)'], ['#dl-md', 'Download the markdown (.md)']].forEach(([sel, label]) => add('Command', label, () => $(sel).click()));
     add('Command', 'Settings', openSettings);
-    add('Command', 'About parley', () => { openSettings(); $('#about').scrollIntoView({ block: 'nearest' }); });
+    add('Command', 'About parley', openAbout);
     // Every Settings choice: a control there names its command in data-cmd.
     $$('#settings [data-cmd]').forEach((el) => { if (usable(el)) add('Setting', el.dataset.cmd, () => el.click(), el.matches('[aria-checked="true"], :checked') ? 'on' : ''); });
     if (usable(editorSel)) $$('option', editorSel).forEach((o) => { if (o.value !== 'root') add('Setting', 'Source links: ' + o.textContent, () => { editorSel.value = o.value; editorSel.dispatchEvent(new Event('change')); }, o.value === scheme ? 'on' : ''); });

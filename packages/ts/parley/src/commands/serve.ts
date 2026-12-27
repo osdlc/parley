@@ -23,7 +23,8 @@
  *                     a hash of the folder as parley-folder, which tells apart the browser copies
  *                     of two folders served on one port in turn. parley-file names the answers
  *                     file, parley-broken says why a save would be refused (the file's shape), and
- *                     parley-listening is 1 while a listener waits on the document
+ *                     parley-listening is 1 while a listener waits on the document, and parley-old is 1
+ *                     when a newer build is on disk than this server runs
  *   PUT  /a/<id>      the page's save: its answers, with If-Match set to the ETag it is based on. A
  *                     parley-cid header (the page and the CLI send one) names the change; one sent again
  *                     after it was stored gets 200 with the current answers and writes nothing, also on POST.
@@ -335,7 +336,8 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   let lanToken: string | undefined
   let lanPort = 0
   const lanSockets = new Set<Socket>()
-  const folderId = hash(dir).slice(0, 12)
+  // The real path: a restart that spells the folder another way still serves the same one.
+  const folderId = hash(realDir(dir)).slice(0, 12)
   // The person running parley: what the local page writes is theirs, and the agent's replies are
   // their agent's. Read on each use, so `parley me --name` takes effect without a restart.
   loadIdentity(dir)
@@ -576,22 +578,27 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
 
   // ---- listeners: which documents an agent waits on (lib/listener.ts), sent to every page on
   // connect and whenever it changes.
-  // The poll owns the state: a connecting page is told the poll's last answer, never a fresh read.
-  // A fresh read could say "on" just before the heartbeat stops, and the poll, seeing no change
-  // from its own last answer, would never correct it.
+  // The poll owns the state: a connecting page runs it, then is told its answer. A read beside it
+  // could say "on" just before the heartbeat stops, and the poll, seeing no change from its own
+  // last answer, would never correct it.
   let listeningOn = listeningDocs(dir)
   const keyOf = (on: Set<string>) => [...on].sort().join(' ')
+  // Whether a newer build is on disk goes with it, so an open page says so too.
+  let old = stale()
   let listening = keyOf(listeningOn)
   const listeningEvent = (on: Set<string>) =>
-    `data: ${JSON.stringify({ kind: 'listeners', on: [...on].sort() })}\n\n`
-  const listenerPoll = setInterval(() => {
+    `data: ${JSON.stringify({ kind: 'listeners', on: [...on].sort(), ...(old && { old }) })}\n\n`
+  const pollListeners = () => {
     const on = listeningDocs(dir)
     const key = keyOf(on)
-    if (key === listening) return
+    const nowOld = stale()
+    if (key === listening && nowOld === old) return
     listening = key
+    old = nowOld
     listeningOn = on
     for (const c of clients) c.write(listeningEvent(on))
-  }, LISTENER_POLL_MS)
+  }
+  const listenerPoll = setInterval(pollListeners, LISTENER_POLL_MS)
   listenerPoll.unref()
   /** Where a document's answers file is, as the page names it: from the project root when inside it. */
   const answersName = (id: string) => {
@@ -691,7 +698,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
       if (url.pathname === '/')
         return send(
           200,
-          indexPage(dir, ...indexArgs(), url.searchParams.get('show') ?? undefined),
+          indexPage(dir, ...indexArgs(), url.searchParams.get('show') ?? undefined, stale()),
           undefined,
           { 'content-security-policy': INDEX_CSP },
         )
@@ -710,6 +717,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
         })
         // retry: how soon the browser reconnects after a drop (its default is several seconds).
         res.write('retry: 2000\n: connected\n\n')
+        pollListeners()
         res.write(listeningEvent(listeningOn))
         clients.add(res)
         req.on('close', () => clients.delete(res))
@@ -879,6 +887,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
               updated: statSync(isMd(id) ? mdPath! : join(dir, `${id}.json`)).mtime,
               fileAt,
               base,
+              folder: folderId,
               // A LAN reviewer, or one through a host's server, sees the file's name, not the path
               // on this machine.
               server: program && {
@@ -905,6 +914,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
           ...brokenHeaders(id, text),
           'parley-folder': folderId,
           'parley-listening': listeningDocs(dir).has(id) ? '1' : '0',
+          'parley-old': stale() ? '1' : '0',
         })
       }
       if (area === 'log' && req.method === 'GET') {

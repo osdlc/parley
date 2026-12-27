@@ -4,6 +4,7 @@ import { describe, expect, test } from 'vitest'
 import { unreadReply } from '../src/lib/ack.ts'
 import type { ParleyDoc } from '../src/lib/compose.ts'
 import { emptyAnswers, type Answers, type Message, type Question } from '../src/lib/doc.ts'
+import { versionLine } from '../src/lib/build-info.ts'
 import { indexPage, sortEntries, type IndexEntry } from '../src/lib/index-page.ts'
 import { unreadReplies, waitsOn } from '../src/lib/waits.ts'
 
@@ -162,6 +163,12 @@ describe('the index page', () => {
     expect(html).toContain('<span class="new">3 new replies</span>')
     expect(html.match(/class="new"/g)).toHaveLength(1)
     expect(html).not.toContain('class="kind"')
+  })
+  test('the foot shows the version, and says when a newer build is on disk', () => {
+    expect(indexPage('/d', ENTRIES)).toContain(`<p class="ver">parley ${versionLine()}</p>`)
+    expect(indexPage('/d', ENTRIES, undefined, undefined, true)).toContain(
+      'A newer parley is on disk',
+    )
   })
   test('show keeps one state; an unknown show lists everything', () => {
     expect(ids(indexPage('/d', ENTRIES, undefined, 'you'))).toEqual(['you-new', 'bad', 'you-old'])
