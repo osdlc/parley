@@ -145,6 +145,9 @@ test.describe('the page keeps every edit', () => {
     'landedlater',
     'repairopen',
     'repairedit',
+    'leftlanded',
+    'leftbroken',
+    'typedearly',
   )
   const TABS = Array.from({ length: 7 }, (_, i) => `tab${i}`)
   const LIVE = ['hidden', 'refused', 'handover', 'lockhidden']
@@ -1278,6 +1281,116 @@ test.describe('the page keeps every edit', () => {
       expect(await next.inputValue(NOTE)).toBe(later)
       await ctx.close()
     })
+
+  test('an edit that only the save made on leaving stored does not come back once removed elsewhere', async () => {
+    test.setTimeout(60_000)
+    seenAll('leftlanded')
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'leftlanded')
+    await sleep(500)
+    // The save that is out is lost; the one sent on leaving arrives.
+    await page.evaluate(`(() => {
+      const real = window.fetch; window.__saves = 0;
+      window.fetch = (url, init) =>
+        init && init.method === 'PUT' && window.__saves++ === 0 ? new Promise(() => {}) : real(url, init);
+    })()`)
+    await page.fill(NOTE, 'typed just before closing')
+    await page.waitForFunction('window.__saves > 0')
+    await page.close({ runBeforeUnload: true })
+    await until(() => onDisk('leftlanded').choices.why?.note === 'typed just before closing')
+    const other = await browser!.newContext()
+    const there = await ready(other, 'leftlanded')
+    await there.fill(NOTE, '')
+    await until(() => !onDisk('leftlanded').choices.why?.note)
+    await other.close()
+    const next = await ready(ctx, 'leftlanded')
+    await sleep(1000)
+    expect(onDisk('leftlanded').choices.why?.note ?? '').toBe('')
+    expect(await next.inputValue(NOTE)).toBe('')
+    await ctx.close()
+  })
+
+  /** What a page keeps in this browser: `note` typed over the answers in `body`. */
+  const keptCopy = (body: object, note: string, over: object) =>
+    JSON.stringify({
+      answers: { ...body, choices: given(note, SENT) },
+      base: body,
+      left: false,
+      blind: false,
+      kept: Date.now(),
+      ...over,
+    })
+  /** Where the server is for `id`, as a page keeps it. */
+  const at = async (id: string) => {
+    const r = await fetch(`http://127.0.0.1:${port}/a/${id}`)
+    return {
+      version: r.headers.get('etag'),
+      seq: Number(r.headers.get('parley-seq')),
+      logId: r.headers.get('parley-log'),
+      folder: r.headers.get('parley-folder'),
+    }
+  }
+
+  test('an edit left just as the answers file broke is sent once the file is repaired', async () => {
+    test.setTimeout(60_000)
+    seenAll('leftbroken')
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'leftbroken')
+    const body = onDisk('leftbroken')
+    // Its save on leaving was refused: the file was broken by then.
+    const copy = keptCopy(body, 'typed before leaving', {
+      ...(await at('leftbroken')),
+      left: true,
+      leave: 'refused-save',
+    })
+    await page.evaluate(
+      `localStorage.setItem('parley:answers:leftbroken:gone', ${JSON.stringify(copy)})`,
+    )
+    const how = { selected: 'x', at: SENT }
+    writeFileSync(file('leftbroken'), JSON.stringify({ ...body, choices: { how } }))
+    await page.reload()
+    await page.waitForFunction(
+      `document.querySelector('#persist').textContent.includes('is broken')`,
+    )
+    expect(await page.inputValue(NOTE)).toBe('typed before leaving')
+    writeFileSync(file('leftbroken'), JSON.stringify(body))
+    await until(() => onDisk('leftbroken').choices.why?.note === 'typed before leaving')
+    await ctx.close()
+  })
+
+  test('while a load asks after a kept save, what is typed stays, and so does a copy written again', async () => {
+    test.setTimeout(60_000)
+    seenAll('typedearly')
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'typedearly')
+    const body = onDisk('typedearly')
+    const where = await at('typedearly')
+    const key = 'parley:answers:typedearly:other'
+    const copy = (note: string) => keptCopy(body, note, { ...where, sent: body, cid: 'lost-save' })
+    await page.evaluate(`localStorage.setItem('${key}', ${JSON.stringify(copy('first'))})`)
+    // Another writer since, so the version alone does not tell.
+    writeFileSync(file('typedearly'), JSON.stringify({ ...body, summary: 'elsewhere' }))
+    let asked: Route | undefined
+    await ctx.route('**/log/typedearly*', (r) => {
+      if (asked) return r.continue()
+      asked = r
+    })
+    await page.reload()
+    await until(() => asked !== undefined)
+    await showQuestions(page)
+    await page.fill(HOW_NOTE, 'typed while loading')
+    await sleep(400)
+    const newer = copy('typed again in the other tab')
+    await page.evaluate(`localStorage.setItem('${key}', ${JSON.stringify(newer)})`)
+    await asked!.continue()
+    await until(() => {
+      const c = onDisk('typedearly').choices
+      return (c.how?.note ?? c.how?.ask) === 'typed while loading' && c.why?.note === 'first'
+    })
+    expect(onDisk('typedearly').summary).toBe('elsewhere')
+    expect(await page.evaluate<string>(`localStorage.getItem('${key}')`)).toBe(newer)
+    await ctx.close()
+  })
 
   /** Answers the server refuses to save over: `selected` is text where a list belongs. */
   const misshapen = (id: string) => ({

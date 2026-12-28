@@ -27,7 +27,10 @@ interface Harness {
   persist: { textContent: string }
 }
 
-function harness(respond: (n: number, body: Json) => Response = () => new Response('{}')): Harness {
+function harness(
+  respond: (n: number, body: Json) => Response = () => new Response('{}'),
+  withHeld: (a: Json) => Json = (a) => a, // no thread's deletion is waiting on its Undo
+): Harness {
   const puts: Harness['puts'] = []
   const el = () => ({
     dataset: {} as Record<string, string>,
@@ -38,6 +41,7 @@ function harness(respond: (n: number, body: Json) => Response = () => new Respon
   const els = new Map<string, ReturnType<typeof el>>()
   const $ = (s: string) => els.get(s) ?? els.set(s, el()).get(s)!
   const env = {
+    withHeld,
     DATA: { doc: 'demo' },
     KEY: 'parley:answers:demo',
     TAB: 'tab',
@@ -56,13 +60,12 @@ function harness(respond: (n: number, body: Json) => Response = () => new Respon
   }
   const h = new Function(
     'env',
-    `let { DATA, KEY, TAB, $, localStorage, fetch } = env;
+    `let { DATA, KEY, TAB, $, localStorage, fetch, withHeld } = env;
     const setTimeout = () => ++env.timers, clearTimeout = () => {}, addEventListener = () => {};
     let answers = {}, hosted = true, server = true, savedAt = 0;
     const BASE = '';
     const window = {};
     const rid = () => String(Math.random());
-    const withHeld = (a) => a; // no thread's deletion is waiting on its Undo
     ${HELPERS}
     ${SYNC_JS}
     return {
@@ -426,4 +429,25 @@ describe('sendAnswers', () => {
     expect(h.answers.choices['__proto__'].selected).toEqual(['b'])
     expect(h.answers.seen.constructor).toBe('hc')
   })
+})
+
+test('after a 409, a page with nothing to send stops, but a draft whose deletion can be undone is sent', async () => {
+  const theirs = answers({ summary: 'repaired' })
+  const respond = (n: number, body: Json) =>
+    n === 1
+      ? Response.json(theirs, { status: 409, headers: { etag: '"2"' } })
+      : Response.json(body, { headers: { etag: '"3"' } })
+  const idle = harness(respond)
+  idle.answers = answers()
+  idle.setServer(answers(), '"1"')
+  expect(await idle.sendAnswers()).toBe(true)
+  expect(idle.puts.length).toBe(1)
+  expect(idle.answers.summary).toBe('repaired')
+
+  const held = harness(respond, (a) => ({ ...a, comments: [...a.comments, comment('draft')] }))
+  held.answers = answers()
+  held.setServer(answers(), '"1"')
+  expect(await held.sendAnswers()).toBe(true)
+  expect(held.puts.map((p) => p.body.comments.length)).toEqual([1, 1])
+  expect(held.puts[1]!.body.summary).toBe('repaired')
 })

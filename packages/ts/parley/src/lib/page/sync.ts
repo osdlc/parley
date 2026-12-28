@@ -27,30 +27,30 @@ export const SYNC_JS = `\
   // when it was written, and left marks a copy made on leaving while the server was up, whose
   // keepalive save most likely landed. blind marks one from a page that had not read the server's
   // answers yet: its base is what the page showed, which the server need not ever have had. sent is
-  // the save that was out, with its cid and the log position it was based on: whether it arrived is
-  // not known until the next load asks (settle).
+  // the save that was out, with its cid, and leave the cid of the save made on leaving. Whether they
+  // arrived is not known until the next load asks the log, from seq in logId (settle).
   const MINE = KEY + ':' + TAB;
   const COPY_MAX_AGE = 7 * 864e5;
   let inFlight = null, folder = null;
   /** Keep the answers in this browser; false when the browser refuses (storage full or blocked). */
-  function keepLocal(left = false) {
-    try { localStorage.setItem(MINE, JSON.stringify({ answers, base: serverCopy, version: serverVersion, ...(inFlight && { sent: inFlight, cid: saveCid, seq, logId }), folder, left, blind: hosted && !serverVersion, kept: Date.now() })); return true; } catch { return false; }
+  function keepLocal(left = false, leave = null) {
+    try { localStorage.setItem(MINE, JSON.stringify({ answers, base: serverCopy, version: serverVersion, seq, logId, leave, ...(inFlight && { sent: inFlight, cid: saveCid }), folder, left, blind: hosted && !serverVersion, kept: Date.now() })); return true; } catch { return false; }
   }
   function dropLocal() { try { localStorage.removeItem(MINE); } catch {} }
   /**
-   * The copies earlier page loads kept for this document, oldest first, and their keys. Any
+   * The copies earlier page loads kept for this document, oldest first, and each key with its text. Any
    * document's copy older than COPY_MAX_AGE is removed, and so is one with no kept time. A copy
    * without a base is dropped.
    */
   function localCopies() {
-    const copies = [], keys = [], old = [];
+    const copies = [], names = [], keys = [], old = [];
     try {
       for (let i = 0; i < localStorage.length; i++) {
         const k = localStorage.key(i);
-        if (k && k.startsWith(KEY + ':') && k !== MINE) keys.push(k);
+        if (k && k.startsWith(KEY + ':') && k !== MINE) names.push(k);
         else if (k && k.startsWith('parley:answers:') && k !== MINE) try { const c = JSON.parse(localStorage.getItem(k)); if (!(Date.now() - c.kept < COPY_MAX_AGE)) old.push(k); } catch { old.push(k); }
       }
-      for (const k of keys) try { const c = JSON.parse(localStorage.getItem(k)); if (c && c.answers && c.base && Date.now() - c.kept < COPY_MAX_AGE) copies.push({ ...c, key: k }); } catch {}
+      for (const k of names) try { const text = localStorage.getItem(k); keys.push([k, text]); const c = JSON.parse(text); if (c && c.answers && c.base && Date.now() - c.kept < COPY_MAX_AGE) copies.push({ ...c, key: k }); } catch {}
     } catch {}
     forget(old);
     copies.sort((a, b) => String(a.answers.updated).localeCompare(String(b.answers.updated)));
@@ -60,31 +60,37 @@ export const SYNC_JS = `\
   function ourCopies() {
     const { copies, keys } = localCopies();
     const other = new Set(copies.filter((c) => c.folder && folder && c.folder !== folder).map((c) => c.key));
-    return { copies: copies.filter((c) => !other.has(c.key)), keys: keys.filter((k) => !other.has(k)) };
+    return { copies: copies.filter((c) => !other.has(c.key)), keys: keys.filter(([k]) => !other.has(k)) };
   }
   // Copies the first read took up, by key and text, to forget once the server or this page's own
   // copy has what they hold. One its tab has written again since is not forgotten.
   let taken = [];
   const copyText = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
-  function forgetTaken() { forget(taken.filter(([k, text]) => copyText(k) === text).map(([k]) => k)); taken = []; }
+  function forgetRead(keys) { forget(keys.filter(([k, text]) => copyText(k) === text).map(([k]) => k)); }
+  function forgetTaken() { forgetRead(taken); taken = []; }
   function forget(keys) { for (const k of keys) try { localStorage.removeItem(k); } catch {} }
   /**
-   * The copies, checked against the server's answers theirs, read in the response r. A copy with a
-   * save out when it was written is based on that save if it arrived, else on what came before it.
-   * It arrived when the log has its cid, which holds also where theirs has changed since, or when
-   * theirs has all of it, as when the log no longer goes back that far.
+   * The copies, checked against the server's answers theirs, read in the response r. A copy is
+   * based on the last of its saves that arrived, else on what came before them. A save arrived when
+   * the log has its cid, which holds also where theirs has changed since. The save that was out
+   * also counts as arrived when theirs has all of it. A left copy stays left only when the log no
+   * longer goes back far enough to tell.
    */
   function settle(copies, theirs, r) {
     return Promise.all(copies.map(async (c) => {
-      if (!c.sent || c.version === r.headers.get('etag')) return c;
-      let arrived = false;
+      if (!(c.sent || c.leave) || c.version === r.headers.get('etag')) return c;
+      let ops = [], known = false;
       try {
         const l = await fetch(BASE + '/log/' + DATA.doc + '?after=' + c.seq + '&log=' + encodeURIComponent(c.logId));
         // One that landed after theirs was read is not in it.
-        if (fromHome(l)) arrived = ((await l.json()).ops || []).some((o) => o.cid === c.cid && o.seq <= Number(r.headers.get('parley-seq')));
+        if (fromHome(l)) { const j = await l.json(); known = !j.reset && !j.more; ops = (j.ops || []).filter((o) => o.seq <= Number(r.headers.get('parley-seq'))); }
       } catch {}
-      try { arrived = arrived || sameContent(mergeAnswers(adopt(cloneJson(c.base)), adopt(cloneJson(c.sent)), theirs), theirs, false); } catch {}
-      return arrived ? { ...c, base: c.sent } : c;
+      const logged = (cid) => !!cid && ops.some((o) => o.cid === cid);
+      const left = c.left && !known;
+      if (logged(c.leave)) return { ...c, left, base: c.answers };
+      let arrived = logged(c.cid);
+      if (c.sent && !arrived) try { arrived = sameContent(mergeAnswers(adopt(cloneJson(c.base)), adopt(cloneJson(c.sent)), theirs), theirs, false); } catch {}
+      return { ...c, left, base: arrived ? c.sent : c.base };
     }));
   }
   /**
@@ -110,18 +116,22 @@ export const SYNC_JS = `\
     // A static copy carries the answers it was downloaded with; a server's copy replaces them.
     if (DATA.seed) try { answers = adopt(cloneJson(DATA.seed)); } catch {}
     const start = cloneJson(answers);
-    let found = null;
+    let found = null, typed = false;
     if (!DATA.static) try {
       const r = await fetch(BASE + '/a/' + DATA.doc, { headers: { accept: 'application/json' } });
       // An answers file that does not parse, or that a save would be refused for, is still the
       // server's: keep the answers in this browser and retry until it is repaired.
       if (fromHome(r)) {
-        greet(r);
+        folder = r.headers.get('parley-folder');
+        // Nothing is pushed before greet: what is typed until then goes over the server's answers, and is saved below.
         try {
           const theirs = adopt(await readAnswers(r)), ours = ourCopies();
-          found = { copies: await settle(ours.copies, theirs, r), keys: ours.keys };
-          answers = theirs; took(r, cloneJson(answers)); server = !broken;
+          const copies = await settle(ours.copies, theirs, r);
+          typed = !sameContent(answers, start);
+          answers = typed ? mergeAnswers(start, answers, theirs) : theirs;
+          took(r, cloneJson(theirs)); server = !broken; found = { copies, keys: ours.keys };
         } catch {}
+        greet(r);
         if (!server) retryLater();
       }
     } catch {}
@@ -129,14 +139,15 @@ export const SYNC_JS = `\
     if (!hosted && DATA.served && location.protocol !== 'file:') { hosted = true; folder = DATA.served; setAway(true); retryLater(); }
     body.classList.toggle('static', !hosted); placeExport();
     const { copies, keys } = found || ourCopies();
-    if (server) { replay(copies); forget(keys); }
+    if (server) { replay(copies); forgetRead(keys); }
     else if (serverVersion) {
       // The server gave its answers but refuses a save until the file is repaired. They stay the
-      // base, so that only edits go over the repair. A copy that cannot be laid over them stays.
+      // base, so that only edits go over the repair. A copy that cannot be laid over them, or
+      // whose save may have arrived, stays.
       let dropped = false, all = true;
-      for (const c of copies) try { if (!(c.left && c.version !== serverVersion) && !lay(c)) dropped = true; } catch { all = false; }
+      for (const c of copies) try { if (c.left && c.version !== serverVersion) all = false; else if (!lay(c)) dropped = true; } catch { all = false; }
       if (dropped) notice('Did not send some ' + KEPT + ': those answers have changed since');
-      if (all && (!copies.length || keepLocal())) forget(keys);
+      if (all && (!copies.length || keepLocal())) forgetRead(keys);
     } else {
       // No server copy to check them against: this page's answers are the copies, newest last.
       // One left while the server was up most likely landed, and may be behind the server: the first read decides.
@@ -145,10 +156,11 @@ export const SYNC_JS = `\
       if (hosted) serverCopy = adopt(cloneJson(answers));
       else {
         serverCopy = adopt(cloneJson(copies.length ? copies[copies.length - 1].base : start));
-        if (!copies.length || keepLocal()) forget(keys);
+        if (!copies.length || keepLocal()) forgetRead(keys);
       }
     }
     setPersist(server);
+    if (typed) save();
     if (hosted) listen();
   }
   const KEPT = 'edits this browser kept from your last visit';
@@ -420,7 +432,7 @@ export const SYNC_JS = `\
         // Whether a left copy still counts is decided here, by the version it was based on; a later write does not change it.
         first = { copies: copies.filter((c) => !c.left || c.version === serverVersion).map((c) => ({ ...c, left: false })), page };
         layFirst(theirs);
-        taken = keys.map((k) => [k, copyText(k)]);
+        taken = keys;
         send = !!broken || !sameContent(answers, theirs, false);
       }
       for (let tries = 0; send; tries++) {
@@ -442,7 +454,7 @@ export const SYNC_JS = `\
         if (r.status === 409 && tries < 8) {
           const theirs = adopt(await r.json());
           if (first) { took(r, theirs); layFirst(theirs); } else { answers = mergeAnswers(serverCopy, answers, theirs); took(r, theirs); }
-          if (!sameContent(answers, theirs)) continue;
+          if (!sameContent(withHeld(answers), theirs)) continue;
           clearTimeout(rereadTimer); rereadTimer = setTimeout(reread, 1500);
           break;
         }
@@ -638,8 +650,8 @@ export const SYNC_JS = `\
   /**
    * Leaving the page: an edit still in the save delay is sent now, with keepalive so the request
    * outlives the page, and kept in this browser for the next load in case the server refuses it.
-   * The copy is left, used next load only if the server's answers are still the version it was
-   * based on, when the server is up and not known to be away, no push is out and no answers event
+   * The next load asks the log whether that save arrived. When the log cannot tell, a copy that is
+   * left is used only if the server's answers are still the version it was based on. It is left when the server is up and not known to be away, no push is out and no answers event
    * came since the last read. Otherwise the keepalive may be refused, and the next load sends what
    * the server lacks.
    */
@@ -647,10 +659,11 @@ export const SYNC_JS = `\
     stopStream(); letGo();
     if (!dirty && !pushing) return;
     clearTimeout(timer);
-    keepLocal(server && !away && !pushing && !heard);
+    const leave = rid();
+    keepLocal(server && !away && !pushing && !heard, leave);
     if (!hosted || !serverVersion) return;
     const body = JSON.stringify(answers);
-    if (new Blob([body]).size < 32768) fetch(BASE + '/a/' + DATA.doc, { method: 'PUT', headers: { 'content-type': 'application/json', 'if-match': serverVersion, ...homeHeader(), ...(window.parleyWhoHeader ? window.parleyWhoHeader() : {}) }, body, keepalive: true }).catch(() => {});
+    if (new Blob([body]).size < 32768) fetch(BASE + '/a/' + DATA.doc, { method: 'PUT', headers: { 'content-type': 'application/json', 'if-match': serverVersion, 'parley-cid': leave, ...homeHeader(), ...(window.parleyWhoHeader ? window.parleyWhoHeader() : {}) }, body, keepalive: true }).catch(() => {});
   });
   let rereadTimer;
   async function reread() {

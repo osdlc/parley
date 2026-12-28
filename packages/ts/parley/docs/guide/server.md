@@ -130,21 +130,21 @@ thread.
 When a save fails, the page keeps a copy of its answers in the browser and retries with a backoff.
 Each page load keeps its own copy, with the server's answers it was based on and their version. A
 save that gets through removes the copy. When the page is left with an edit still in the save delay,
-the edit is sent with `keepalive` and also kept as a copy. A copy made while a save is out holds
-that save too, with its `parley-cid`. The next load asks the change log whether the save arrived. If
-it did, only what was typed after it is sent; if not, all of it is. The next load of the page reads
-every copy left for the document and removes them. It sends an edit only where the server's answer,
-comment or field still has the content the copy was based on. A new message in a thread does not
-count as a change: threads merge by id. The verdict (`verdict`, `finished`, `summary`,
-`roundStartedAt`) counts as one field, so a new round since the copy drops the copy's verdict. An
-edit the server already has, or has changed since, is dropped. The notice says whether edits were
-sent, dropped, or both. A copy kept on leaving is used only when the server's answers are still the
-version it was based on; otherwise its `keepalive` save landed, or something newer did. A copy made
-on leaving while a save is out, or after an answers event the page has not re-read, goes through the
-per-item rule instead, since its `keepalive` save may be refused. A copy with no base is dropped,
-and so is any document's copy older than seven days. Each copy records the server's folder (the
-`parley-folder` header), so a document with the same id in another folder served on the same port
-leaves it alone.
+the edit is sent with `keepalive` and also kept as a copy. The copy holds the `parley-cid` of that
+save, and a copy made while another save is out holds that one too. The next load asks the change
+log which of them arrived, and sends only what was typed after the last that did. The next load of
+the page reads every copy left for the document and removes them. It sends an edit only where the
+server's answer, comment or field still has the content the copy was based on. A new message in a
+thread does not count as a change: threads merge by id. The verdict (`verdict`, `finished`,
+`summary`, `roundStartedAt`) counts as one field, so a new round since the copy drops the copy's
+verdict. An edit the server already has, or has changed since, is dropped. The notice says whether
+edits were sent, dropped, or both. When the log no longer goes back far enough to tell, a copy kept
+on leaving is used only when the server's answers are still the version it was based on; otherwise
+its `keepalive` save most likely landed. A copy made on leaving while a save is out, or after an
+answers event the page has not re-read, goes through the per-item rule even then, since its
+`keepalive` save may be refused. A copy with no base is dropped, and so is any document's copy older
+than seven days. Each copy records the server's folder (the `parley-folder` header), so a document
+with the same id in another folder served on the same port leaves it alone.
 
 An open page also stays with its own folder. Every text response carries `parley-folder` and every
 event carries `folder`, and the page names its folder on each save. When another folder's server

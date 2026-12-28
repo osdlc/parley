@@ -55,7 +55,7 @@ export const NAME_JS = `\
     const name = $('#me-name').value.replace(/\\s+/g, ' ').trim().slice(0, 60); if (!name) return;
     if (window.parleyGuest) { window.parleyGuest.name = name; saveGuest(window.parleyGuest); }
     else {
-      const r = await fetch(BASE + '/me', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ name }) }).catch(() => null);
+      const r = await fetch(BASE + '/me', { method: 'PUT', headers: { 'content-type': 'application/json', ...homeHeader() }, body: JSON.stringify({ name }) }).catch(() => null);
       if (!r || !r.ok) { notice('Could not save the name'); return; }
       window.parleyMe = (await r.json()).me;
     }

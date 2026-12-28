@@ -44,7 +44,7 @@ export const SHARE_JS = /* @__PURE__ */ (() => `\
   const shareSheet = $('#share-sheet'), shareBtn = $('#share');
   let shareState = {};
   async function shareCall(method) {
-    const r = await fetch(BASE + '/lan?doc=' + encodeURIComponent(DATA.doc), method === 'GET' ? {} : { method, headers: { 'content-type': 'application/json' }, body: '{}' });
+    const r = await fetch(BASE + '/lan?doc=' + encodeURIComponent(DATA.doc), method === 'GET' ? { headers: homeHeader() } : { method, headers: { 'content-type': 'application/json', ...homeHeader() }, body: '{}' });
     if (!r.ok) throw new Error((await r.text().catch(() => '')) || 'the server answered ' + r.status);
     return r.json();
   }
