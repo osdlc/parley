@@ -305,7 +305,7 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
     try {
       // A hung server must not hold the comment back: give up after 8 s and save it without a crop.
       const ac = new AbortController(); const t = setTimeout(() => ac.abort(), 8000);
-      const r = await fetch(BASE + '/crop/' + encodeURIComponent(DATA.doc) + '/' + encodeURIComponent(commentId), { method: 'PUT', headers: { 'content-type': 'image/png' }, body: blob, signal: ac.signal }).finally(() => clearTimeout(t));
+      const r = await fetch(BASE + '/crop/' + encodeURIComponent(DATA.doc) + '/' + encodeURIComponent(commentId), { method: 'PUT', headers: { 'content-type': 'image/png', ...homeHeader() }, body: blob, signal: ac.signal }).finally(() => clearTimeout(t));
       return r.ok ? (await r.json()).path : null;
     } catch { return null; }
   }

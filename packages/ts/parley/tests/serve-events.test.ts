@@ -52,6 +52,8 @@ async function serve(
   return server.ready
 }
 
+/** The folders the events seen so far named. */
+const folders = new Set<unknown>()
 /** Subscribe to `/events`; the returned list fills as file events arrive (with `all`, listener events too). */
 async function subscribe(
   port: number,
@@ -73,8 +75,9 @@ async function subscribe(
         for (let i; (i = buf.indexOf('\n\n')) >= 0; buf = buf.slice(i + 2)) {
           const chunk = buf.slice(0, i)
           if (!chunk.startsWith('data: ')) continue
-          // seq is checked in event-log.test.ts; these tests are about which events come.
-          const { seq: _seq, log: _log, ...e } = JSON.parse(chunk.slice(6))
+          // seq is checked in event-log.test.ts, and the folder below; these tests are about which events come.
+          const { seq: _seq, log: _log, folder, ...e } = JSON.parse(chunk.slice(6))
+          folders.add(folder)
           if (all || e.kind !== 'listeners') events.push(e)
         }
       }
@@ -383,4 +386,35 @@ test('a folder keeps its id when the server is started again through a link to i
   const link = join(mkdtempSync(join(tmpdir(), 'parley-link-')), 'docs')
   symlinkSync(dir, link)
   expect(await id(link)).toBe(await id(dir))
+})
+
+test('every answer and event names the folder, and a request from a page of another folder gets 412', async () => {
+  const port = await serve({ pollMs: 100 })
+  const url = `http://127.0.0.1:${port}`
+  const got = await fetch(`${url}/a/demo`)
+  const folder = got.headers.get('parley-folder')!
+  expect(folder).toMatch(/^[0-9a-f]{12}$/)
+  for (const path of ['/d/demo', '/log/demo', '/d/missing'])
+    expect((await fetch(url + path)).headers.get('parley-folder')).toBe(folder)
+
+  folders.clear()
+  const events = await subscribe(port, true)
+  const save = (from: string) =>
+    fetch(`${url}/a/demo`, {
+      method: 'PUT',
+      headers: {
+        'content-type': 'application/json',
+        'if-match': got.headers.get('etag')!,
+        'parley-folder': from,
+      },
+      body: JSON.stringify({ ...ANSWERS, summary: 'from the page' }),
+    })
+  const file = join(dir, 'demo.answers.json')
+  const before = existsSync(file) && readFileSync(file, 'utf8')
+  const refused = await save('another')
+  expect([refused.status, refused.headers.get('parley-folder')]).toEqual([412, folder])
+  expect(existsSync(file) && readFileSync(file, 'utf8')).toBe(before)
+  expect((await save(folder)).status).toBe(200)
+  await until(() => events.some((e) => e.kind === 'answers'), 5000)
+  expect([...folders]).toEqual([folder])
 })

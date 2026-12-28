@@ -134,7 +134,7 @@ const RECORD_RETRIES = `(() => {
   window.setTimeout = function (fn, ms, ...a) { if (fn && fn.constructor.name === 'AsyncFunction' && ms >= 2000) window.retries.push(ms); return st.call(this, fn, ms, ...a); };
 })()`
 /** The stream drops and reconnects, which catches up. */
-const RECONNECT = `(() => { window.es.onerror(new Event('error')); window.es.onopen(new Event('open')); })()`
+const RECONNECT = `(() => { window.es.onerror(new Event('error')); window.es.onopen(new Event('open')); window.es.onmessage({ data: '{"kind":"listeners","on":[]}' }); })()`
 /** The server announces a rewrite of this document. */
 const docEvent = (id: string) =>
   `window.es.onmessage({ data: JSON.stringify({ id: '${id}', kind: 'doc' }) })`

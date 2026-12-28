@@ -140,6 +140,11 @@ test.describe('the page keeps every edit', () => {
     'blindremoved',
     'leftraced',
     'blindnull',
+    'lostsave',
+    'landedsave',
+    'landedlater',
+    'repairopen',
+    'repairedit',
   )
   const TABS = Array.from({ length: 7 }, (_, i) => `tab${i}`)
   const LIVE = ['hidden', 'refused', 'handover', 'lockhidden']
@@ -1210,6 +1215,132 @@ test.describe('the page keeps every edit', () => {
     await until(() => onDisk('inflight').choices.why?.note === 'first')
     await ready(ctx, 'inflight')
     await until(() => onDisk('inflight').choices.why?.note === 'first and more')
+    await ctx.close()
+  })
+
+  /**
+   * From now on `page` hears nothing back from a save. With `arrive` its first one reaches the
+   * server; every other is lost. In the page, since the browser may send on a request that a route
+   * holds when its page closes.
+   */
+  const muteSaves = (page: Page, arrive: boolean) =>
+    page.evaluate(`(() => {
+      const real = window.fetch; window.__saves = 0;
+      window.fetch = (url, init) => {
+        if (!init || init.method !== 'PUT') return real(url, init);
+        if (window.__saves++ === 0 && ${arrive}) real(url, init);
+        return new Promise(() => {});
+      };
+    })()`)
+
+  test('an edit whose save was lost while the tab closed is sent on the next visit', async () => {
+    test.setTimeout(60_000)
+    seenAll('lostsave')
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'lostsave')
+    await sleep(500)
+    await muteSaves(page, false)
+    await page.fill(NOTE, 'typed just before closing')
+    await page.waitForFunction('window.__saves > 0')
+    await page.close({ runBeforeUnload: true })
+    expect(onDisk('lostsave').choices.why).toBeUndefined()
+    const next = await ready(ctx, 'lostsave')
+    await next.waitForFunction(NOTICE(KEPT))
+    await until(() => onDisk('lostsave').choices.why?.note === 'typed just before closing')
+    expect(await next.inputValue(NOTE)).toBe('typed just before closing')
+    await ctx.close()
+  })
+
+  for (const [id, later] of [
+    ['landedlater', 'typed later elsewhere'],
+    // Back to what the save was based on: only the change log shows that the save arrived.
+    ['landedsave', ''],
+  ] as const)
+    test(`a save that arrived while the tab closed does not undo a later ${later ? 'edit' : 'removal'}`, async () => {
+      test.setTimeout(60_000)
+      seenAll(id)
+      const ctx = await browser!.newContext()
+      const page = await ready(ctx, id)
+      await sleep(500)
+      await muteSaves(page, true)
+      await page.fill(NOTE, 'typed just before closing')
+      await until(() => onDisk(id).choices.why?.note === 'typed just before closing')
+      await page.close({ runBeforeUnload: true })
+      const other = await browser!.newContext()
+      const there = await ready(other, id)
+      await there.fill(NOTE, later)
+      await until(() => (onDisk(id).choices.why?.note ?? '') === later)
+      await other.close()
+      const before = readFileSync(file(id), 'utf8')
+      const next = await ready(ctx, id)
+      await sleep(1000)
+      expect(readFileSync(file(id), 'utf8')).toBe(before)
+      expect(await next.inputValue(NOTE)).toBe(later)
+      await ctx.close()
+    })
+
+  /** Answers the server refuses to save over: `selected` is text where a list belongs. */
+  const misshapen = (id: string) => ({
+    ...emptyAnswers(id),
+    updated: SENT,
+    summary: 'old summary',
+    choices: {
+      why: { selected: 'x', note: 'old', at: SENT },
+      how: { selected: ['a'], at: SENT },
+    },
+  })
+  const repair = (id: string) =>
+    writeFileSync(
+      file(id),
+      JSON.stringify({
+        ...misshapen(id),
+        summary: 'new summary',
+        choices: given('repaired', SENT),
+      }),
+    )
+
+  test('a broken answers file repaired while the page is open stays as repaired, and shows', async () => {
+    test.setTimeout(60_000)
+    writeFileSync(file('repairopen'), JSON.stringify(misshapen('repairopen')))
+    const ctx = await browser!.newContext()
+    const page = await open(ctx, 'repairopen')
+    await page.waitForFunction(
+      `document.querySelector('#persist').textContent.includes('is broken')`,
+    )
+    repair('repairopen')
+    await page.waitForFunction(PERSIST('saved to server'))
+    await expect.poll(() => page.inputValue(NOTE)).toBe('repaired')
+    await sleep(1000)
+    const now = onDisk('repairopen')
+    expect(now.summary).toBe('new summary')
+    expect(now.choices.why).toMatchObject({ selected: [], note: 'repaired' })
+    expect(now.choices.why?.history).toBeUndefined()
+    expect(now.choices.how).toBeUndefined()
+    expect(await page.isChecked(HOW_A)).toBe(false)
+    await ctx.close()
+  })
+
+  test('an edit made while the answers file was broken goes over the repair, and nothing else does', async () => {
+    test.setTimeout(60_000)
+    writeFileSync(file('repairedit'), JSON.stringify(misshapen('repairedit')))
+    const ctx = await browser!.newContext()
+    const first = await open(ctx, 'repairedit')
+    await first.waitForFunction(
+      `document.querySelector('#persist').textContent.includes('is broken')`,
+    )
+    await first.fill(HOW_NOTE, 'typed while broken')
+    await sleep(500)
+    // Also from a copy this browser kept: the page is loaded again before the repair.
+    await first.reload()
+    await first.waitForFunction(
+      `document.querySelector('#persist').textContent.includes('is broken')`,
+    )
+    expect(await first.inputValue(HOW_NOTE)).toBe('typed while broken')
+    repair('repairedit')
+    await until(() => onDisk('repairedit').choices.how?.note === 'typed while broken')
+    await expect.poll(() => first.inputValue(NOTE)).toBe('repaired')
+    expect(onDisk('repairedit').summary).toBe('new summary')
+    expect(onDisk('repairedit').choices.why?.note).toBe('repaired')
     await ctx.close()
   })
 
