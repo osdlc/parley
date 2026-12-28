@@ -112,6 +112,25 @@ export const SYNC_JS = `\
     met = hosted = true; folder = r.headers.get('parley-folder'); fileName = header(r, 'parley-file') || fileName;
     streamDown(false); setListening(r.headers.get('parley-listening') === '1'); setOutdated(r.headers.get('parley-old') === '1');
   }
+  /**
+   * What was given on the page before it showed the stored answers, laid over them. The page had no
+   * ticks to show yet, so a missing option or note is no edit: only what was added is.
+   */
+  function overStored(start, theirs) {
+    const base = cloneJson(start), mine = cloneJson(answers);
+    base.choices = dict(base.choices); mine.choices = dict(mine.choices);
+    for (const [q, m] of Object.entries(mine.choices)) {
+      const t = own(theirs.choices, q);
+      if (!t || own(base.choices, q) || m.reopened) continue;
+      const x = { ...t, at: m.at, tab: m.tab }, text = m.ask || m.note;
+      if (m.selected.length) { x.selected = (QBY[q] || {}).kind === 'multi' ? [...new Set([...t.selected, ...m.selected])] : m.selected; delete x.ask; }
+      if (text && m.ask && !x.selected.length) { x.ask = text; delete x.note; } else if (text) { x.note = text; delete x.ask; }
+      if (m.selected.length || !t.selected.length) { x.hash = m.hash; x.revision = m.revision; }
+      if (x.ask !== t.ask || x.note !== t.note || !sameJson(x.selected, t.selected)) delete x.sent;
+      base.choices[q] = t; mine.choices[q] = x;
+    }
+    return mergeAnswers(base, mine, theirs);
+  }
   async function load() {
     // A static copy carries the answers it was downloaded with; a server's copy replaces them.
     if (DATA.seed) try { answers = adopt(cloneJson(DATA.seed)); } catch {}
@@ -128,7 +147,7 @@ export const SYNC_JS = `\
           const theirs = adopt(await readAnswers(r)), ours = ourCopies();
           const copies = await settle(ours.copies, theirs, r);
           typed = !sameContent(answers, start);
-          answers = typed ? mergeAnswers(start, answers, theirs) : theirs;
+          answers = typed ? overStored(start, theirs) : theirs;
           took(r, cloneJson(theirs)); server = !broken; found = { copies, keys: ours.keys };
         } catch {}
         greet(r);

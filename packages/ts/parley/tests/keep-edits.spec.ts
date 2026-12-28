@@ -1311,9 +1311,9 @@ test.describe('the page keeps every edit', () => {
   })
 
   /** What a page keeps in this browser: `note` typed over the answers in `body`. */
-  const keptCopy = (body: object, note: string, over: object) =>
+  const keptCopy = (body: Answers, note: string, over: object) =>
     JSON.stringify({
-      answers: { ...body, choices: given(note, SENT) },
+      answers: { ...body, choices: { ...body.choices, ...given(note, SENT) } },
       base: body,
       left: false,
       blind: false,
@@ -1363,7 +1363,9 @@ test.describe('the page keeps every edit', () => {
     seenAll('typedearly')
     const ctx = await browser!.newContext()
     const page = await ready(ctx, 'typedearly')
-    const body = onDisk('typedearly')
+    // An answer the page does not show until the load is done.
+    const body = { ...onDisk('typedearly'), choices: { how: { selected: ['a'], at: SENT } } }
+    writeFileSync(file('typedearly'), JSON.stringify(body))
     const where = await at('typedearly')
     const key = 'parley:answers:typedearly:other'
     const copy = (note: string) => keptCopy(body, note, { ...where, sent: body, cid: 'lost-save' })
@@ -1385,9 +1387,12 @@ test.describe('the page keeps every edit', () => {
     await asked!.continue()
     await until(() => {
       const c = onDisk('typedearly').choices
-      return (c.how?.note ?? c.how?.ask) === 'typed while loading' && c.why?.note === 'first'
+      return c.how?.note === 'typed while loading' && c.why?.note === 'first'
     })
     expect(onDisk('typedearly').summary).toBe('elsewhere')
+    expect(onDisk('typedearly').choices.how).toMatchObject({ selected: ['a'] })
+    expect(onDisk('typedearly').choices.how?.ask).toBeUndefined()
+    expect(await page.isChecked(HOW_A)).toBe(true)
     expect(await page.evaluate<string>(`localStorage.getItem('${key}')`)).toBe(newer)
     await ctx.close()
   })
