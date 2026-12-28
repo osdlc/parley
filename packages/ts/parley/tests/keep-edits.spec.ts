@@ -257,6 +257,8 @@ test.describe('the page keeps every edit', () => {
     await page.waitForFunction(PERSIST('saved to server'))
     await page.waitForFunction(SHOWN('No time on me'))
     await page.waitForFunction(`document.querySelector('.node.on[data-node="intro"]')`)
+    // The hash is applied once the answers are read, and shows the conversation over the questions.
+    await showQuestions(page)
     // Its saves pass the server's shape check.
     await page.fill(NOTE, 'saved beside it')
     await until(() => onDisk('noat').choices.why?.note === 'saved beside it')
@@ -267,6 +269,7 @@ test.describe('the page keeps every edit', () => {
     const other = await open(ctx, 'nocomments', '#intro')
     await other.waitForFunction(PERSIST('saved to server'))
     await other.waitForFunction(`document.querySelector('.node.on[data-node="intro"]')`)
+    await showQuestions(other)
     await other.fill(NOTE, 'saved too')
     await until(() => onDisk('nocomments').choices.why?.note === 'saved too')
     await ctx.close()
@@ -1177,49 +1180,6 @@ test.describe('the page keeps every edit', () => {
     await ctx.close()
   })
 
-  test('keys typed while a save is out, then closed on, are sent on the next load', async () => {
-    test.setTimeout(60_000)
-    seenAll('inflight')
-    const ctx = await browser!.newContext()
-    const page = await ready(ctx, 'inflight')
-    // Past the re-read that follows the event for the file this test wrote.
-    await sleep(500)
-    let held: Route | undefined
-    let puts = 0
-    let closed = false
-    await ctx.route('**/a/inflight', (r) => {
-      if (r.request().method() !== 'PUT' || closed) return r.continue()
-      // The first save is held; the keepalive save on closing is lost.
-      if (puts++ === 0) held = r
-      else return r.abort()
-    })
-    await page.fill(NOTE, 'first')
-    await until(() => held !== undefined)
-    await page.fill(NOTE, 'first and more')
-    await page.close({ runBeforeUnload: true })
-    closed = true
-    // The held save lands after the page is gone. A request held past its page's close is not
-    // reliably sent on, so the test sends its body.
-    const url = `http://127.0.0.1:${port}/a/inflight`
-    // The browser may send the held request itself on close; then this PUT gets a 409 and the
-    // body is already on disk. Retry once, then check the disk.
-    const send = async () => {
-      const etag = (await fetch(url)).headers.get('etag')!
-      return fetch(url, {
-        method: 'PUT',
-        headers: { 'content-type': 'application/json', 'if-match': etag },
-        body: held!.request().postData()!,
-      })
-    }
-    let put = await send()
-    if (put.status === 409) put = await send()
-    expect([200, 409]).toContain(put.status)
-    await until(() => onDisk('inflight').choices.why?.note === 'first')
-    await ready(ctx, 'inflight')
-    await until(() => onDisk('inflight').choices.why?.note === 'first and more')
-    await ctx.close()
-  })
-
   /**
    * From now on `page` hears nothing back from a save. With `arrive` its first one reaches the
    * server; every other is lost. In the page, since the browser may send on a request that a route
@@ -1234,6 +1194,26 @@ test.describe('the page keeps every edit', () => {
         return new Promise(() => {});
       };
     })()`)
+
+  test('keys typed while a save is out, then closed on, are sent on the next load', async () => {
+    test.setTimeout(60_000)
+    seenAll('inflight')
+    const ctx = await browser!.newContext()
+    const page = await ready(ctx, 'inflight')
+    // Past the re-read that follows the event for the file this test wrote.
+    await sleep(500)
+    // The first save lands, but the page does not hear so; the keepalive save on closing is lost.
+    await muteSaves(page, true)
+    await page.fill(NOTE, 'first')
+    await until(() => onDisk('inflight').choices.why?.note === 'first')
+    await page.fill(NOTE, 'first and more')
+    await page.close({ runBeforeUnload: true })
+    await sleep(300)
+    expect(onDisk('inflight').choices.why?.note).toBe('first')
+    await ready(ctx, 'inflight')
+    await until(() => onDisk('inflight').choices.why?.note === 'first and more')
+    await ctx.close()
+  })
 
   test('an edit whose save was lost while the tab closed is sent on the next visit', async () => {
     test.setTimeout(60_000)
