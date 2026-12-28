@@ -69,6 +69,13 @@ export const SYNC_JS = `\
   function forgetRead(keys) { forget(keys.filter(([k, text]) => copyText(k) === text).map(([k]) => k)); }
   function forgetTaken() { forgetRead(taken); taken = []; }
   function forget(keys) { for (const k of keys) try { localStorage.removeItem(k); } catch {} }
+  // What the log holds since each copy was written; null when it could not be read.
+  const logs = new Map();
+  function logOf(c) {
+    const k = c.key + ' ' + c.kept;
+    if (!logs.has(k)) logs.set(k, !(c.sent || c.leave) ? null : fetch(BASE + '/log/' + DATA.doc + '?after=' + c.seq + '&log=' + encodeURIComponent(c.logId)).then((l) => (fromHome(l) ? l.json() : null)).catch(() => null));
+    return logs.get(k);
+  }
   /**
    * The copies, checked against the server's answers theirs, read in the response r. A copy is
    * based on the last of its saves that arrived, else on what came before them. A save arrived when
@@ -76,15 +83,12 @@ export const SYNC_JS = `\
    * also counts as arrived when theirs has all of it. A left copy stays left only when the log no
    * longer goes back far enough to tell.
    */
-  function settle(copies, theirs, r) {
-    return Promise.all(copies.map(async (c) => {
+  async function settle(copies, theirs, r) {
+    const settled = await Promise.all(copies.map(async (c) => {
       if (!(c.sent || c.leave) || c.version === r.headers.get('etag')) return c;
-      let ops = [], known = false;
-      try {
-        const l = await fetch(BASE + '/log/' + DATA.doc + '?after=' + c.seq + '&log=' + encodeURIComponent(c.logId));
-        // One that landed after theirs was read is not in it.
-        if (fromHome(l)) { const j = await l.json(); known = !j.reset && !j.more; ops = (j.ops || []).filter((o) => o.seq <= Number(r.headers.get('parley-seq'))); }
-      } catch {}
+      const j = await logOf(c), known = !!j && !j.reset && !j.more;
+      // One that landed after theirs was read is not in it.
+      const ops = ((j && j.ops) || []).filter((o) => o.seq <= Number(r.headers.get('parley-seq')));
       const logged = (cid) => !!cid && ops.some((o) => o.cid === cid);
       const left = c.left && !known;
       if (logged(c.leave)) return { ...c, left, base: c.answers };
@@ -92,6 +96,8 @@ export const SYNC_JS = `\
       if (c.sent && !arrived) try { arrived = sameContent(mergeAnswers(adopt(cloneJson(c.base)), adopt(cloneJson(c.sent)), theirs), theirs, false); } catch {}
       return { ...c, left, base: arrived ? c.sent : c.base };
     }));
+    logs.clear();
+    return settled;
   }
   /**
    * Whether folder, as a response or an event names it, is the one this page is from. When another
@@ -112,43 +118,24 @@ export const SYNC_JS = `\
     met = hosted = true; folder = r.headers.get('parley-folder'); fileName = header(r, 'parley-file') || fileName;
     streamDown(false); setListening(r.headers.get('parley-listening') === '1'); setOutdated(r.headers.get('parley-old') === '1');
   }
-  /**
-   * What was given on the page before it showed the stored answers, laid over them. The page had no
-   * ticks to show yet, so a missing option or note is no edit: only what was added is.
-   */
-  function overStored(start, theirs) {
-    const base = cloneJson(start), mine = cloneJson(answers);
-    base.choices = dict(base.choices); mine.choices = dict(mine.choices);
-    for (const [q, m] of Object.entries(mine.choices)) {
-      const t = own(theirs.choices, q);
-      if (!t || own(base.choices, q) || m.reopened) continue;
-      const x = { ...t, at: m.at, tab: m.tab }, text = m.ask || m.note;
-      if (m.selected.length) { x.selected = (QBY[q] || {}).kind === 'multi' ? [...new Set([...t.selected, ...m.selected])] : m.selected; delete x.ask; }
-      if (text && m.ask && !x.selected.length) { x.ask = text; delete x.note; } else if (text) { x.note = text; delete x.ask; }
-      if (m.selected.length || !t.selected.length) { x.hash = m.hash; x.revision = m.revision; }
-      if (x.ask !== t.ask || x.note !== t.note || !sameJson(x.selected, t.selected)) delete x.sent;
-      base.choices[q] = t; mine.choices[q] = x;
-    }
-    return mergeAnswers(base, mine, theirs);
-  }
   async function load() {
     // A static copy carries the answers it was downloaded with; a server's copy replaces them.
     if (DATA.seed) try { answers = adopt(cloneJson(DATA.seed)); } catch {}
     const start = cloneJson(answers);
-    let found = null, typed = false;
+    let found = null;
     if (!DATA.static) try {
+      // Asked beside the answers, so that the load waits no longer for it.
+      localCopies().copies.forEach(logOf);
       const r = await fetch(BASE + '/a/' + DATA.doc, { headers: { accept: 'application/json' } });
       // An answers file that does not parse, or that a save would be refused for, is still the
       // server's: keep the answers in this browser and retry until it is repaired.
       if (fromHome(r)) {
         folder = r.headers.get('parley-folder');
-        // Nothing is pushed before greet: what is typed until then goes over the server's answers, and is saved below.
+        // Nothing is pushed before greet.
         try {
           const theirs = adopt(await readAnswers(r)), ours = ourCopies();
           const copies = await settle(ours.copies, theirs, r);
-          typed = !sameContent(answers, start);
-          answers = typed ? overStored(start, theirs) : theirs;
-          took(r, cloneJson(theirs)); server = !broken; found = { copies, keys: ours.keys };
+          answers = theirs; took(r, cloneJson(answers)); server = !broken; found = { copies, keys: ours.keys };
         } catch {}
         greet(r);
         if (!server) retryLater();
@@ -179,7 +166,6 @@ export const SYNC_JS = `\
       }
     }
     setPersist(server);
-    if (typed) save();
     if (hosted) listen();
   }
   const KEPT = 'edits this browser kept from your last visit';
@@ -444,6 +430,8 @@ export const SYNC_JS = `\
         if (!fromHome(g)) throw new Error(String(g.status));
         if (!met) greet(g);
         const theirs = adopt(await readAnswers(g)), { copies: found, keys } = ourCopies();
+        // A log asked for before this read is out of date.
+        logs.clear();
         const copies = await settle(found, theirs, g);
         // The copies in this browser first, as a load does, then what was edited on this page.
         const page = { base: serverCopy, answers: cloneJson(answers), blind: true };

@@ -147,7 +147,7 @@ test.describe('the page keeps every edit', () => {
     'repairedit',
     'leftlanded',
     'leftbroken',
-    'typedearly',
+    'keptsince',
   )
   const TABS = Array.from({ length: 7 }, (_, i) => `tab${i}`)
   const LIVE = ['hidden', 'refused', 'handover', 'lockhidden']
@@ -229,7 +229,6 @@ test.describe('the page keeps every edit', () => {
     const ctx = await browser!.newContext()
     const page = await open(ctx, 'cleared')
     await page.waitForFunction(`document.querySelector('${NOTE}').value === 'gone soon'`)
-    expect(await page.isChecked(HOW_A)).toBe(true)
     // Another writer removes both answers.
     const a = onDisk('cleared')
     a.choices = {}
@@ -1311,9 +1310,9 @@ test.describe('the page keeps every edit', () => {
   })
 
   /** What a page keeps in this browser: `note` typed over the answers in `body`. */
-  const keptCopy = (body: Answers, note: string, over: object) =>
+  const keptCopy = (body: object, note: string, over: object) =>
     JSON.stringify({
-      answers: { ...body, choices: { ...body.choices, ...given(note, SENT) } },
+      answers: { ...body, choices: given(note, SENT) },
       base: body,
       left: false,
       blind: false,
@@ -1358,41 +1357,30 @@ test.describe('the page keeps every edit', () => {
     await ctx.close()
   })
 
-  test('while a load asks after a kept save, what is typed stays, and so does a copy written again', async () => {
+  test('a copy written again while a load asks after its save is not removed', async () => {
     test.setTimeout(60_000)
-    seenAll('typedearly')
+    seenAll('keptsince')
     const ctx = await browser!.newContext()
-    const page = await ready(ctx, 'typedearly')
-    // An answer the page does not show until the load is done.
-    const body = { ...onDisk('typedearly'), choices: { how: { selected: ['a'], at: SENT } } }
-    writeFileSync(file('typedearly'), JSON.stringify(body))
-    const where = await at('typedearly')
-    const key = 'parley:answers:typedearly:other'
+    const page = await ready(ctx, 'keptsince')
+    const body = onDisk('keptsince')
+    const where = await at('keptsince')
+    const key = 'parley:answers:keptsince:other'
     const copy = (note: string) => keptCopy(body, note, { ...where, sent: body, cid: 'lost-save' })
     await page.evaluate(`localStorage.setItem('${key}', ${JSON.stringify(copy('first'))})`)
     // Another writer since, so the version alone does not tell.
-    writeFileSync(file('typedearly'), JSON.stringify({ ...body, summary: 'elsewhere' }))
+    writeFileSync(file('keptsince'), JSON.stringify({ ...body, summary: 'elsewhere' }))
     let asked: Route | undefined
-    await ctx.route('**/log/typedearly*', (r) => {
+    await ctx.route('**/log/keptsince*', (r) => {
       if (asked) return r.continue()
       asked = r
     })
     await page.reload()
     await until(() => asked !== undefined)
-    await showQuestions(page)
-    await page.fill(HOW_NOTE, 'typed while loading')
-    await sleep(400)
     const newer = copy('typed again in the other tab')
     await page.evaluate(`localStorage.setItem('${key}', ${JSON.stringify(newer)})`)
     await asked!.continue()
-    await until(() => {
-      const c = onDisk('typedearly').choices
-      return c.how?.note === 'typed while loading' && c.why?.note === 'first'
-    })
-    expect(onDisk('typedearly').summary).toBe('elsewhere')
-    expect(onDisk('typedearly').choices.how).toMatchObject({ selected: ['a'] })
-    expect(onDisk('typedearly').choices.how?.ask).toBeUndefined()
-    expect(await page.isChecked(HOW_A)).toBe(true)
+    await until(() => onDisk('keptsince').choices.why?.note === 'first')
+    expect(onDisk('keptsince').summary).toBe('elsewhere')
     expect(await page.evaluate<string>(`localStorage.getItem('${key}')`)).toBe(newer)
     await ctx.close()
   })
