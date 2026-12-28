@@ -16,4 +16,4 @@ jobs:
     permissions:
       actions: write
       checks: read
-    uses: osdlc/osdlc/.github/workflows/retry-no-runner.yml@0fc0ac28a87e2440e1de93cb5756f8345c079337 # osdlc/osdlc#1695, before its merge
+    uses: osdlc/osdlc/.github/workflows/retry-no-runner.yml@ef2de689e27248ec6ddf3fc0791cc1e4fb415598 # main, after osdlc/osdlc#1695
