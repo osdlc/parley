@@ -20,6 +20,8 @@ export const MARKS_CSS = `\
 :root[data-style="bars"] .line { top: calc(var(--bar) + 8px); }
 .line-rule { position: absolute; top: 0; bottom: 0; right: 13px; width: 1px; background: var(--line-strong); }
 .line-view { position: absolute; right: 12px; width: 3px; border-radius: 2px; background: var(--fg); opacity: .55; }
+/* A finger held still on the line: its drag now scrubs. */
+.line.held .line-view { opacity: 1; box-shadow: 0 0 0 3px color-mix(in srgb, var(--fg) 18%, transparent); }
 /* A question is a ring, filled once answered; a thread is a dash, thicker with a new reply. */
 .line-mark { position: absolute; right: 4px; display: grid; place-items: center; width: 20px; height: 7px; margin-top: -3.5px; padding: 0; border: 0; background: none; cursor: pointer; }
 .line-mark i { display: block; transition: transform .12s; }
@@ -75,7 +77,7 @@ export const MARKS_CSS = `\
 export const MARKS_JS = `\
   // ---- marks: every question and thread with a place in the reading, on the line and as pins
   const lineEl = $('#line'), lineBox = $('.line-marks', lineEl), lineView = $('.line-view', lineEl), tipEl = $('#line-tip');
-  let marks = [], marksT = 0, lineH = 0;
+  let marks = [], marksT = 0, lineH = 0, flickF = 0;
   // Threads and questions redraw many times in one update, and a draw measures the reading: it runs once, after them.
   function marksSoon() { clearTimeout(marksT); marksT = setTimeout(drawMarks, 150); }
   /** The element in the reading that shows id: the item, else its block. */
@@ -153,7 +155,7 @@ export const MARKS_JS = `\
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
   function fracAt(y) { return Math.max(0, Math.min(1, (y - left.getBoundingClientRect().top + left.scrollTop) / (left.scrollHeight || 1))); }
   /** Move the reading so the point at frac along it is mid-screen. */
-  function scrub(frac, smooth) { left.scrollTo({ top: frac * left.scrollHeight - left.clientHeight / 2, behavior: smooth ? glide() : 'auto' }); }
+  function scrub(frac, smooth) { stopFlick(); left.scrollTo({ top: frac * left.scrollHeight - left.clientHeight / 2, behavior: smooth ? glide() : 'auto' }); }
   function drawMarks() {
     clearTimeout(marksT);
     marks = readMarks();
@@ -182,7 +184,7 @@ export const MARKS_JS = `\
     const sh = left.scrollHeight || 1;
     lineView.style.top = (left.scrollTop / sh) * lineH + 'px'; lineView.style.height = Math.max(14, (left.clientHeight / sh) * lineH) + 'px';
   }
-  left.addEventListener('scroll', () => { drawView(); if (!press) hideTip(); }, { passive: true });
+  left.addEventListener('scroll', () => { drawView(); if (!press && !tipTap) hideTip(); }, { passive: true });
   // A drawing that scrolls sideways moves its parts under their marks.
   document.addEventListener('scroll', (e) => { if (e.target.nodeType === 1 && e.target !== left && left.contains(e.target)) marksSoon(); }, true);
   function pinEl(m, i) {
@@ -242,6 +244,7 @@ export const MARKS_JS = `\
    * the expanded figure shows there; for any other the figure closes.
    */
   function showInPage(kind, id) {
+    stopFlick();
     // A canvas does not drop the conversation to the lower half: it brings the place into the part of the view the conversation leaves clear.
     const file = kind === 'f' || body.classList.contains('viewing'), part = figureFor(kind, id), peek = () => body.classList.toggle('peek', !file && isOpen('right') && floats('right') && !aside('right') && !cvOn());
     if (part) { peek(); popFor(part); showInFigure(part); return; }
@@ -281,31 +284,40 @@ export const MARKS_JS = `\
   }
   left.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
   // ---- the line under a pointer: a press on a mark opens it, a press elsewhere goes there, a drag
-  // scrubs the reading and names what it passes. A finger opens the nearest mark, since they are small.
+  // scrubs the reading and names what it passes. A finger opens the nearest mark, since they are small,
+  // and its swipe scrolls the reading as it does beside the line.
   /** The label of a mark on the line, or, beside, of a pin with no room for its own. */
   function showTip(b, beside) {
     const m = marks[b.dataset.i]; if (!m) return;
-    tipEl.textContent = markName(m); tipEl.hidden = false;
+    tipOn = null; tipTap = false; tipEl.textContent = markName(m); tipEl.hidden = false;
     const r = b.getBoundingClientRect();
     tipEl.style.right = innerWidth - (beside ? r.left - 8 : lineEl.getBoundingClientRect().left - 10) + 'px';
     tipEl.style.top = Math.max(10, Math.min(r.top + r.height / 2 - tipEl.offsetHeight / 2, innerHeight - tipEl.offsetHeight - 10)) + 'px';
   }
-  function hideTip() { tipEl.hidden = true; tipOn = null; }
+  function hideTip() { tipEl.hidden = true; tipOn = null; tipTap = false; }
   // The tip of a part of a drawing (data-tip): a label that is cut, a chart's value. The page's own,
   // since a browser's stays up after the pointer has gone. It goes with the pointer or the focus,
-  // and as anything scrolls or the window loses the focus.
-  let tipOn = null;
-  function partTip(el) {
+  // and as anything scrolls or the window loses the focus. A finger has no hover: a tap shows it,
+  // beside what the tap opens, until the next touch. It moves with its part as the reading scrolls,
+  // since what the tap opens may scroll the reading.
+  let tipOn = null, tipTap = false, tapBy = '';
+  function partTip(el, tap) {
     if (el === tipOn) return; if (!el) { hideTip(); return; }
-    tipOn = el; tipEl.textContent = el.dataset.tip; tipEl.hidden = false;
-    const r = el.getBoundingClientRect(), w = tipEl.offsetWidth, h = tipEl.offsetHeight, x = Math.max(8, Math.min((r.left + r.right - w) / 2, innerWidth - w - 8));
+    tipOn = el; tipTap = !!tap; tipEl.textContent = el.dataset.tip; tipEl.hidden = false; placePartTip();
+  }
+  /** Over its part, else under it; gone once the part is out of view. */
+  function placePartTip() {
+    const r = tipOn.getBoundingClientRect(); if (!tipOn.isConnected || r.bottom <= 0 || r.top >= innerHeight) { hideTip(); return; }
+    const w = tipEl.offsetWidth, h = tipEl.offsetHeight, x = Math.max(8, Math.min((r.left + r.right - w) / 2, innerWidth - w - 8));
     tipEl.style.right = innerWidth - x - w + 'px'; tipEl.style.top = (r.top - h - 6 > 8 ? r.top - h - 6 : Math.min(r.bottom + 6, innerHeight - h - 8)) + 'px';
   }
   document.addEventListener('pointerover', (e) => { if (e.pointerType === 'mouse') partTip(e.target.closest('[data-tip]')); });
-  document.documentElement.addEventListener('pointerleave', () => partTip(null));
+  document.addEventListener('pointerdown', (e) => { tapBy = e.pointerType; if (tapBy !== 'mouse' || tipTap) partTip(null); }, true);
+  document.addEventListener('click', (e) => { if (e.detail && tapBy && tapBy !== 'mouse') partTip(e.target.closest('[data-tip]'), true); });
+  document.documentElement.addEventListener('pointerleave', () => { if (!tipTap) partTip(null); });
   document.addEventListener('focusin', (e) => partTip(e.target.matches('[data-tip]:focus-visible') ? e.target : null));
   addEventListener('blur', () => partTip(null));
-  document.addEventListener('scroll', () => partTip(null), true);
+  document.addEventListener('scroll', () => { if (tipTap) placePartTip(); else partTip(null); }, true);
   function markAt(y, within) {
     let best = null, d = within;
     for (const b of $$('.line-mark', lineEl)) { const r = b.getBoundingClientRect(); const off = Math.abs(r.top + r.height / 2 - y); if (off < d) { d = off; best = b; } }
@@ -313,28 +325,63 @@ export const MARKS_JS = `\
   }
   const lineFrac = (y) => { const r = lineEl.getBoundingClientRect(); return (y - r.top) / r.height; };
   let press = null, upAt = -1e9;
+  /**
+   * A flick of a finger that scrolled on the line: the reading glides on and slows, as it does under
+   * the finger. Any other scroll, a press or a key stops it.
+   */
+  function flick(v) {
+    let t = performance.now(), top = left.scrollTop, seen = top;
+    const step = (now) => {
+      if (Math.abs(left.scrollTop - seen) > 1) { flickF = 0; return; }
+      const dt = Math.max(0, now - t); v *= 0.993 ** dt; top += v * dt; t = now; left.scrollTop = top; seen = left.scrollTop;
+      flickF = Math.abs(v) > 0.02 ? requestAnimationFrame(step) : 0;
+    };
+    flickF = requestAnimationFrame(step);
+  }
+  function stopFlick() { cancelAnimationFrame(flickF); flickF = 0; }
+  addEventListener('pointerdown', stopFlick, true);
+  addEventListener('keydown', stopFlick, true);
   lineEl.addEventListener('pointerdown', (e) => {
-    if (e.button) return;
+    // One finger at a time: a second one on the line does not take over the first.
+    if (e.button || press || !e.isPrimary) return;
+    // A finger scrolls the reading from the line as from anywhere else. It scrubs only from the span in
+    // view, or after a hold. A mouse or a pen scrubs from anywhere on the line.
+    const finger = e.pointerType === 'touch', v = lineView.getBoundingClientRect(), onView = finger ? e.clientY > v.top - 12 && e.clientY < v.bottom + 12 : e.target === lineView;
     // On a canvas the span in view is a handle: dragging it moves the plane by as much.
-    press = { y: e.clientY, moved: false, touch: e.pointerType !== 'mouse', grab: cvOn() && e.target === lineView ? left.scrollTop : null };
+    press = { id: e.pointerId, x: e.clientX, y: e.clientY, top: left.scrollTop, t: e.timeStamp, v: 0, moved: false, touch: e.pointerType !== 'mouse', pan: finger && !onView, grab: cvOn() && onView ? left.scrollTop : null };
+    const p = press; if (p.pan) p.hold = setTimeout(() => { if (!p.moved) { p.pan = false; lineEl.classList.add('held'); } }, 300);
     try { lineEl.setPointerCapture(e.pointerId); } catch {}
     e.preventDefault();
   });
   lineEl.addEventListener('pointermove', (e) => {
     if (!press) { if (e.pointerType === 'mouse') { const b = markAt(e.clientY, 6); if (b) showTip(b); else hideTip(); } return; }
-    if (Math.abs(e.clientY - press.y) > 8) press.moved = true;
+    if (e.pointerId !== press.id) return;
+    // A move either way is not a press: a sideways swipe that starts on the line opens nothing.
+    if (Math.abs(e.clientY - press.y) > 8 || Math.abs(e.clientX - press.x) > 8) press.moved = true;
     if (!press.moved) return;
+    if (press.pan) {
+      const top = left.scrollTop, dt = e.timeStamp - press.t; left.scrollTop = press.top + press.y - e.clientY;
+      if (dt > 0) { press.v = 0.8 * ((left.scrollTop - top) / dt) + 0.2 * press.v; press.t = e.timeStamp; }
+      return;
+    }
     if (press.grab != null) { left.scrollTop = press.grab + ((e.clientY - press.y) / lineH) * left.scrollHeight; return; }
     scrub(lineFrac(e.clientY));
     const b = markAt(e.clientY, 16); if (b) showTip(b); else hideTip();
   });
+  const unpress = () => { const p = press; press = null; clearTimeout(p.hold); lineEl.classList.remove('held'); hideTip(); return p; };
   lineEl.addEventListener('pointerup', (e) => {
-    if (!press) return; const p = press; press = null; upAt = e.timeStamp;
-    hideTip(); if (p.moved || p.grab != null) return;
+    if (!press || e.pointerId !== press.id) return; const p = unpress(); upAt = e.timeStamp;
+    if (p.pan && p.moved) { if (e.timeStamp - p.t < 100) flick(p.v); return; }
+    // A finger's tap on the canvas's handle still opens the nearest mark: only its drag moves the plane.
+    if (p.moved || (p.grab != null && !p.touch)) return;
     const b = markAt(e.clientY, p.touch ? 34 : 6);
     if (b) openMark(marks[b.dataset.i]); else if (!p.touch) scrub(lineFrac(e.clientY), true);
   });
-  lineEl.addEventListener('pointercancel', () => { press = null; hideTip(); });
+  lineEl.addEventListener('pointercancel', (e) => { if (press && e.pointerId === press.id) unpress(); });
+  // A press can end with no pointerup: the window loses the focus, or the browser lets go of the capture.
+  // The line lets go of it too, or it would take no other press.
+  lineEl.addEventListener('lostpointercapture', (e) => { if (press && e.pointerId === press.id) unpress(); });
+  addEventListener('blur', () => { if (press) unpress(); });
   lineEl.addEventListener('pointerleave', () => { if (!press) hideTip(); });
   // A mark pressed from the keyboard or by a screen reader has no pointer: its click opens it. The
   // click that follows a pointer's press, a few ms later for a finger, does not open it again.
