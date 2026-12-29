@@ -74,6 +74,15 @@ const reachable = (page: Page, sel: string) =>
     `(() => { const e = document.querySelector(${JSON.stringify(sel)}), r = e.getBoundingClientRect(); const at = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return r.width > 0 && r.bottom <= innerHeight && !!at && e.contains(at) })()`,
   )
 const SELECTED = '#left [data-node].on'
+/**
+ * The page's words in Verdana, which is about as wide as the sans font a Linux machine has (DejaVu
+ * Sans). Set on the root's own style, which the page's CSP allows, as the page's script does.
+ */
+async function wideFont(page: Page): Promise<void> {
+  await page.evaluate(
+    `document.documentElement.style.setProperty('--sans', 'Verdana, sans-serif'); document.body.getBoundingClientRect()`,
+  )
+}
 
 test.describe('j and k', () => {
   for (const [style, width] of [
@@ -503,24 +512,26 @@ test.describe('the conversation tabs', () => {
   }
   for (const buttons of ['both', 'labels'])
     for (const n of [0, 1, 12])
-      test(`Buttons set to ${buttons}, ${n} threads, in Bars with the column at its narrowest: the three tabs keep to one row`, async () => {
-        const page = await open(
-          n ? withCounts(n) : ID,
-          1400,
-          844,
-          `${BARS}; localStorage.setItem('parley:buttons', '${buttons}'); localStorage.setItem('parley:pane:right:w', '300'); localStorage.setItem('parley:pane:right', '1')`,
-        )
-        await expect(page.locator('#conv')).toBeVisible()
-        expect(Math.round((await box(page, '#conv')).right - (await box(page, '#conv')).left)).toBe(
-          300,
-        )
-        if (n) await expect(page.locator('#n-threads')).toHaveText(String(n))
-        expect(await tabRows(page)).toHaveLength(1)
-        expect((await box(page, '.conv-head')).height).toBeLessThan(64)
-        // The count keeps its number in sight and its word for a screen reader.
-        await expect(page.locator('#n-questions')).toHaveText('5 open')
-        await page.context().close()
-      })
+      for (const wide of [false, true])
+        test(`Buttons set to ${buttons}, ${n} threads, in Bars with the column at its narrowest${wide ? ', in a wide font' : ''}: the three tabs keep to one row`, async () => {
+          const page = await open(
+            n ? withCounts(n) : ID,
+            1400,
+            844,
+            `${BARS}; localStorage.setItem('parley:buttons', '${buttons}'); localStorage.setItem('parley:pane:right:w', '300'); localStorage.setItem('parley:pane:right', '1')`,
+          )
+          if (wide) await wideFont(page)
+          await expect(page.locator('#conv')).toBeVisible()
+          expect(
+            Math.round((await box(page, '#conv')).right - (await box(page, '#conv')).left),
+          ).toBe(300)
+          if (n) await expect(page.locator('#n-threads')).toHaveText(String(n))
+          expect(await tabRows(page)).toHaveLength(1)
+          expect((await box(page, '.conv-head')).height).toBeLessThan(64)
+          // The count keeps its number in sight and its word for a screen reader.
+          await expect(page.locator('#n-questions')).toHaveText('5 open')
+          await page.context().close()
+        })
 
   for (const buttons of ['both', 'labels'])
     for (const [width, n] of [
@@ -529,19 +540,21 @@ test.describe('the conversation tabs', () => {
       [320, 1],
       [320, 12],
     ] as const)
-      test(`Buttons set to ${buttons}, ${n} threads, a ${width} px phone: the three tabs keep to one row`, async () => {
-        const page = await open(
-          n ? withCounts(n) : ID,
-          width,
-          568,
-          `localStorage.setItem('parley:buttons', '${buttons}')`,
-        )
-        await page.click('#talk')
-        await settled(page)
-        if (n) await expect(page.locator('#n-threads')).toHaveText(String(n))
-        expect(await tabRows(page)).toHaveLength(1)
-        await page.context().close()
-      })
+      for (const wide of [false, true])
+        test(`Buttons set to ${buttons}, ${n} threads, a ${width} px phone${wide ? ', in a wide font' : ''}: the three tabs keep to one row`, async () => {
+          const page = await open(
+            n ? withCounts(n) : ID,
+            width,
+            568,
+            `localStorage.setItem('parley:buttons', '${buttons}')`,
+          )
+          if (wide) await wideFont(page)
+          await page.click('#talk')
+          await settled(page)
+          if (n) await expect(page.locator('#n-threads')).toHaveText(String(n))
+          expect(await tabRows(page)).toHaveLength(1)
+          await page.context().close()
+        })
 
   test('default icon buttons: every tab is at least 30 px wide', async () => {
     const page = await open(ID, 1400)
@@ -556,16 +569,18 @@ test.describe('the conversation tabs', () => {
   })
 })
 
-test('Buttons set to Both at 320 and 330 px: the top buttons do not touch and stay on the screen', async () => {
+test('Buttons set to Both at 320 and 330 px: the top buttons do not touch and stay on the screen, in a wide font too', async () => {
   for (const width of [320, 330])
-    for (const style of ['', BARS]) {
-      const page = await open(
-        ID,
-        width,
-        568,
-        `${style}; localStorage.setItem('parley:buttons', 'both')`,
-      )
-      const out = await page.evaluate<{ clash: string[]; off: string[] }>(`(() => {
+    for (const style of ['', BARS])
+      for (const wide of [false, true]) {
+        const page = await open(
+          ID,
+          width,
+          568,
+          `${style}; localStorage.setItem('parley:buttons', 'both')`,
+        )
+        if (wide) await wideFont(page)
+        const out = await page.evaluate<{ clash: string[]; off: string[] }>(`(() => {
         const els = [...document.querySelectorAll('#thumb, #island-bar, #talk, #corner-btn')];
         const clash = [], off = [];
         for (const e of els) { const r = e.getBoundingClientRect(); if (r.top < 0 || r.left < 0 || r.right > innerWidth) off.push(e.id); }
@@ -575,7 +590,10 @@ test('Buttons set to Both at 320 and 330 px: the top buttons do not touch and st
         }
         return { clash, off };
       })()`)
-      expect(out, `${width} ${style ? 'bars' : 'islands'}`).toEqual({ clash: [], off: [] })
-      await page.context().close()
-    }
+        expect(out, `${width} ${style ? 'bars' : 'islands'}${wide ? ' wide' : ''}`).toEqual({
+          clash: [],
+          off: [],
+        })
+        await page.context().close()
+      }
 })

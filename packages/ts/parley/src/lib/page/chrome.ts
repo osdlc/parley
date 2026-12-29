@@ -131,10 +131,9 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
   :root[data-buttons][data-style="bars"] .bar { flex-wrap: wrap; justify-content: space-between; align-content: center; }
   :root[data-buttons][data-style="bars"] .island { order: 1; flex: 1 0 100%; top: 0; left: 0; }
 }
-/* With icons and words, the contents button and the corner's buttons draw in to fit one row on the narrowest phones. */
+/* With icons and words, the conversation button keeps only its icon on the narrowest phones, so the top buttons fit one row in a wide font too. Its word stays for screen readers. */
 @media (max-width: 359px) {
-  :root[data-buttons="both"] .thumb { gap: 5px; padding: 0 10px; }
-  :root[data-buttons="both"] :is(.corner-btn, #talk) { padding: 0 5px; }
+  :root[data-buttons="both"] #talk > .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (prefers-reduced-motion: reduce) { .island-more, .nav-pane, .conv { animation: none !important; } }
 
