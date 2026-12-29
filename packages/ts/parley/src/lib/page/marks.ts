@@ -117,6 +117,12 @@ export const MARKS_JS = `\
    * Where a mark is on screen: a box for each line of its words, else one around its element. Words
    * inside a closed fold have no place of their own, so the nearest element that shows stands in.
    */
+  /** The nearest box under the reading that scrolls sideways, as its left and right on screen. */
+  function sideBox(el) {
+    if (cvOn()) return null;
+    for (let p = el && el.parentElement; p && p !== left; p = p.parentElement) if (p.scrollWidth > p.clientWidth && /auto|scroll/.test(getComputedStyle(p).overflowX)) { const s = p.getBoundingClientRect(); return { lo: s.left, hi: s.right }; }
+    return null;
+  }
   function markRects(m) {
     const r = m.range;
     if (r && !r.startContainer.parentElement.closest('details:not([open])')) {
@@ -127,7 +133,9 @@ export const MARKS_JS = `\
         if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.bottom = Math.max(l.bottom, b.bottom); }
         else lines.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom });
       }
-      if (lines.length) return lines.map((l) => ({ left: l.left - 3, right: l.right + 3, top: l.top - 1, bottom: l.bottom + 1 }));
+      // Words in a box that scrolls sideways end at the box; a line scrolled out of it has no outline.
+      const s = sideBox(r.startContainer.parentElement), lo = s ? s.lo : -Infinity, hi = s ? s.hi : Infinity;
+      if (lines.length) return lines.map((l) => ({ left: Math.min(Math.max(lo, l.left - 3), hi), right: Math.max(Math.min(hi, l.right + 3), lo), top: l.top - 1, bottom: l.bottom + 1 }));
     }
     let el = r ? r.startContainer.parentElement : m.el;
     // A closed fold still measures what it hides, so its item stands in, else the fold itself.
@@ -138,10 +146,8 @@ export const MARKS_JS = `\
     // table, a diff) ends at that box. Scrolled out of its box, a part keeps its place along the
     // reading but has no outline. On a canvas the reading has no edge: the plane runs on past the view.
     const b = el.getBoundingClientRect(), edge = cvOn() ? Infinity : left.getBoundingClientRect().left + left.clientWidth - 1;
-    let box = null;
-    if (!cvOn()) for (let p = el.parentElement; p && p !== left; p = p.parentElement) if (p.scrollWidth > p.clientWidth && /auto|scroll/.test(getComputedStyle(p).overflowX)) { box = p; break; }
-    const s = box && box.getBoundingClientRect(), lo = s ? s.left : -Infinity, hi = s ? Math.min(edge, s.right) : edge;
-    if (s && (b.right <= s.left || b.left >= s.right)) return [{ left: hi, right: hi, top: b.top - 6, bottom: b.bottom + 6 }];
+    const s = sideBox(el), lo = s ? s.lo : -Infinity, hi = s ? Math.min(edge, s.hi) : edge;
+    if (s && (b.right <= s.lo || b.left >= s.hi)) return [{ left: hi, right: hi, top: b.top - 6, bottom: b.bottom + 6 }];
     return [{ left: Math.max(lo, Math.min(b.left - 8, hi)), right: Math.min(b.right + 8, hi), top: b.top - 6, bottom: b.bottom + 6 }];
   }
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
