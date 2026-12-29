@@ -332,16 +332,56 @@ test.describe('the how-to card and the panel', () => {
     await page.context().close()
   })
 
-  test('Islands at 900 px, scrolled less than the card is high: closing the panel leaves the words where they were', async () => {
+  // Near the top the reading cannot scroll up as far as the card was high, so the words move up
+  // as the panel opens; closing it puts them back where they were before it opened.
+  test('Islands at 900 px, scrolled less than the card is high: opening and closing the panel leaves the words where they were', async () => {
     const page = await open(DUE, 900)
     await expect(page.locator('#intro')).toBeVisible()
     await page.evaluate(`document.querySelector('#left').scrollTop = 40`)
-    await page.click('#talk')
     await settled(page)
     const before = await eye(page)
+    await page.click('#talk')
+    await settled(page)
     await page.keyboard.press(']')
     await settled(page)
     expect(Math.abs((await eye(page)) - before)).toBeLessThanOrEqual(1)
+    await page.context().close()
+  })
+
+  /** The top of the document's title. */
+  const title = async (page: Page) => (await box(page, '#left .doc-title')).top
+  test('Islands at 900 px, at the top of the reading: opening and closing the panel leaves the title where it was', async () => {
+    const page = await open(DUE, 900)
+    await expect(page.locator('#intro')).toBeVisible()
+    const before = await title(page)
+    await page.click('#talk')
+    await settled(page)
+    await page.keyboard.press(']')
+    await settled(page)
+    expect(Math.abs((await title(page)) - before)).toBeLessThanOrEqual(1)
+    expect(await page.evaluate<number>(`document.querySelector('#left').scrollTop`)).toBe(0)
+    await page.context().close()
+  })
+
+  test('Hover at 1400 px, at the top of the reading: a pointer pass over the conversation button leaves the title where it was', async () => {
+    const page = await open(
+      DUE,
+      1400,
+      844,
+      `localStorage.setItem('parley:pane:right:mode', 'hover')`,
+    )
+    await expect(page.locator('#intro')).toBeVisible()
+    await page.mouse.move(700, 600)
+    await settled(page)
+    const before = await title(page)
+    await page.hover('#talk')
+    await expect.poll(() => rightOpen(page)).toBe(true)
+    await settled(page)
+    await page.mouse.move(700, 600)
+    await expect.poll(() => rightOpen(page)).toBe(false)
+    await settled(page)
+    expect(Math.abs((await title(page)) - before)).toBeLessThanOrEqual(1)
+    expect(await page.evaluate<number>(`document.querySelector('#left').scrollTop`)).toBe(0)
     await page.context().close()
   })
 
@@ -445,36 +485,60 @@ test.describe('the conversation tabs', () => {
     page.evaluate<number[]>(
       `[...new Set([...document.querySelectorAll('.tabs [role="tab"]')].map((t) => Math.round(t.getBoundingClientRect().top)))]`,
     )
+  /** A copy of the design review with `n` threads on an item and `n` messages in the agent chat, so every tab has a count. */
+  const withCounts = (n: number) => {
+    const id = `orders-counts-${n}`
+    const doc = JSON.parse(readFileSync(join(base, `${ID}.json`), 'utf8')) as object
+    writeFileSync(join(base, `${id}.json`), JSON.stringify({ ...doc, id }))
+    const at = '2026-10-20T10:00:00.000Z'
+    const comments = Array.from({ length: n }, (_, i) => [
+      { id: `t${i}`, node: 'customers', text: 'Why a table?', at, sent: at },
+      { id: `m${i}`, node: id, text: 'One more thing.', at, sent: at },
+    ]).flat()
+    writeFileSync(
+      join(base, `${id}.answers.json`),
+      JSON.stringify({ ...emptyAnswers(id), comments, settings: { intro: at } }),
+    )
+    return id
+  }
   for (const buttons of ['both', 'labels'])
-    test(`Buttons set to ${buttons}, in Bars with the column at its narrowest: the three tabs keep to one row`, async () => {
-      const page = await open(
-        ID,
-        1400,
-        844,
-        `${BARS}; localStorage.setItem('parley:buttons', '${buttons}'); localStorage.setItem('parley:pane:right:w', '300'); localStorage.setItem('parley:pane:right', '1')`,
-      )
-      await expect(page.locator('#conv')).toBeVisible()
-      expect(Math.round((await box(page, '#conv')).right - (await box(page, '#conv')).left)).toBe(
-        300,
-      )
-      expect(await tabRows(page)).toHaveLength(1)
-      expect((await box(page, '.conv-head')).height).toBeLessThan(64)
-      // The count keeps its number in sight and its word for a screen reader.
-      await expect(page.locator('#n-questions')).toHaveText('5 open')
-      await page.context().close()
-    })
+    for (const n of [0, 1, 12])
+      test(`Buttons set to ${buttons}, ${n} threads, in Bars with the column at its narrowest: the three tabs keep to one row`, async () => {
+        const page = await open(
+          n ? withCounts(n) : ID,
+          1400,
+          844,
+          `${BARS}; localStorage.setItem('parley:buttons', '${buttons}'); localStorage.setItem('parley:pane:right:w', '300'); localStorage.setItem('parley:pane:right', '1')`,
+        )
+        await expect(page.locator('#conv')).toBeVisible()
+        expect(Math.round((await box(page, '#conv')).right - (await box(page, '#conv')).left)).toBe(
+          300,
+        )
+        if (n) await expect(page.locator('#n-threads')).toHaveText(String(n))
+        expect(await tabRows(page)).toHaveLength(1)
+        expect((await box(page, '.conv-head')).height).toBeLessThan(64)
+        // The count keeps its number in sight and its word for a screen reader.
+        await expect(page.locator('#n-questions')).toHaveText('5 open')
+        await page.context().close()
+      })
 
   for (const buttons of ['both', 'labels'])
-    for (const width of [320, 330])
-      test(`Buttons set to ${buttons}, a ${width} px phone: the three tabs keep to one row`, async () => {
+    for (const [width, n] of [
+      [320, 0],
+      [330, 0],
+      [320, 1],
+      [320, 12],
+    ] as const)
+      test(`Buttons set to ${buttons}, ${n} threads, a ${width} px phone: the three tabs keep to one row`, async () => {
         const page = await open(
-          ID,
+          n ? withCounts(n) : ID,
           width,
           568,
           `localStorage.setItem('parley:buttons', '${buttons}')`,
         )
         await page.click('#talk')
         await settled(page)
+        if (n) await expect(page.locator('#n-threads')).toHaveText(String(n))
         expect(await tabRows(page)).toHaveLength(1)
         await page.context().close()
       })

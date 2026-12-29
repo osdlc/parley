@@ -199,7 +199,8 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
   const INTRO_CLOSED = 'parley:intro-closed';
   function introClosedHere() { try { return !!localStorage.getItem(INTRO_CLOSED); } catch { return false; } }
   if (body.classList.contains('static')) $('#set-doc-where').textContent = 'Kept with your answers: in this browser, and in the file you export.';
-  let placed = false;
+  // owed: what the top of the reading held back as the card left it (the reading was near its top), with the scroll it left.
+  let placed = false, owed = 0, owedAt = -1;
   /** at: where the reading's top was before the change that moves the card, when the caller measured it first. */
   function renderIntro(at) {
     const on = !(answers.settings && answers.settings.intro) && !introClosedHere();
@@ -214,9 +215,11 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
     // A page with no numbered items (a markdown file in document mode) is commented by words or section.
     const how = DATA.nav.some((e) => e.n != null) ? 'Click a numbered item for details and to comment. ' : 'Select words or click a section to comment on it. ';
     $('#intro-text').textContent = 'Read down the page. ' + how + (n ? (wide ? 'Answer ' : 'Open the conversation, top right, and answer ') + 'the ' + (n === 1 ? 'question' : n + ' questions') + ' in ' + (wide ? 'the' : 'its') + ' Questions tab, then press Finish review at its foot' : 'Then press Finish review in the status at the top of the page') + then + ' The View button (the sliders, top right) can put words on the buttons.';
-    // Not as the card first takes its place, and not up past the top: then the reading starts with it.
+    // Not as the card first takes its place. Near the top the reading cannot scroll up as far as the
+    // card was high; coming back, it scrolls down only as far as it went up, unless the reader has scrolled since.
     const by = moves && placed ? inner.getBoundingClientRect().top - y : 0; placed = true;
-    if (by > 0 || left.scrollTop > 0) left.scrollTop += by;
+    if (by < 0) { const want = left.scrollTop + by; left.scrollTop = Math.max(0, want); owed = Math.max(0, -want); owedAt = left.scrollTop; }
+    else if (by > 0) { left.scrollTop += Math.max(0, by - (left.scrollTop === owedAt ? owed : 0)); owed = 0; owedAt = -1; }
   }
   for (const q of [roomMq, phoneMq]) q.addEventListener('change', renderIntro);
   function setIntro(on) {

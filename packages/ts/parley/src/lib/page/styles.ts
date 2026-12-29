@@ -188,8 +188,10 @@ body:not(.nav-float) .nav-top [data-fold-close] { display: none; }
    has no panel button, so Close keeps its word there. */
 .conv-head { container: conv-head / inline-size; }
 @container conv-head (max-width: 366px) {
-  :root[data-buttons] .tabs { padding: 0 4px; }
-  :root[data-buttons] .tabs [role="tab"] { padding-inline: 4px; }
+  :root[data-buttons] .tabs { flex-wrap: nowrap; padding: 0; }
+  :root[data-buttons] .tabs [role="tab"] { flex: 0 1 auto; min-width: 0; gap: 3px; padding-inline: 4px; }
+  /* Last, a tab's word gives way to an ellipsis rather than the tabs to a second row. */
+  :root[data-buttons="labels"] .tabs .w { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
   :root[data-buttons] .tab-n-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 }
 @media (min-width: 761px) {
