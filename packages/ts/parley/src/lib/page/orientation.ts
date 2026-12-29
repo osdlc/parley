@@ -99,7 +99,7 @@ export const ORIENTATION_CSS = `\
 .banners > .intro, .left > .intro { grid-template-columns: 1fr auto; align-items: center; margin: 0; padding: 8px 12px; }
 /* At the head of a tab's list, or of the reading on a phone, it scrolls away with them. */
 .left > .intro { margin-bottom: 16px; }
-.pane > .intro { order: -2; flex: none; margin: 0 0 12px; }
+.conv .pane > .intro { order: -2; flex: none; margin: 0 0 12px; }
 #right > .intro { margin-bottom: 0; }
 .intro[hidden] { display: none; }
 .intro button { justify-self: end; }
@@ -199,17 +199,21 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
   const INTRO_CLOSED = 'parley:intro-closed';
   function introClosedHere() { try { return !!localStorage.getItem(INTRO_CLOSED); } catch { return false; } }
   if (body.classList.contains('static')) $('#set-doc-where').textContent = 'Kept with your answers: in this browser, and in the file you export.';
-  function renderIntro() {
+  /** at: where the reading's top was before the change that moves the card, when the caller measured it first. */
+  function renderIntro(at) {
     const on = !(answers.settings && answers.settings.intro) && !introClosedHere();
     intro.hidden = !on; introCtl.checked = on; if (!on) return;
     const n = qCounts().total, wide = isOpen('right'), then = body.classList.contains('static') ? ', and Export your answers.' : '.';
     // In an open conversation the card heads the tab's scrolling part, so it scrolls away and the
     // panel covers no strip. Else it is a strip over the reading, which on a phone scrolls with it.
     const strip = $('.banners'), to = wide ? $('#panel-' + tab + ' > .pane') : phoneMq.matches && !cvOn() ? left : strip;
-    if (intro.parentElement !== to) to === strip ? to.append(intro) : to.prepend(intro);
+    // The words under the reader's eye stay put as the card leaves the reading or comes back to it.
+    const inner = $('.left-inner', left), moves = intro.parentElement !== to, y = typeof at === 'number' ? at : moves && inner.getBoundingClientRect().top;
+    if (moves) to === strip ? to.append(intro) : to.prepend(intro);
     // A page with no numbered items (a markdown file in document mode) is commented by words or section.
     const how = DATA.nav.some((e) => e.n != null) ? 'Click a numbered item for details and to comment. ' : 'Select words or click a section to comment on it. ';
     $('#intro-text').textContent = 'Read down the page. ' + how + (n ? (wide ? 'Answer ' : 'Open the conversation, top right, and answer ') + 'the ' + (n === 1 ? 'question' : n + ' questions') + ' in ' + (wide ? 'the' : 'its') + ' Questions tab, then press Finish review at its foot' : 'Then press Finish review in the status at the top of the page') + then + ' The View button (the sliders, top right) can put words on the buttons.';
+    if (moves && left.scrollTop > 0) left.scrollTop += inner.getBoundingClientRect().top - y;
   }
   for (const q of [roomMq, phoneMq]) q.addEventListener('change', renderIntro);
   function setIntro(on) {

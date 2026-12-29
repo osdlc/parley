@@ -103,7 +103,7 @@ export const BOOT_JS = `\
     showIntro(); probe();
     const first = location.hash.slice(1);
     const restored = restoreScroll();
-    if (first) select(first, restored ? { from: 'none' } : {});
+    if (first) select(first, restored ? { from: 'none' } : LINKED);
   });
 `
 

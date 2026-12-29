@@ -183,6 +183,15 @@ body:not(.nav-float) .nav-top [data-fold-close] { display: none; }
 :root[data-buttons="both"] .tabs .ic { grid-area: i; }
 :root[data-buttons="both"] .tabs .w { grid-area: w; }
 :root[data-buttons="both"] .tabs .tab-n { grid-area: n; }
+/* In a column too narrow for their words beside the tabs, the panel's button and Close keep to
+   their icons, as on a rail: their titles have the words. A phone has no panel button, so its words fit. */
+.conv-head { container: conv-head / inline-size; }
+@media (min-width: 761px) {
+  @container conv-head (max-width: 366px) {
+    :root[data-buttons="both"] .conv-head :is([data-panel-btn], [data-conv-close]) { padding: 0; border-radius: 50%; aspect-ratio: 1; }
+    :root[data-buttons="both"] .conv-head :is([data-panel-btn], [data-conv-close]) > .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+}
 .tab-n { font-weight: 500; font-size: 12px; color: var(--muted); }
 .tab-n:empty { display: none; }
 .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 0; }

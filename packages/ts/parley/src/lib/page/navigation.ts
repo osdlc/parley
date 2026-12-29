@@ -109,6 +109,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
    */
   function openPane(k, on, remember) {
     const p = PANES[k], o = k === 'nav' ? 'right' : 'nav', had = !on && p.el.contains(document.activeElement);
+    // Where the reading is before the pane moves it: the how-to card keeps it there (renderIntro).
+    const at = k === 'right' && primed && $('.left-inner', left).getBoundingClientRect().top;
     body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
     // A phone has room for one pane. So has a canvas the two would leave too narrow: a pinned
@@ -119,7 +121,7 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     if (!on) { const back = p.back; p.back = null; if (back && !isOpen(back) && !loose(back) && cvOn()) openPane(back, true); }
     syncToggles(); marksSoon();
     // The how-to card goes into the conversation as it opens, and back over the reading as it closes.
-    if (k === 'right' && primed) renderIntro();
+    if (k === 'right' && primed) renderIntro(at);
     // Not back into the other pane, or onto its button, once it is closed and loose: a fold's button opens it on focus.
     if (had) focusBack(p.from && !isOpen(o) && loose(o) && (PANES[o].el.contains(p.from) || p.from === PANES[o].btn) ? null : p.from, p.btn);
     if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
@@ -407,7 +409,9 @@ export const SELECTION_JS = `\
   const hoverable = (e) => e.target.closest('#left [data-node], #nav [data-node], #right .node[data-node]');
   document.addEventListener('mouseover', (e) => { const n = hoverable(e); if (n) peek(n.dataset.node, true); });
   document.addEventListener('mouseout', (e) => { const n = hoverable(e); if (n) peek(n.dataset.node, false); });
-  window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== selected && (DATA.sectionOf[id] || id === DATA.doc)) select(id); });
+  // A link to an item goes there as a click in the reading does, and shows it.
+  const LINKED = { from: 'left', show: true };
+  window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== selected && (DATA.sectionOf[id] || id === DATA.doc)) select(id, LINKED); });
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || body.classList.contains('viewing')) return;
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select, { from: 'left' }); enterPop(); return; }

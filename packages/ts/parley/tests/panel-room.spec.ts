@@ -14,7 +14,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { BARS, SETTLED } from './panes.ts'
+import { BARS, openThread, SETTLED } from './panes.ts'
 
 /** The design review with its how-to card closed, the same with the card due, and a flow with a diagram. */
 const ID = 'orders-design-review'
@@ -94,6 +94,21 @@ test.describe('j and k', () => {
       await page.context().close()
     })
 
+  for (const mode of ['rail', 'hover'])
+    test(`${mode} at 1400 px: j opens no panel over the reading`, async () => {
+      const page = await open(
+        ID,
+        1400,
+        844,
+        `localStorage.setItem('parley:pane:right:mode', '${mode}')`,
+      )
+      for (const key of ['j', 'j']) await page.keyboard.press(key)
+      await settled(page)
+      expect(await rightOpen(page)).toBe(false)
+      expect((await box(page, SELECTED)).top).toBeGreaterThanOrEqual(0)
+      await page.context().close()
+    })
+
   test('a pinned conversation with room beside the reading still opens for j, and covers nothing', async () => {
     const page = await open(ID, 1400)
     await page.keyboard.press('j')
@@ -126,6 +141,48 @@ test.describe('j and k', () => {
     expect(await rightOpen(page)).toBe(false)
     await page.context().close()
   })
+
+  for (const key of ['Enter', 'Space'])
+    test(`on a phone ${key} on a step in the expanded figure goes into its callout, with no panel over it`, async () => {
+      const page = await open(FLOW, 390)
+      await page.locator('.diagram-wrap .expand').first().click()
+      await expect(page.locator('#lightbox')).toBeVisible()
+      await page.locator(`#lightbox [data-select="${STEP}"]`).focus()
+      await page.keyboard.press(key)
+      await expect(page.locator('#lightbox .node-pop')).toBeFocused()
+      expect(await rightOpen(page)).toBe(false)
+      await page.context().close()
+    })
+})
+
+test.describe('a link to an item', () => {
+  test('at 390 px a page opened at an item shows it, with no panel over it', async () => {
+    const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
+    const page = cspSafe(await context.newPage()) as Page
+    await page.goto(`http://127.0.0.1:${port}/d/${ID}#customers`)
+    await page.waitForFunction(
+      `document.querySelector('#persist')?.textContent === 'saved to server'`,
+    )
+    await expect(page.locator(SELECTED)).toHaveAttribute('data-node', 'customers')
+    await settled(page)
+    expect(await rightOpen(page)).toBe(false)
+    const at = await box(page, SELECTED)
+    expect(at.top).toBeGreaterThanOrEqual(0)
+    expect(at.top).toBeLessThan(844)
+    await context.close()
+  })
+
+  test('at 390 px a change of the address to an item shows it, with no panel over it', async () => {
+    const page = await open(ID, 390)
+    await page.evaluate(`location.hash = 'orders'`)
+    await expect(page.locator(SELECTED)).toHaveAttribute('data-node', 'orders')
+    await settled(page)
+    expect(await rightOpen(page)).toBe(false)
+    const at = await box(page, SELECTED)
+    expect(at.top).toBeGreaterThanOrEqual(0)
+    expect(at.top).toBeLessThan(844)
+    await page.context().close()
+  })
 })
 
 test('Bars: narrowing the window below 1101 px while typing a comment keeps the panel open and the focus in the box', async () => {
@@ -141,6 +198,19 @@ test('Bars: narrowing the window below 1101 px while typing a comment keeps the 
   // The next keys go on into the box, not to the page's shortcuts.
   await page.keyboard.type(' jk')
   await expect(page.locator('#composer textarea')).toHaveValue('half the screen jk')
+  await page.context().close()
+})
+
+test('Bars: a comment with words in it keeps the panel open through a resize, with the focus elsewhere', async () => {
+  const page = await open(ID, 1280, 844, BARS)
+  await page.evaluate(`document.querySelector('#left [data-node="customers"]').click()`)
+  await page.click('#comment-here')
+  await page.keyboard.type('half the screen')
+  await page.evaluate(`document.activeElement.blur()`)
+  await page.setViewportSize({ width: 960, height: 844 })
+  await settled(page)
+  expect(await rightOpen(page)).toBe(true)
+  await expect(page.locator('#composer textarea')).toHaveValue('half the screen')
   await page.context().close()
 })
 
@@ -200,6 +270,96 @@ test.describe('the how-to card and the panel', () => {
       await page.context().close()
     })
 
+  /** The top of an item in the middle of the reading, which the reader is looking at. A scroll keeps it to the nearest pixel. */
+  const eye = async (page: Page) =>
+    Math.round((await box(page, '#left [data-node="customers"]')).top)
+  const scrolled = async (page: Page) => {
+    await page.evaluate(`document.querySelector('#left').scrollTop = 400`)
+    await settled(page)
+    return eye(page)
+  }
+  for (const [name, width, init] of [
+    ['Islands at 900 px', 900, ''],
+    ['Rail at 1400 px', 1400, `localStorage.setItem('parley:pane:right:mode', 'rail')`],
+  ] as const)
+    test(`${name}: the reading does not move as the panel opens and closes with the card due`, async () => {
+      const page = await open(DUE, width, 844, init)
+      await expect(page.locator('#intro')).toBeVisible()
+      const before = await scrolled(page)
+      await page.click('#talk')
+      await settled(page)
+      expect(await rightOpen(page)).toBe(true)
+      expect(Math.abs((await eye(page)) - before)).toBeLessThanOrEqual(1)
+      await page.keyboard.press(']')
+      await settled(page)
+      expect(await rightOpen(page)).toBe(false)
+      expect(Math.abs((await eye(page)) - before)).toBeLessThanOrEqual(1)
+      await page.context().close()
+    })
+
+  test('Islands at 1280 px, pinned beside the reading: the reading does not move as the panel closes and opens with the card due', async () => {
+    const page = await open(DUE, 1280)
+    await expect(page.locator('#conv #intro')).toBeVisible()
+    const before = await scrolled(page)
+    for (const want of [false, true]) {
+      await page.keyboard.press(']')
+      await settled(page)
+      expect(await rightOpen(page)).toBe(want)
+      expect(Math.abs((await eye(page)) - before)).toBeLessThanOrEqual(1)
+    }
+    await page.context().close()
+  })
+
+  test('Hover at 1400 px: the reading does not move as the pointer passes over the conversation button', async () => {
+    const page = await open(
+      DUE,
+      1400,
+      844,
+      `localStorage.setItem('parley:pane:right:mode', 'hover')`,
+    )
+    await expect(page.locator('#intro')).toBeVisible()
+    await page.mouse.move(700, 600)
+    const before = await scrolled(page)
+    await page.hover('#talk')
+    await expect.poll(() => rightOpen(page)).toBe(true)
+    await settled(page)
+    expect(Math.abs((await eye(page)) - before)).toBeLessThanOrEqual(1)
+    await page.mouse.move(700, 600)
+    await expect.poll(() => rightOpen(page)).toBe(false)
+    await settled(page)
+    expect(Math.abs((await eye(page)) - before)).toBeLessThanOrEqual(1)
+    await page.context().close()
+  })
+
+  test('an open thread hides the card, and the list shows it again', async () => {
+    const id = 'orders-card-thread'
+    const doc = JSON.parse(readFileSync(join(base, `${DUE}.json`), 'utf8')) as object
+    writeFileSync(join(base, `${id}.json`), JSON.stringify({ ...doc, id }))
+    const at = '2026-10-20T10:00:00.000Z'
+    const comment = { id: 'c1', node: 'customers', text: 'Why a table?', at, sent: at }
+    writeFileSync(
+      join(base, `${id}.answers.json`),
+      JSON.stringify({ ...emptyAnswers(id), comments: [comment] }),
+    )
+    const page = await open(id, 1280)
+    await openThread(page, 'c1')
+    await expect(page.locator('.thread-on')).toBeVisible()
+    await expect(page.locator('#intro')).toBeHidden()
+    await page.click('#tab-threads')
+    await expect(page.locator('#right > #intro')).toBeVisible()
+    await page.context().close()
+  })
+
+  test('the card follows the tab the conversation shows', async () => {
+    const page = await open(DUE, 1280)
+    await expect(page.locator('#qpane > #intro')).toBeVisible()
+    await page.click('#tab-threads')
+    await expect(page.locator('#right > #intro')).toBeVisible()
+    await page.click('#tab-doc')
+    await expect(page.locator('#docpane > #intro')).toBeVisible()
+    await page.context().close()
+  })
+
   for (const [width, height] of [
     [390, 844],
     [320, 568],
@@ -245,7 +405,24 @@ test.describe('the conversation tabs', () => {
     await page.context().close()
   })
 
-  test('default icon buttons: every tab is at least 24 px wide', async () => {
+  test('Buttons set to Both, in Bars with the column at its narrowest: the three tabs keep to one row', async () => {
+    const page = await open(
+      ID,
+      1400,
+      844,
+      `${BARS}; localStorage.setItem('parley:buttons', 'both'); localStorage.setItem('parley:pane:right:w', '300'); localStorage.setItem('parley:pane:right', '1')`,
+    )
+    await expect(page.locator('#conv')).toBeVisible()
+    expect(Math.round((await box(page, '#conv')).right - (await box(page, '#conv')).left)).toBe(300)
+    const tops = await page.evaluate<number[]>(
+      `[...document.querySelectorAll('.tabs [role="tab"]')].map((t) => Math.round(t.getBoundingClientRect().top))`,
+    )
+    expect(new Set(tops).size).toBe(1)
+    expect((await box(page, '.conv-head')).height).toBeLessThan(64)
+    await page.context().close()
+  })
+
+  test('default icon buttons: every tab is at least 30 px wide', async () => {
     const page = await open(ID, 1400)
     await page.click('#talk')
     await settled(page)
@@ -253,7 +430,7 @@ test.describe('the conversation tabs', () => {
       `[...document.querySelectorAll('.tabs [role="tab"]')].map((t) => t.getBoundingClientRect().width)`,
     )
     expect(widths).toHaveLength(3)
-    for (const w of widths) expect(w).toBeGreaterThanOrEqual(24)
+    for (const w of widths) expect(w).toBeGreaterThanOrEqual(30)
     await page.context().close()
   })
 })
