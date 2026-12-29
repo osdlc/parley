@@ -221,14 +221,31 @@ test.describe('comments on an expanded figure', () => {
     await page.close()
   })
 
-  test('narrow screen: the overlay keeps its width beside the line, a step opens its callout, and Comment opens the panel on top of it', async () => {
+  test('the backdrop reaches the right edge, with the line on top of it', async () => {
+    const page = await open(1280)
+    await showConversation(page, false)
+    await expand(page)
+    const seen = await page.evaluate<{ right: number; onLine: boolean; close: boolean }>(`(() => {
+      const l = document.querySelector('#line').getBoundingClientRect(), x = document.querySelector('#lightbox > .x-btn').getBoundingClientRect()
+      const hit = document.elementFromPoint(l.left + l.width / 2, l.top + l.height / 2)
+      return { right: document.querySelector('#lightbox').getBoundingClientRect().right, onLine: !!hit && !!hit.closest('#line'), close: x.right <= l.left }
+    })()`)
+    expect(seen.right).toBe(1280)
+    expect(seen.onLine).toBe(true)
+    // The close button and the figure keep clear of the line.
+    expect(seen.close).toBe(true)
+    await page.close()
+  })
+
+  test('narrow screen: the overlay takes the whole width, the line is hidden, a step opens its callout, and Comment opens the panel on top of it', async () => {
     const page = await open(700)
     await expand(page)
     expect(
       await page.evaluate<number>(
         `document.querySelector('#lightbox').getBoundingClientRect().right`,
       ),
-    ).toBe(680)
+    ).toBe(700)
+    await expect(page.locator('#line')).toBeHidden()
     // The panel would cover the figure: the step's detail opens in its callout instead.
     await step(page, STEP).click()
     await expect(page.locator('#lightbox .node-pop')).toBeVisible()
@@ -240,7 +257,7 @@ test.describe('comments on an expanded figure', () => {
       const hit = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2)
       return { right: document.querySelector('#lightbox').getBoundingClientRect().right, hit: !!hit && !!hit.closest('#right') }
     })()`)
-    expect(seen.right).toBe(680)
+    expect(seen.right).toBe(700)
     expect(seen.hit).toBe(true)
     // The close button sits above the panel, so the figure can still be closed by touch.
     expect(

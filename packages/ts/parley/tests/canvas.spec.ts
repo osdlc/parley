@@ -110,8 +110,11 @@ test.afterAll(async () => {
 })
 test.describe.configure({ timeout: 45_000 })
 
-async function open(doc = DOC, { width = 1440, height = 900, init = '' } = {}): Promise<Page> {
-  const context = await browser.newContext({ viewport: { width, height } })
+async function open(
+  doc = DOC,
+  { width = 1440, height = 900, init = '', touch = false } = {},
+): Promise<Page> {
+  const context = await browser.newContext({ viewport: { width, height }, hasTouch: touch })
   const page = cspSafe(await context.newPage()) as Page
   // Each test starts with the conversation closed, so the plane has the whole width.
   await page.addInitScript(
@@ -784,6 +787,26 @@ test("the right-edge line's span in view is a handle: the plane moves as far as 
   await page.mouse.up()
   const b = await at()
   expect(Math.abs(b.top - a.top - (30 / a.line) * a.h)).toBeLessThan(4)
+  await page.context().close()
+})
+
+test("a finger's tap on the line's span in view still opens the nearest mark; only a drag moves the plane", async () => {
+  const page = await open(DOC, { touch: true })
+  await page.keyboard.press('+')
+  await page.keyboard.press('+')
+  await settle(page)
+  // The span in view over the first question's mark.
+  await page.evaluate(
+    `(() => { const m = document.querySelector('#line .line-mark.q').getBoundingClientRect(), l = document.querySelector('#line').getBoundingClientRect(), left = document.querySelector('#left'); left.scrollTop = (m.top + m.height / 2 - l.top) / l.height * left.scrollHeight - left.clientHeight / 2 })()`,
+  )
+  await settle(page)
+  const m = (await page.locator('#line .line-mark.q').first().boundingBox())!
+  const v = (await page.locator('.line-view').boundingBox())!
+  const y = m.y + m.height / 2
+  // The mark is on the span in view, where a drag would take the plane.
+  expect(y > v.y - 12 && y < v.y + v.height + 12).toBe(true)
+  await page.touchscreen.tap(m.x + m.width / 2, y)
+  await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
   await page.context().close()
 })
 

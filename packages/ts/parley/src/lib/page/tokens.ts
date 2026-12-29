@@ -1,3 +1,16 @@
+/**
+ * The dark theme's tokens, as declarations. Both dark blocks set them, and so does a part of the
+ * page drawn on a dark ground in either theme.
+ */
+export const DARK_TOKENS = `\
+  --bg: #1c1c1e; --pane: #242426; --fg: #f2f2f7; --muted: #98989f; --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.16);
+  --accent: #6cb4ff; --accent-soft: rgba(64,156,255,.16); --accent-fill: #0a6cdf; --warn: #ffb340; --warn-soft: rgba(255,179,64,.16);
+  --danger: #ff6961; --danger-soft: rgba(255,105,97,.16); --code-bg: #1a1a1c; --hi: rgba(255,214,10,.22); --hi-strong: rgba(255,214,10,.24);
+  --ok: #30d158; --ok-soft: rgba(48,209,88,.18); --kw: #c4a4ff; --badge: #e5e5ea; --glass: rgba(28,28,30,.72); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.45);
+  --ok-text: #30d158; --warn-text: #ffb340; --danger-text: #ff8a84;
+  --lane-1: #d4a8f7; --lane-4: #6fd2ff; --lane-5: #ff8aa5;
+  color-scheme: dark;`
+
 /** The colour and size tokens of both themes, shared by the review page and the index. */
 export const THEME_CSS = `\
 /* Tokens. Light first; the two dark blocks only redefine, and only on screen, so print is light.
@@ -20,21 +33,9 @@ export const THEME_CSS = `\
   --shadow: 0 1px 2px rgba(0,0,0,.05), 0 8px 24px rgba(0,0,0,.08);
 }
 @media screen and (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
-  --bg: #1c1c1e; --pane: #242426; --fg: #f2f2f7; --muted: #98989f; --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.16);
-  --accent: #6cb4ff; --accent-soft: rgba(64,156,255,.16); --accent-fill: #0a6cdf; --warn: #ffb340; --warn-soft: rgba(255,179,64,.16);
-  --danger: #ff6961; --danger-soft: rgba(255,105,97,.16); --code-bg: #1a1a1c; --hi: rgba(255,214,10,.22); --hi-strong: rgba(255,214,10,.24);
-  --ok: #30d158; --ok-soft: rgba(48,209,88,.18); --kw: #c4a4ff; --badge: #e5e5ea; --glass: rgba(28,28,30,.72); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.45);
-  --ok-text: #30d158; --warn-text: #ffb340; --danger-text: #ff8a84;
-  --lane-1: #d4a8f7; --lane-4: #6fd2ff; --lane-5: #ff8aa5;
-  color-scheme: dark;
+${DARK_TOKENS}
 } }
 @media screen { :root[data-theme="dark"] {
-  --bg: #1c1c1e; --pane: #242426; --fg: #f2f2f7; --muted: #98989f; --line: rgba(255,255,255,.09); --line-strong: rgba(255,255,255,.16);
-  --accent: #6cb4ff; --accent-soft: rgba(64,156,255,.16); --accent-fill: #0a6cdf; --warn: #ffb340; --warn-soft: rgba(255,179,64,.16);
-  --danger: #ff6961; --danger-soft: rgba(255,105,97,.16); --code-bg: #1a1a1c; --hi: rgba(255,214,10,.22); --hi-strong: rgba(255,214,10,.24);
-  --ok: #30d158; --ok-soft: rgba(48,209,88,.18); --kw: #c4a4ff; --badge: #e5e5ea; --glass: rgba(28,28,30,.72); --shadow: 0 1px 2px rgba(0,0,0,.4), 0 12px 32px rgba(0,0,0,.45);
-  --ok-text: #30d158; --warn-text: #ffb340; --danger-text: #ff8a84;
-  --lane-1: #d4a8f7; --lane-4: #6fd2ff; --lane-5: #ff8aa5;
-  color-scheme: dark;
+${DARK_TOKENS}
 } }
 `

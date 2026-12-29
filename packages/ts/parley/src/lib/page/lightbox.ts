@@ -4,6 +4,7 @@
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
 import { closeBtn, ctl } from './icons.ts'
+import { DARK_TOKENS } from './tokens.ts'
 
 /** The overlay. */
 export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden>${closeBtn('data-lb-close')}<div class="lb-body"></div></div>`
@@ -21,15 +22,16 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .expand:hover, .expand:focus-visible, .rect-btn:hover, .rect-btn:focus-visible { background: var(--code-bg); border-color: var(--fg); }
 .expand { position: absolute; top: 8px; right: 8px; gap: 6px; min-width: 28px; height: 28px; padding: 0 5px; font-size: 12px; z-index: 1; }
 .diagram-wrap > .expand { top: 4px; right: 0; }
-.lightbox { position: fixed; inset: 0 var(--line-w) 0 0; z-index: 50; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 32px; cursor: zoom-out; }
+/* The backdrop reaches the right edge, and the line sits on it: what the overlay shows keeps clear of the line. */
+.lightbox { --lb-line: var(--line-w); position: fixed; inset: 0; z-index: 50; background: rgba(0,0,0,.72); display: flex; align-items: center; justify-content: center; padding: 32px calc(32px + var(--lb-line)) 32px 32px; cursor: zoom-out; }
 .lightbox[hidden] { display: none; }
 .lightbox .lb-body { max-width: 100%; max-height: 100%; overflow: auto; background: var(--pane); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); cursor: default; }
 .lightbox img { display: block; max-width: none; width: auto; height: auto; }
 .lightbox svg.diagram { max-width: none; min-width: 0; }
 .lightbox .lb-cap { font-size: 13px; color: var(--muted); padding: 8px 2px 0; }
-.lightbox > .x-btn { position: absolute; top: 16px; right: 16px; z-index: 1; background: var(--pane); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
+.lightbox > .x-btn { position: absolute; top: 16px; right: calc(16px + var(--lb-line)); z-index: 1; background: var(--pane); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
 /* an expanded diagram: a toolbar row, then a stage the diagram fits into; zoom and pan move its viewBox */
-.lightbox.lb-diagram { padding: 12px; }
+.lightbox.lb-diagram { padding: 12px calc(12px + var(--lb-line)) 12px 12px; }
 .lightbox.lb-diagram .lb-body { width: 100%; height: 100%; padding: 0; display: flex; flex-direction: column; overflow: hidden; }
 .lb-bar { flex: none; display: flex; align-items: center; gap: 4px; height: 46px; padding: 0 8px; border-bottom: 1px solid var(--line); }
 .lb-bar .lb-zoom { min-width: 48px; margin-left: 6px; font: 13px var(--sans); color: var(--fg); font-variant-numeric: tabular-nums; }
@@ -38,11 +40,19 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lb-stage.zoomed.grabbing, .lb-stage.zoomed.grabbing * { cursor: grabbing; }
 .lightbox .lb-stage svg.diagram { display: block; width: 100%; height: 100%; max-width: none; }
 /* layout while a figure is expanded: the overlay stops at a pinned conversation, a column or a card; one that floats over the reading covers it from below the corner island, so the close button above the pane stays reachable */
-body.lb-open.right-open:not(.right-float) .lightbox { right: calc(var(--right-is, 400px) + var(--line-w)); }
-body.lb-open.right-open.right-aside .lightbox { right: calc(var(--line-w) + var(--conv-w) + 6px); }
+body.lb-open.right-open:not(.right-float) .lightbox { --lb-line: 0px; right: calc(var(--right-is, 400px) + var(--line-w)); }
+body.lb-open.right-open.right-aside .lightbox { --lb-line: 0px; right: calc(var(--line-w) + var(--conv-w) + 6px); }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .anno { z-index: 52; }
-body.lb-open .line { z-index: 50; } body.lb-open .line-tip { z-index: 53; }
+/* The line on top of the backdrop. Where the backdrop is under it (no conversation beside the figure), the
+   line takes the dark theme's colours, since the backdrop is dark in either theme. A phone has no room
+   for the line while a figure is open. */
+body.lb-open .line { z-index: 51; } body.lb-open .line-tip { z-index: 53; }
+body.lb-open:is(:not(.right-open), .right-float:not(.right-aside)) .line {
+${DARK_TOKENS}
+  --fg: #fff; --line-strong: rgba(255,255,255,.3);
+}
+@media (max-width: 760px) { body.lb-open .line { display: none; } .lightbox { --lb-line: 0px; } }
 `)()
 
 /** Expand buttons, the overlay, and copy buttons. */
@@ -52,7 +62,7 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   addExpand();
   const lightbox = $('#lightbox'); const lbBody = $('.lb-body', lightbox);
   let lbOpener = null, zv = null;
-  // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works beside it: its marks take no Tab.
+  // The page behind the overlay is inert, so Tab stays in the figure and the panel. The line works on top of it: its marks take no Tab.
   const lbBehind = () => $$('header.bar, #nav-pane, .gutter, .center');
   function showLightbox(opener) { lbOpener = opener; body.classList.add('lb-open'); lbBehind().forEach((x) => { x.inert = true; }); lightbox.hidden = false; hideTip(); renderRects(); drawFigurePins(); const st = $('.lb-stage', lightbox); if (st) marksRo.observe(st); $('.x-btn', lightbox).focus(); }
   const lbReset = () => { const st = $('.lb-stage', lightbox); if (st) marksRo.unobserve(st); lbBody.innerHTML = ''; zv = null; lightbox.classList.remove('lb-diagram'); };
@@ -104,7 +114,8 @@ export const LIGHTBOX_JS = /* @__PURE__ */ (() => `\
   lightbox.addEventListener('pointerover', (e) => hotPin(e, true));
   lightbox.addEventListener('pointerout', (e) => hotPin(e, false));
   lightbox.addEventListener('click', (e) => { const b = e.target.closest('.pin'); if (b) { e.stopPropagation(); openMark(marks[b.dataset.i]); } }, true);
-  function closeLightbox() { popAside(() => { lightbox.hidden = true; hideTip(); lbReset(); }); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; }
+  // A phone hides the line while the figure is open, so it is drawn again once the figure closes.
+  function closeLightbox() { popAside(() => { lightbox.hidden = true; hideTip(); lbReset(); }); body.classList.remove('lb-open'); lbBehind().forEach((x) => { x.inert = false; }); if (lbOpener && lbOpener.isConnected) lbOpener.focus({ preventScroll: true }); lbOpener = null; marksSoon(); }
   document.addEventListener('click', (e) => {
     const down = lbDown; lbDown = null;
     const x = e.target.closest('.expand'); if (x) { e.preventDefault(); e.stopPropagation(); popAside(() => openLightbox(x.closest('.fig, .diagram-wrap'))); return; }
