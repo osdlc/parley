@@ -19,12 +19,10 @@
  *   GET  /d/<id>      the rendered page, with a CSP that runs only the page's own scripts. Every
  *                     route keys on the file name (<id>.json). /d/<id> with no <id>.json redirects
  *                     to the file whose document has that `id` (which `check` rejects)
- *   GET  /a/<id>      answers JSON (empty answers if none yet), with its version as the ETag and
- *                     a hash of the folder as parley-folder, which tells apart the browser copies
- *                     of two folders served on one port in turn. parley-file names the answers
- *                     file, parley-broken says why a save would be refused (the file's shape), and
- *                     parley-listening is 1 while a listener waits on the document, and parley-old is 1
- *                     when a newer build is on disk than this server runs
+ *   GET  /a/<id>      answers JSON (empty answers if none yet), with its version as the ETag.
+ *                     parley-file names the answers file, parley-broken says why a save would be refused
+ *                     (the file's shape), and parley-listening is 1 while a listener waits on the document,
+ *                     and parley-old is 1 when a newer build is on disk than this server runs
  *   PUT  /a/<id>      the page's save: its answers, with If-Match set to the ETag it is based on. A
  *                     parley-cid header (the page and the CLI send one) names the change; one sent again
  *                     after it was stored gets 200 with the current answers and writes nothing, also on POST.
@@ -37,7 +35,7 @@
  *   POST /a/<id>      an agent change from the CLI (lib/agent-change.ts): a reply, a seen mark, a new
  *                     round, a read mark; 200 with the stored answers, 404 when a reply or mark names no thread
  *   GET  /storybook?url=<base>  whether a local Storybook answers, as {ok}; the page shows a start hint when not
- *   GET  /events      server-sent events: {kind: "doc" | "answers", id, seq, log} when a file's content changes;
+ *   GET  /events      server-sent events: {kind: "doc" | "answers", id, seq, log, folder} when a file's content changes;
  *                     seq and log are the document's log head and log id (lib/event-log.ts)
  *   GET  /log/<id>?after=<seq>&log=<id>  the ops after the page's cursor: {log, head, ops}, or when
  *                     the cursor is ahead of the head, older than the retained ops, or from another
@@ -61,6 +59,10 @@
  *   GET  /w/<name>[?from=<dir>]  a [[wikilink]]: redirects to /f/<path> of the <name>.md that wikilink resolution picks (docs/guide/answers.md)
  *   GET  /resolve?n=…[&from=<dir>]  which [[wikilinks]] resolve, as {name: path | null}; the page unlinks the rest.
  *                     `from` is the linking file's folder; a document page omits it and gets the served folder
+ *
+ * Every text response, and every event, names the folder by a hash of its path (parley-folder, or
+ * `folder`), so that a page left open while another folder's server took its port leaves that server
+ * alone. The page names its own folder on a save, and a request that names another one gets 412.
  *
  * node:http so it runs under bun, node and deno unchanged. Pages are rendered on every request and
  * the folder is watched, so when an agent rewrites a document the open page updates in place, and
@@ -454,9 +456,11 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
       const h = EVENT_FILE.test(f) || f === mdName ? hashFile(f) : undefined
       if (h !== undefined) hashes.set(f, h)
     }
+  /** An event as sent: each names the folder, for a page left open from another folder's server. */
+  const event = (e: object) => JSON.stringify({ ...e, folder: folderId })
   function broadcast(file: string) {
     if (file === mdName) {
-      const payload = JSON.stringify({ kind: 'doc', id: mdId, ...position(mdId!) })
+      const payload = event({ kind: 'doc', id: mdId, ...position(mdId!) })
       for (const c of clients) c.write(`data: ${payload}\n\n`)
       return
     }
@@ -464,7 +468,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
     // Other JSON in the folder (package.json) is not a document; a missing file is still announced.
     const own = join(dir, file)
     if (!m[2] && existsSync(own) && !isDoc(m[1]!)) return
-    const payload = JSON.stringify({ kind: m[2] ? 'answers' : 'doc', id: m[1], ...position(m[1]!) })
+    const payload = event({ kind: m[2] ? 'answers' : 'doc', id: m[1], ...position(m[1]!) })
     for (const c of clients) c.write(`data: ${payload}\n\n`)
   }
   function notify(file: string) {
@@ -587,7 +591,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   let old = stale()
   let listening = keyOf(listeningOn)
   const listeningEvent = (on: Set<string>) =>
-    `data: ${JSON.stringify({ kind: 'listeners', on: [...on].sort(), ...(old && { old }) })}\n\n`
+    `data: ${event({ kind: 'listeners', on: [...on].sort(), ...(old && { old }) })}\n\n`
   const pollListeners = () => {
     const on = listeningDocs(dir)
     const key = keyOf(on)
@@ -686,13 +690,22 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
       type = 'text/html; charset=utf-8',
       headers: Record<string, string> = {},
     ) => {
-      res.writeHead(code, { 'content-type': type, 'cache-control': 'no-store', ...headers })
+      res.writeHead(code, {
+        'content-type': type,
+        'cache-control': 'no-store',
+        'parley-folder': folderId,
+        ...headers,
+      })
       res.end(body)
     }
     if (!url) return send(400, 'malformed request', 'text/plain')
     const [, area, id] = url.pathname.split('/')
     try {
       if (!tokenOk(req, res, url, lan)) return
+      // A page left open from another folder's server on this port: its answers are not for this one.
+      const from = req.headers['parley-folder']
+      if (from !== undefined && from !== folderId)
+        return send(412, 'this server serves another folder than the page is from', 'text/plain')
       if (url.pathname === '/lan') return lanRoute(req, url, lan, send)
       if (url.pathname === '/me') return meRoute(req, lan, send)
       if (url.pathname === '/')
@@ -912,7 +925,6 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
           etag: answersEtag(text),
           ...logHeaders(log),
           ...brokenHeaders(id, text),
-          'parley-folder': folderId,
           'parley-listening': listeningDocs(dir).has(id) ? '1' : '0',
           'parley-old': stale() ? '1' : '0',
         })

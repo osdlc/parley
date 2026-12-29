@@ -130,25 +130,35 @@ thread.
 When a save fails, the page keeps a copy of its answers in the browser and retries with a backoff.
 Each page load keeps its own copy, with the server's answers it was based on and their version. A
 save that gets through removes the copy. When the page is left with an edit still in the save delay,
-the edit is sent with `keepalive` and also kept as a copy. The next load of the page reads every
-copy left for the document and removes them. It sends an edit only where the server's answer,
-comment or field still has the content the copy was based on. A new message in a thread does not
-count as a change: threads merge by id. The verdict (`verdict`, `finished`, `summary`,
-`roundStartedAt`) counts as one field, so a new round since the copy drops the copy's verdict. An
-edit the server already has, or has changed since, is dropped. The notice says whether edits were
-sent, dropped, or both. A copy kept on leaving is used only when the server's answers are still the
-version it was based on; otherwise its `keepalive` save landed, or something newer did. A copy made
-on leaving while a save is out, or after an answers event the page has not re-read, goes through the
-per-item rule instead, since its `keepalive` save may be refused. A copy with no
-base is dropped, and so is any document's copy older than seven days. Each copy records the server's
-folder (the `parley-folder` header), so a document with the same id in another folder served on the
-same port leaves it alone. When the browser refuses the copy (storage full or blocked), the pill
-says "not saved" in the error colour and the edit lives only in the open page until the server takes
-it. An answers file that does not parse, or that the server refuses (`parley-broken` on `GET /a`, or
-a 500 "the answers file is broken: …" on a save), leaves the page saving to the browser and retrying
-until the file is repaired; the pill gives the reason and names the file (`parley-file`). The pill
-says "saved to server" only once the server holds the answers. The page fills in `comments`,
-`choices` and each `at` that a hand-written answers file leaves out.
+the edit is sent with `keepalive` and also kept as a copy. The copy holds the `parley-cid` of that
+save, and a copy made while another save is out holds that one too. The next load asks the change
+log which of them arrived, and sends only what was typed after the last that did. The next load of
+the page reads every copy left for the document and removes them. It sends an edit only where the
+server's answer, comment or field still has the content the copy was based on. A new message in a
+thread does not count as a change: threads merge by id. The verdict (`verdict`, `finished`,
+`summary`, `roundStartedAt`) counts as one field, so a new round since the copy drops the copy's
+verdict. An edit the server already has, or has changed since, is dropped. The notice says whether
+edits were sent, dropped, or both. When the log no longer goes back far enough to tell, a copy kept
+on leaving is used only when the server's answers are still the version it was based on; otherwise
+its `keepalive` save most likely landed. A copy made on leaving while a save is out, or after an
+answers event the page has not re-read, goes through the per-item rule even then, since its
+`keepalive` save may be refused. A copy with no base is dropped, and so is any document's copy older
+than seven days. Each copy records the server's folder (the `parley-folder` header), so a document
+with the same id in another folder served on the same port leaves it alone.
+
+An open page also stays with its own folder. Every text response carries `parley-folder` and every
+event carries `folder`, and the page names its folder on each save. When another folder's server
+takes the port, the page says that it can't reach the server, takes nothing from the new one and
+keeps its edits in the browser. The new server answers 412 to a save that names another folder. The
+page saves once its own server is back on the port.
+
+When the browser refuses the copy (storage full or blocked), the pill says "not saved" in the error
+colour and the edit lives only in the open page until the server takes it. An answers file that does
+not parse, or that the server refuses (`parley-broken` on `GET /a`, or a 500 "the answers file is
+broken: …" on a save), leaves the page saving to the browser and retrying until the file is
+repaired. Only edits made on the page go over the repair. The pill gives the reason and names the
+file (`parley-file`). The pill says "saved to server" only once the server holds the answers. The
+page fills in `comments`, `choices` and each `at` that a hand-written answers file leaves out.
 
 ## The change log
 
@@ -200,11 +210,11 @@ inside the browser's six connections per host. A hidden tab holds no stream and 
 document and the answers when it is shown. A stream the server refuses (a 503 while it restarts) is
 reopened with the same backoff, and the first open after a gap re-reads both. When the stream has
 been down for 2.5 s, a line says the page can't reach the server. The stream also carries
-`{kind: "listeners", on: [ids]}`: `answers --wait` and `--notify` touch a heartbeat file under
-`$XDG_STATE_HOME/parley/listeners` every 5 s, recording their host, and the server reads those files
-once a second. A pid is checked only on the same host. A `--wait` that ended on a send counts for a
-minute more; a file whose listener is gone is removed, whatever its folder. Where Web Locks are
-missing (plain HTTP on the LAN), each visible tab opens its own stream.
+`{kind: "listeners", on: [ids]}`, also as its first event: `answers --wait` and `--notify` touch a heartbeat
+file under `$XDG_STATE_HOME/parley/listeners` every 5 s, recording their host, and the server reads
+those files once a second. A pid is checked only on the same host. A `--wait` that ended on a send
+counts for a minute more; a file whose listener is gone is removed, whatever its folder. Where Web
+Locks are missing (plain HTTP on the LAN), each visible tab opens its own stream.
 
 ## Reviewing from another machine
 
