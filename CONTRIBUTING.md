@@ -17,6 +17,7 @@ direction is agreed before you spend time on it.
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `packages/ts/parley/`    | The npm package `@osdlc/parley`: the CLI, the local server and the page     |
 | `plugin/plugins/parley/` | The hand-written skill notes. The plugin packs in `packs/` are built from them |
+| `sdlc/`                  | This repository's own skills, such as `/work-issue`                          |
 | `site/`                  | The site                                                                     |
 
 The package has its own

@@ -16,5 +16,12 @@ playwright-report/
 # Claude Code project-local files, except the shared settings.
 .claude/*
 !.claude/settings.json
-# The project skills, published from sdlc/ (`moon run :sdlc-publish`).
+# The project skills, published from sdlc/ (`moon run :sdlc-publish`). The other agents' folders
+# hold only those copies here; their other files stay local.
 !.claude/skills/
+.agents/*
+!.agents/skills/
+.cursor/*
+!.cursor/skills/
+.pi/*
+!.pi/skills/
