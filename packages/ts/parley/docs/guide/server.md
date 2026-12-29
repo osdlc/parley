@@ -44,15 +44,16 @@ Settings. It updates on reload, not live.
 
 `/server` shows the server's load, and fetches it again every 3 s while the tab is shown. It lists
 the process's resident memory, heap used and heap total, CPU use as a percent of one core, uptime
-and the runtime (Node, Bun or Deno) with its version; the machine's load average over 1, 5 and 15 minutes, its CPU count, and free and
-total memory; the event loop delay (median, p99 and longest); and parley's version and build, the
-documents in the folder, the pages connected now (open `/events` streams, and the tabs of one
-browser share one) and the answers files written since start (page saves and agent changes). CPU
-use and the event loop delay cover the time since the last sample, at least 1 s; a sample taken
-sooner gives the same numbers again, and the page says how long that time is. `GET /server.json`
-answers the same numbers as JSON, for scripts. Neither names a path, a user, a host name or an
-environment value. Both need the token as every route does, also on the network listener. The
-index links to the page at its foot, and so does About on a page from a server.
+and the runtime (Node, Bun or Deno) with its version; the machine's load average over 1, 5 and 15
+minutes, its CPU count, and free and total memory; the event loop delay (median, p99 and longest);
+and parley's version and build, the documents in the folder, the pages connected now (open
+`/events` streams, and the tabs of one browser share one) and the answers files written through
+this server since it started. CPU use and the event loop delay cover the time since the last
+sample, at least 1 s; a sample taken sooner gives the same numbers again, and the page says how
+long that time is. Under Deno the event loop delay shows a dash: Deno's monitor misses most stalls.
+`GET /server.json` answers the same numbers as JSON, for scripts. Neither names a path, a user, a
+host name or an environment value. Both need the token as every route does, also on the network
+listener. The index links to the page at its foot, and so does About on a page from a server.
 
 `/f/` serves the files git lists for the checkout (nothing outside a git checkout). A tracked file
 is served whatever it holds, so a committed secret (a tracked `.env` or key) would be readable. A

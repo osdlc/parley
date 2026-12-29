@@ -76,7 +76,11 @@ export const SERVER_SCRIPT: string =
     busy = true;
     try {
       const r = await fetch(src, { cache: 'no-store' });
-      if (!r.ok) throw new Error(String(r.status));
+      if (!r.ok) {
+        note.textContent = 'The server answered ' + r.status + '. Trying again.';
+        note.dataset.away = '';
+        return;
+      }
       const load = await r.json();
       for (const el of document.querySelectorAll('[data-k]')) el.textContent = loadKit.showAt(load, el.dataset.k, el.dataset.f);
       note.textContent = 'Updated ' + new Date().toLocaleTimeString() + '. It updates every ${REFRESH_MS / 1000} s while this tab is shown.';
@@ -115,7 +119,7 @@ export function serverPage(load: ServerLoad): string {
 <header class="top"><a class="brand" href="${route('/')}">parley</a><span class="sep">/</span><span>Server</span>${cornerHtml()}</header>
 <main class="wrap">
   <h1>Server</h1>
-  <p class="load-lead">CPU and event loop delay are over the last ${value('window', 's')} s.</p>
+  <p class="load-lead">CPU and event loop delay are over the last ${value('window', 'time')}.</p>
   <div class="cards">${cards}</div>
   <p class="load-note" id="load-note">It updates every ${REFRESH_MS / 1000} s while this tab is shown.</p>
 </main>

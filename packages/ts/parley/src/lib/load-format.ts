@@ -5,7 +5,7 @@
  */
 
 /** How a value is shown: a byte count, a percent, milliseconds, a duration in seconds, the load average, seconds to one decimal, a count or text. */
-export type Format = 'bytes' | 'pct' | 'ms' | 'time' | 'load' | 's' | 'n' | 'text'
+export type Format = 'bytes' | 'pct' | 'ms' | 'time' | 'load' | 'n' | 'text'
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB']
 
@@ -34,6 +34,5 @@ export function showAt(load: unknown, key: string, format: string): string {
   if (format === 'pct') return `${v.toFixed(1)}%`
   if (format === 'ms') return `${v.toFixed(2)} ms`
   if (format === 'time') return time(v)
-  if (format === 's') return v.toFixed(1)
   return String(v)
 }

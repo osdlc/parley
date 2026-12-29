@@ -4,7 +4,9 @@
  *
  * CPU use and event loop delay cover the window since the previous sample, which is at least
  * `MIN_WINDOW_MS` long; a read inside it gives the last window's numbers again. The first window
- * starts when the server starts.
+ * starts when the server starts. Node does not record the first monitor interval after a reset, so
+ * a stall that starts within about 20 ms of a sample is missed. Deno's monitor misses most stalls,
+ * so under Deno the loop numbers are null.
  */
 import { availableParallelism, freemem, loadavg, totalmem } from 'node:os'
 import { monitorEventLoopDelay } from 'node:perf_hooks'
@@ -62,6 +64,11 @@ export interface LoadMeter {
 
 const { bun, deno, node } = process.versions as Record<string, string | undefined>
 const RUNTIME = bun ? `bun ${bun}` : deno ? `deno ${deno}` : `node ${node}`
+/**
+ * The monitor's own interval in ns, which Node counts in each sample and Bun does not. Deno's
+ * monitor misses most stalls, so it is not used there.
+ */
+const OWN_NS = bun ? 0 : RESOLUTION_MS * 1e6
 
 const round = (n: number, places: number) => Math.round(n * 10 ** places) / 10 ** places
 
@@ -69,25 +76,19 @@ const round = (n: number, places: number) => Math.round(n * 10 ** places) / 10 *
 export function loadMeter(): LoadMeter {
   let loop: ReturnType<typeof monitorEventLoopDelay> | undefined
   try {
-    loop = monitorEventLoopDelay({ resolution: RESOLUTION_MS })
-    loop.enable()
+    if (!deno) {
+      loop = monitorEventLoopDelay({ resolution: RESOLUTION_MS })
+      loop.enable()
+    }
   } catch {
     loop = undefined
   }
   let mark = { at: performance.now(), cpu: process.cpuUsage() }
   let last: { cpu: number; loop: ServerLoad['loop']; window: number } | undefined
-  /** The monitor's own interval in ns when the runtime counts it in each sample, else 0. */
-  let own: number | undefined
-  /**
-   * The delay at percentile `q`, or the longest, in ms. Node counts the monitor's own interval in
-   * each sample, and Bun and Deno do not. When the shortest sample of the first window is at least
-   * half the interval, it is counted. That is decided once: on a busy server every sample can be
-   * that long.
-   */
+  /** The delay at percentile `q`, or the longest, in ms. */
   const delay = (q?: number) => {
     if (!loop || loop.count === 0) return null
-    own ??= loop.min >= RESOLUTION_MS * 5e5 ? RESOLUTION_MS * 1e6 : 0
-    return round(Math.max(0, (q === undefined ? loop.max : loop.percentile(q)) - own) / 1e6, 2)
+    return round(Math.max(0, (q === undefined ? loop.max : loop.percentile(q)) - OWN_NS) / 1e6, 2)
   }
   return {
     read(counts) {

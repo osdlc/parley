@@ -386,6 +386,17 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   }
   /** Whether `<id>` is a document this server serves: the markdown file, or a parley `<id>.json`. */
   const hasDoc = (id: string) => (isMd(id) ? existsSync(mdPath!) : isDoc(id))
+  /**
+   * How many documents the folder holds, for /server, which asks every few seconds: a file that has
+   * been a document while this server ran is not read again.
+   */
+  function docCount(): number {
+    const ids = readdirSync(dir)
+      .filter(isDocFile)
+      .map((f) => f.slice(0, -5))
+      .filter((id) => known.has(id) || isDoc(id))
+    return ids.length + (mdId && existsSync(mdPath!) && !ids.includes(mdId) ? 1 : 0)
+  }
   function docIds(): string[] {
     const ids = readdirSync(dir)
       .filter(isDocFile)
@@ -725,7 +736,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
           { 'content-security-policy': INDEX_CSP },
         )
       if (url.pathname === '/server' || url.pathname === '/server.json') {
-        const load = meter.read({ documents: docIds().length, pages: clients.size, saves })
+        const load = meter.read({ documents: docCount(), pages: clients.size, saves })
         return url.pathname === '/server'
           ? send(200, serverPage(load), undefined, { 'content-security-policy': SERVER_CSP })
           : send(200, JSON.stringify(load), 'application/json')
