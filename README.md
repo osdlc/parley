@@ -135,6 +135,7 @@ library's reference.
 | ------------------------ | ------------------------------------------------------------------------------------------------------------------------- |
 | `packages/ts/parley/`    | The source of `@osdlc/parley`: the CLI, the local server, the page and the block types, with their tests, docs and examples |
 | `plugin/plugins/parley/` | The hand-written skill notes and the plugin note. The plugin packs are built from them and the package                   |
+| `sdlc/`                  | This repository's own process: the `/work-issue` skill note, published to `.claude/skills/` and the other agents' folders |
 | `packs/`                 | The plugin packs for Claude Code, Codex, Cursor and Pi, which osdlc/marketplace copies (generated)                        |
 | `THIRD-PARTY-NOTICES`    | The licenses of the packages `parley.mjs` bundles; each pack has a copy                                                   |
 | `site/`                  | The site, published from `main`                                                                                           |

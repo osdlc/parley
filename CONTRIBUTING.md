@@ -17,6 +17,7 @@ direction is agreed before you spend time on it.
 | ------------------------ | ---------------------------------------------------------------------------- |
 | `packages/ts/parley/`    | The npm package `@osdlc/parley`: the CLI, the local server and the page     |
 | `plugin/plugins/parley/` | The hand-written skill notes. The plugin packs in `packs/` are built from them |
+| `sdlc/`                  | This repository's own skills, such as `/work-issue`                          |
 | `site/`                  | The site                                                                     |
 
 The package has its own
@@ -34,17 +35,18 @@ moon run :check
 ```
 
 `moon run :check` is the gate: typecheck, lint, format, the unit and browser tests, the size budget,
-the smoke test of the built package and the link check. CI runs the same gate on every pull
-request, on Linux, so run it before you push. macOS runs once a day on `main` and
-before each release is published; for a change that could behave differently there, start the
-`packages-macos` workflow on your branch by hand.
+the smoke test of the built package, the link check, and the check that the project skills match
+their notes in `sdlc/`. CI runs the same gate on every pull request, on Linux, so run it before you
+push. macOS runs once a day on `main` and before each release is published; for a change that
+could behave differently there, start the `packages-macos` workflow on your branch by hand.
 
 The site has its own lockfile and is not a workspace package: install it with
 `pnpm install --ignore-workspace` in `site/`.
 
 ## Pull requests
 
-- Work on a branch, and keep a pull request to one change.
+- Work on a branch, and keep a pull request to one change. The `/work-issue` skill gives the steps
+  from an issue to a merged pull request.
 - Add a test for each behaviour change or bug fix.
 - Every pull request that changes what ships (the package, the skill notes or the plugin packs)
   adds a changeset: run `pnpm changeset` at the repository root, pick `patch` or `minor`, and write
