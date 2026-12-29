@@ -558,6 +558,37 @@ test.describe('the line and the pins', () => {
     await page.close()
   })
 
+  for (const how of ['the capture is let go', 'the window loses the focus'] as const)
+    test(`a press that ends with no pointerup, as ${how}, does not leave the line dead`, async () => {
+      test.setTimeout(60_000)
+      const page = await open()
+      const line = await box(page, '#line')
+      const [x, y] = [line.x + line.width / 2, line.y + 20]
+      await page.mouse.move(x, y)
+      await page.mouse.down()
+      if (how === 'the capture is let go') {
+        // The button then comes up away from the line, which never sees it.
+        // The browser here sends no lostpointercapture for a script's release, so the test sends it.
+        await page.evaluate(
+          `(() => { const l = document.querySelector('#line'); l.releasePointerCapture(1); l.dispatchEvent(new PointerEvent('lostpointercapture', { pointerId: 1 })) })()`,
+        )
+        await page.mouse.move(600, 500)
+        await page.mouse.up()
+      } else {
+        // A later move with the button still down does not scrub.
+        await page.evaluate(`dispatchEvent(new Event('blur'))`)
+        const before = await scrollTop(page)
+        await page.mouse.move(x, line.y + line.height * 0.6, { steps: 8 })
+        expect(await scrollTop(page)).toBe(before)
+        await page.mouse.up()
+      }
+      // The next press opens its mark.
+      const [qx, qy] = await centre(page, '.line-mark.q')
+      await page.mouse.click(qx, qy)
+      await page.waitForFunction(`document.body.classList.contains('right-open')`, undefined, WAIT)
+      await page.close()
+    })
+
   test('touch: a tap near a mark opens the nearest one', async () => {
     test.setTimeout(60_000)
     const page = await open('', 390, true)

@@ -378,6 +378,10 @@ export const MARKS_JS = `\
     if (b) openMark(marks[b.dataset.i]); else if (!p.touch) scrub(lineFrac(e.clientY), true);
   });
   lineEl.addEventListener('pointercancel', (e) => { if (press && e.pointerId === press.id) unpress(); });
+  // A press can end with no pointerup: the window loses the focus, or the browser lets go of the capture.
+  // The line lets go of it too, or it would take no other press.
+  lineEl.addEventListener('lostpointercapture', (e) => { if (press && e.pointerId === press.id) unpress(); });
+  addEventListener('blur', () => { if (press) unpress(); });
   lineEl.addEventListener('pointerleave', () => { if (!press) hideTip(); });
   // A mark pressed from the keyboard or by a screen reader has no pointer: its click opens it. The
   // click that follows a pointer's press, a few ms later for a finger, does not open it again.

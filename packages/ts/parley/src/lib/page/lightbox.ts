@@ -4,6 +4,7 @@
  * changing its SVG `viewBox`, so its text stays sharp at every zoom.
  */
 import { closeBtn, ctl } from './icons.ts'
+import { DARK_TOKENS } from './tokens.ts'
 
 /** The overlay. */
 export const LIGHTBOX_HTML = `<div class="lightbox" id="lightbox" role="dialog" aria-label="Expanded figure" hidden>${closeBtn('data-lb-close')}<div class="lb-body"></div></div>`
@@ -47,7 +48,10 @@ body.lb-open .anno { z-index: 52; }
    line takes the dark theme's colours, since the backdrop is dark in either theme. A phone has no room
    for the line while a figure is open. */
 body.lb-open .line { z-index: 51; } body.lb-open .line-tip { z-index: 53; }
-body.lb-open:is(:not(.right-open), .right-float:not(.right-aside)) .line { --fg: #fff; --line-strong: rgba(255,255,255,.3); --pane: #242426; --muted: #98989f; --accent: #6cb4ff; --warn: #ffb340; --danger: #ff6961; --ok: #30d158; }
+body.lb-open:is(:not(.right-open), .right-float:not(.right-aside)) .line {
+${DARK_TOKENS}
+  --fg: #fff; --line-strong: rgba(255,255,255,.3);
+}
 @media (max-width: 760px) { body.lb-open .line { display: none; } .lightbox { --lb-line: 0px; } }
 `)()
 
