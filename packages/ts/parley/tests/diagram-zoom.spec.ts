@@ -16,6 +16,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
+import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
 import { SETTLED, showConversation } from './panes.ts'
 
@@ -26,6 +27,7 @@ const EXAMPLES = join(import.meta.dirname, '../examples')
 const SEQ = 'ship-order-flow'
 const FLOW = 'pr-review'
 const STEP = 'f-load'
+const ROUTE = 'f-route'
 /** A figure and a story frame, for the views that must not change. */
 const MEDIA_DOC = {
   id: 'media',
@@ -207,6 +209,50 @@ test.describe('diagram room and zoom', () => {
       expect(m, `${w} px`).toMatchObject({ scrolls: false, page: true, pane: true })
       expect(m.text, `${w} px`).toBeGreaterThanOrEqual(10.5)
       await page.close()
+    }
+  })
+
+  test('inline: a comment mark on a wide diagram stays in its box and follows a sideways scroll', async () => {
+    test.setTimeout(60_000)
+    const answers = join(base, 'docs', `${SEQ}.answers.json`)
+    const at = '2026-10-20T10:00:00.000Z'
+    writeFileSync(
+      answers,
+      JSON.stringify({
+        ...emptyAnswers(SEQ),
+        comments: [{ id: 'c1', node: ROUTE, text: 'Why here?', at, sent: at }],
+      }),
+    )
+    try {
+      const page = await open(SEQ, 1024, 768)
+      const measure = () =>
+        page.evaluate<{
+          pin: [number, number]
+          box: [number, number]
+          part: [number, number]
+        }>(`(() => {
+          const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.right] }
+          const part = document.querySelector('#left [data-node="${ROUTE}"]')
+          return { pin: r(document.querySelector('.pins .pin-box.t')), box: r(part.closest('.diagram-scroll')), part: r(part) }
+        })()`)
+      await page.waitForFunction(`document.querySelector('.pins .pin-box.t')`)
+      for (const scroll of [0, 300]) {
+        await page.evaluate(
+          `document.querySelector('#left .diagram-scroll').scrollLeft = ${scroll}`,
+        )
+        await page.waitForTimeout(400)
+        const m = await measure()
+        // The mark ends at the box, and starts where the part does, or at the box's edge.
+        expect(m.pin[0], `scrolled ${scroll}`).toBeGreaterThanOrEqual(m.box[0] - 1)
+        expect(m.pin[1], `scrolled ${scroll}`).toBeLessThanOrEqual(m.box[1] + 1)
+        expect(
+          Math.abs(m.pin[0] - Math.max(m.part[0] - 8, m.box[0])),
+          `scrolled ${scroll}`,
+        ).toBeLessThan(2)
+      }
+      await page.close()
+    } finally {
+      rmSync(answers, { force: true })
     }
   })
 

@@ -134,10 +134,14 @@ export const MARKS_JS = `\
     for (let d = el, f; d && (f = d.closest('details:not([open])')); d = f.parentElement) if (el !== f && !el.closest('summary')) el = f.closest('[data-node]') || f;
     while (el && el !== left && !el.getClientRects().length) el = el.parentElement;
     if (!el || !left.contains(el) || el === left) return [];
-    // A row wider than the box it scrolls in ends at the reading's edge.
+    // A row wider than the box it scrolls in ends at the reading's edge, and a part of a drawing
+    // that scrolls sideways ends at its box: past the box it is hidden, so it has no mark.
     // On a canvas the reading has no edge: the plane runs on past the view.
     const b = el.getBoundingClientRect(), edge = cvOn() ? Infinity : left.getBoundingClientRect().left + left.clientWidth - 1;
-    return [{ left: Math.min(b.left - 8, edge), right: Math.min(b.right + 8, edge), top: b.top - 6, bottom: b.bottom + 6 }];
+    const box = cvOn() ? null : el.closest('.diagram-scroll'), s = box && box.getBoundingClientRect();
+    if (s && (b.right <= s.left || b.left >= s.right)) return [];
+    const lo = s ? s.left : -Infinity, hi = s ? Math.min(edge, s.right) : edge;
+    return [{ left: Math.max(lo, Math.min(b.left - 8, hi)), right: Math.min(b.right + 8, hi), top: b.top - 6, bottom: b.bottom + 6 }];
   }
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
   function fracAt(y) { return Math.max(0, Math.min(1, (y - left.getBoundingClientRect().top + left.scrollTop) / (left.scrollHeight || 1))); }
@@ -172,6 +176,8 @@ export const MARKS_JS = `\
     lineView.style.top = (left.scrollTop / sh) * lineH + 'px'; lineView.style.height = Math.max(14, (left.clientHeight / sh) * lineH) + 'px';
   }
   left.addEventListener('scroll', () => { drawView(); if (!press) hideTip(); }, { passive: true });
+  // A drawing that scrolls sideways moves its parts under their marks.
+  document.addEventListener('scroll', (e) => { if (e.target.nodeType === 1 && e.target !== left && left.contains(e.target)) marksSoon(); }, true);
   function pinEl(m, i) {
     const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.more;
     pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + markText(m, 90); pin.setAttribute('aria-label', markName(m)); return pin;
