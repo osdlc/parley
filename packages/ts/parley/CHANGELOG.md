@@ -9,6 +9,12 @@ Versions 0.1.0 to 0.2.2 shipped only as plugin packs and have no git tag.
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-29
+
+### Added
+
+- a3b8e21: a page at `/server` that shows how the running server is doing, and updates itself every 3 seconds: its memory, CPU use and uptime, the machine's load and free memory, the event loop delay, and the documents, open pages and saves since it started. `/server.json` gives the same numbers for scripts. The index and About in Settings link to it.
+
 ## [0.9.2] - 2026-12-29
 
 ### Fixed
