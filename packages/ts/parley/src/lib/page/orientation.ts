@@ -10,6 +10,7 @@ import type { DocMeta } from '../doc.ts'
 import { escapeHtml, repoKey } from '../doc.ts'
 import { KEYS_HTML } from './palette.ts'
 import { LAYOUT_PREF, PREFS, prefGroup } from './preferences.ts'
+import { route } from '../prose-kit.ts'
 
 /** The id of each preference's group in Settings. */
 const SETTING_IDS = {
@@ -37,10 +38,13 @@ export const STALE_SERVER =
 export const ABOUT_LINK_HTML = /* @__PURE__ */ (() =>
   `<a href="#about" id="about-link" title="About parley">parley ${escapeHtml(versionLine())}</a>`)()
 
-/** About: the version, build id and date baked in at build, and the server's program file. Copy takes it as text, for a bug report. */
+/**
+ * About: the version, build id and date baked in at build, and the server's program file. Copy takes
+ * it as text, for a bug report. A page from a server links to the server's load (`/server`).
+ */
 function aboutHtml(server: ServerInfo | undefined): string {
   const row = (k: string, v: string) => `<dt>${k}</dt><dd>${v}</dd>`
-  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Written by', '<span id="about-written"></span>')}${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server')}${row('Status', '<span id="about-status"></span>')}</dl><span class="say"><button type="button" id="about-copy" class="quiet" title="Copy the version, build, server file and browser, for a bug report">${ctl('copy', 'Copy')}</button></span></section>`
+  return `<section class="set-group" id="about" aria-labelledby="about-title"><h4 id="about-title">About parley</h4><dl class="about">${row('Written by', '<span id="about-written"></span>')}${row('Version', escapeHtml(version()))}${row('Build', `<code>${escapeHtml(BUILD_ID)}</code>`)}${BUILT ? row('Built', escapeHtml(BUILT)) : ''}${row('Served by', server ? `<code>${escapeHtml(server.file)}</code>` : 'No server')}${row('Status', '<span id="about-status"></span>')}</dl><span class="say"><button type="button" id="about-copy" class="quiet" title="Copy the version, build, server file and browser, for a bug report">${ctl('copy', 'Copy')}</button></span>${server ? `<a id="about-server" class="if-served" href="${route('/server')}" target="_blank" rel="noopener">Server load</a>` : ''}</section>`
 }
 
 /**

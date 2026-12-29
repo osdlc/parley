@@ -113,6 +113,15 @@ h1 { font-size: 22px; margin: 0 0 4px; letter-spacing: -.01em; }
 .when { font: 11px var(--mono); }
 .empty { color: var(--muted); }
 .ver { margin: 28px 0 0; font-size: 12px; color: var(--muted); }
+.ver-more { margin: 4px 0 0; font-size: 12px; }
+.ver-more a { color: var(--accent); }
+/* The server page: a card for each group of numbers. */
+.load dl { display: grid; grid-template-columns: auto 1fr; align-items: baseline; gap: 4px 16px; margin: 10px 0 0; }
+.load dt { color: var(--muted); }
+.load dd { margin: 0; text-align: right; font: 12px var(--mono); font-variant-numeric: tabular-nums; }
+.load-lead { margin: 0 0 20px; color: var(--muted); }
+.load-note { margin: 16px 0 0; font-size: 12px; color: var(--muted); }
+.load-note[data-away] { color: var(--danger-text); }
 @media (max-width: 720px) {
   .split { display: block; }
   .rail { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 12px; border-right: 0; border-bottom: 1px solid var(--line); }
@@ -135,9 +144,12 @@ export const INDEX_CSS: string =
     ? CSS.slice(0, __PARLEY_SHARED_LEN__) + __PARLEY_INDEX_CSS__
     : minifyCss(SHARED_CSS + STYLES)
 
-/** With text size and density in it, as `pageStyles` does for the page; made on first use. */
+/**
+ * With text size and density in it, as `pageStyles` does for the page; made on first use. The
+ * server page (lib/server-page.ts) uses it too.
+ */
 let scaled: string | undefined
-const styles = (): string => (scaled ??= scaleCss(INDEX_CSS) + SCALE_CSS)
+export const indexStyles = (): string => (scaled ??= scaleCss(INDEX_CSS) + SCALE_CSS)
 
 /** Most pressing first (waiting for you, then the agent, then finished), newest first within each. */
 const when = (e: IndexEntry) => String(e.updated ?? e.created)
@@ -218,7 +230,7 @@ export function indexPage(
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${escapeHtml(title)} · parley</title>
 <script>${INDEX_SCRIPT}</script>
-<style>${styles()}</style>
+<style>${indexStyles()}</style>
 </head>
 <body>
 <header class="top"><a class="brand" href="${route('/')}">parley</a><span class="sep">/</span><span>Documents</span>${cornerHtml()}</header>
@@ -229,6 +241,7 @@ export function indexPage(
   <p class="folder"><code>${escapeHtml(dir)}</code> · ${listed.length} document${listed.length === 1 ? '' : 's'}</p>
   <div class="cards">${rows || `<p class="empty">${escapeHtml(empty)}</p>`}</div>
   <p class="ver">parley ${escapeHtml(versionLine())}${stale ? `. ${STALE_SERVER}` : ''}</p>
+  <p class="ver-more"><a href="${route('/server')}">Server load</a></p>
 </main>
 </div>
 ${SPRITE_HTML}

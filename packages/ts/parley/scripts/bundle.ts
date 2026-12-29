@@ -60,6 +60,7 @@ import { Git } from '@osdlc/typed-git'
 import { build, type BuildOptions, type Plugin } from 'esbuild'
 
 import { INDEX_CSS, INDEX_SCRIPT } from '../src/lib/index-page.ts'
+import { SERVER_SCRIPT } from '../src/lib/server-page.ts'
 import { minifyCss } from '../src/lib/page/minify.ts'
 import { SHARED_CSS } from '../src/lib/page/corner.ts'
 import { CLIENT } from '../src/lib/page/client.ts'
@@ -204,6 +205,7 @@ const common: BuildOptions = {
     __PARLEY_INDEX_CSS__: JSON.stringify(INDEX_CSS.slice(SHARED.length)),
     __PARLEY_SHARED_LEN__: String(SHARED.length),
     __PARLEY_INDEX_SCRIPT__: JSON.stringify(INDEX_SCRIPT),
+    __PARLEY_SERVER_SCRIPT__: JSON.stringify(SERVER_SCRIPT),
     __PARLEY_ENUMS__: JSON.stringify(enumsIn({ PART_NOTES, BLOCK_NOTES })),
   },
   bundle: true,

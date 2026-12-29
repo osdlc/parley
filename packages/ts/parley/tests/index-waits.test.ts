@@ -170,6 +170,9 @@ describe('the index page', () => {
       'A newer parley is on disk',
     )
   })
+  test("the foot links to the server's load", () => {
+    expect(indexPage('/d', ENTRIES)).toContain('<a href="/server">Server load</a>')
+  })
   test('show keeps one state; an unknown show lists everything', () => {
     expect(ids(indexPage('/d', ENTRIES, undefined, 'you'))).toEqual(['you-new', 'bad', 'you-old'])
     expect(ids(indexPage('/d', ENTRIES, undefined, 'agent'))).toEqual(['agent-new', 'agent-old'])

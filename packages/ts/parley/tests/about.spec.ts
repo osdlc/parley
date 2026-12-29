@@ -2,7 +2,8 @@
  * Quick access to About parley in a real browser: the version at the foot of the corner's fold-out
  * opens it, and Copy takes what a bug report needs, also where the browser has no clipboard API. A
  * long server path leaves the Close button of Settings in the dialog. The mark on the status island
- * shows only while the page is not live, says why, fits beside the count, and opens About.
+ * shows only while the page is not live, says why, fits beside the count, and opens About. About
+ * links to the server's load on a page from a server.
  */
 import {
   copyFileSync,
@@ -116,6 +117,28 @@ test('where the browser copies nothing, the text stays selected and Copy does no
     ),
   ).toBe(await field.inputValue())
   await expect(page.locator('#about-copy')).not.toContainText('Copied')
+  expect(errors).toEqual([])
+  await context.close()
+})
+
+test("About links to the server's load in a new tab; a page with no server has no link", async () => {
+  const context = await fresh()
+  const { page, errors } = await open(context)
+  await pressIn(page, '#about-link')
+  const link = page.locator('#about-server')
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute('href', '/server')
+  const [tab] = await Promise.all([context.waitForEvent('page'), link.click()])
+  await expect(tab!).toHaveTitle('Server · parley')
+  await expect(tab!.locator('[data-k="parley.documents"]')).toHaveText('1')
+  // A page rendered without a server (a download, or `render`) has none.
+  const file = join(dir, 'no-server.html')
+  writeFileSync(
+    file,
+    renderPage(compose(JSON.parse(readFileSync(join(dir, `${DOC}.json`), 'utf8')))),
+  )
+  const plain = (await open(context, `file://${file}`)).page
+  await expect(plain.locator('#about-server')).toHaveCount(0)
   expect(errors).toEqual([])
   await context.close()
 })

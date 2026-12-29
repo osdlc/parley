@@ -269,7 +269,7 @@ describe('the LAN token', () => {
     void s.close()
   })
   test('a request without the token is 401', async () => {
-    for (const path of ['/', '/d/demo', '/a/demo', '/events', '/f/x', '/x/a.png'])
+    for (const path of ['/', '/d/demo', '/a/demo', '/events', '/f/x', '/x/a.png', '/server'])
       expect((await call(port, 'GET', path)).status).toBe(401)
     expect((await call(port, 'GET', '/?t=wrong')).status).toBe(401)
     expect((await call(port, 'PUT', '/a/demo', JSON.stringify(ANSWERS))).status).toBe(401)
