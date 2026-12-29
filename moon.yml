@@ -73,6 +73,27 @@ tasks:
       cache: false
       runInCI: false
 
+  # Writes this repository's own skills from their notes in sdlc/ into .claude/skills/,
+  # .agents/skills/, .cursor/skills/ and .pi/skills/, which are committed:
+  #   moon run :sdlc-publish
+  sdlc-publish:
+    command: 'pnpm run sdlc:publish'
+    toolchains: 'system'
+    deps:
+      - '~:install'
+    options:
+      cache: false
+      runInCI: false
+
+  # Fails when a skill note in sdlc/ has no committed copy, or a copy differs from its note.
+  sdlc-check:
+    command: 'pnpm run sdlc:check'
+    toolchains: 'system'
+    deps:
+      - '~:install'
+    options:
+      cache: false
+
   check:
     toolchains: 'system'
     deps:
@@ -80,3 +101,4 @@ tasks:
       - '~:scripts-test'
       - '~:scripts-typecheck'
       - '~:package-checks'
+      - '~:sdlc-check'

@@ -21,6 +21,9 @@ person.
 - To look at a page you built (the review page, the site), screenshot it with Playwright:
   `npx playwright screenshot --full-page --viewport-size=1280,900 <url> <file.png>`, run from
   `packages/ts/parley` (which has Playwright and its browsers). Do not use a browser extension.
+- This repository's own skills, such as `/work-issue` for working an issue, are notes in `sdlc/`.
+  `moon run :sdlc-publish` writes them to `.claude/skills/`, `.agents/skills/`, `.cursor/skills/`
+  and `.pi/skills/`, which are committed. Never edit those copies by hand.
 
 ## What ships
 
