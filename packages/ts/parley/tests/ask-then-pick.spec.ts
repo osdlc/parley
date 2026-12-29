@@ -98,7 +98,7 @@ test('an ask the agent replied to moves into the thread when an option is picked
     expect(picked.note).toBeUndefined()
     expect(picked.ask).toBeUndefined()
     // Its id comes from its send time, so another tab moving it too adds no second copy.
-    expect(picked.replies![0]!.id).toBe(`ask-${picked.replies![0]!.sent}`)
+    expect(picked.replies![0]!.id).toBe(`ask-store-${picked.replies![0]!.sent}`)
     expect(picked.replies!.map((m) => [m.from, m.text])).toEqual([
       ['reviewer', 'Is there a limit?'],
       ['agent', 'No limit.'],

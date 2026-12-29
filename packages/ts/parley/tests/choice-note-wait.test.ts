@@ -172,7 +172,7 @@ describe('a re-send the page makes', () => {
 
 describe('a pick after an ask the agent replied to', () => {
   // What readChoice saves: the pick, no note, and the ask moved into the thread before the reply.
-  const MOVED = `ask-${t(0)}`
+  const MOVED = `ask-q1-${t(0)}`
   const prev: Answers = {
     ...emptyAnswers('demo'),
     choices: {
@@ -229,6 +229,34 @@ describe('a pick after an ask the agent replied to', () => {
       },
     }
     expect(recordAnswers(saved, other, [q], 1, new Date(t(5))).choices.q1!.replies).toHaveLength(2)
+  })
+
+  test('an ask sent again as a reply is not moved a second time', () => {
+    // The reviewer changed the ask and sent it again: the reply and the ask share a send time.
+    const resent: Answers = {
+      ...emptyAnswers('demo'),
+      choices: {
+        q1: {
+          selected: [],
+          ask: 'which one?',
+          at: t(2),
+          sent: t(2),
+          replies: [agent('a1', t(1)), reviewer('r1', t(2), 'which one?'), agent('a2', t(3))],
+        },
+      },
+    }
+    const next = {
+      ...resent,
+      choices: {
+        q1: {
+          selected: ['keep'],
+          at: t(4),
+          replies: [reviewer(`ask-q1-${t(2)}`, t(2), 'which one?'), ...resent.choices.q1!.replies!],
+        },
+      },
+    }
+    const saved = recordAnswers(resent, next, [q], 1, new Date(t(5)))
+    expect(saved.choices.q1!.replies!.filter((m) => m.text === 'which one?')).toHaveLength(1)
   })
 
   test('a reply with the same words, sent after the ask, is a new message, not the moved ask', () => {

@@ -161,7 +161,8 @@ export function recordAnswers(
     else delete c.history
     // A sent ask answered by a pick: the page moves the ask into the thread with the ask's send
     // time. It is not a new message, so it keeps that time and goes first, before the replies it
-    // got. A reply with the same words was sent later, so it does not match.
+    // got. A reply with the same words was sent later, so it does not match. An ask sent again as a
+    // reply is in the thread already, with the ask's send time, so the moved copy is dropped.
     const have = new Set((p?.replies ?? []).map((m) => m.id))
     const moved =
       p?.ask && p.sent && !n.ask
@@ -170,10 +171,17 @@ export function recordAnswers(
               m.from === 'reviewer' && m.text === p.ask && m.sent === p.sent && !have.has(m.id),
           )
         : undefined
-    const stored = moved
-      ? [{ ...moved, at: p!.sent!, sent: p!.sent! }, ...(p!.replies ?? [])]
-      : p?.replies
-    const replies = mergeThread(stored, n.replies, stamp)
+    const resent =
+      !!moved && (p!.replies ?? []).some((m) => m.from === 'reviewer' && m.sent === p!.sent)
+    const stored =
+      moved && !resent
+        ? [{ ...moved, at: p!.sent!, sent: p!.sent! }, ...(p!.replies ?? [])]
+        : p?.replies
+    const replies = mergeThread(
+      stored,
+      resent ? n.replies!.filter((m) => m !== moved) : n.replies,
+      stamp,
+    )
     if (replies) c.replies = replies
     else delete c.replies
     keepAcks(c, p, n, stamp)

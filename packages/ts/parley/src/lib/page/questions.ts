@@ -368,11 +368,12 @@ export const QUESTIONS_JS = `\
     const prev = answers.choices[qid] || {};
     // A sent ask answered by a pick leaves the box and moves into the thread, before the replies
     // it got. Left in the box, it would go to the agent again as a note. Its id comes from its send
-    // time, so a second tab or a kept copy that moves it too adds no second copy.
+    // time, so a second tab or a kept copy that moves it too adds no second copy. An ask sent again
+    // as a reply is in the thread already, with the ask's send time.
     let replies = prev.replies;
     if (!asking && selectedOpts.length && prev.ask && prev.sent && target && target !== box && note.trim() === prev.ask) {
-      const id = 'ask-' + prev.sent;
-      if (!(replies || []).some((m) => m.id === id)) replies = [{ id, from: 'reviewer', text: prev.ask, at: prev.sent, sent: prev.sent }, ...(replies || [])];
+      const id = 'ask-' + qid + '-' + prev.sent;
+      if (!(replies || []).some((m) => m.id === id || (m.from === 'reviewer' && m.sent === prev.sent))) replies = [{ id, from: 'reviewer', text: prev.ask, at: prev.sent, sent: prev.sent }, ...(replies || [])];
       box.value = ''; note = '';
     }
     // A sent ask or note keeps its sent mark until the reviewer changes what was sent: the ask's
