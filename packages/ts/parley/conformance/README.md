@@ -22,9 +22,14 @@ suite against node.
 ## What it checks
 
 Every test runs in a fresh temp folder with its own `XDG_STATE_HOME`, so server records, logs
-and locks never reach the user's state. No run leaves a server behind: each test file stops the
-servers its cases left running ([setup.ts](setup.ts)), a signal to the run stops them too, and
-the run fails when a server outlived its worker ([servers.ts](servers.ts)).
+and locks never reach the user's state.
+
+The servers the suite starts are stopped: each test file stops those its cases left running, also
+after a case failed or timed out ([setup.ts](setup.ts)). SIGINT, SIGTERM or SIGHUP to the run stops
+them too. At the end of the run, a server still running (its worker was killed) is stopped and
+fails the run ([servers.ts](servers.ts)). Not covered: SIGKILL of the whole run, and Windows, where
+the end-of-run check does not run. A run that was cut short leaves its temp folders: the next run
+removes the run's server record at once, and the other folders once they are a day old.
 
 - [commands.test.ts](commands.test.ts): every command as a script of command lines, each step
   with its exit code: help and version, find (`blocks`, `block`, `schema`), write (`new`, `get`,

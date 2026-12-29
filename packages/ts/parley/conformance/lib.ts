@@ -39,6 +39,8 @@ import {
   type ManagedProcessHandle,
 } from '@osdlc/command-seam'
 
+import { startedAt, type Ledger } from './servers.ts'
+
 // A server runs in a process group of its own, which a Ctrl-C to the run does not reach. A signal
 // to this process stops the servers first, and its exit kills any still running.
 installGroupSignalForwarding()
@@ -185,11 +187,17 @@ export class Space {
 const running = new Map<ManagedProcessHandle, string>()
 /** Stops the commands still running when `stopServers` runs, such as a `serve` that did not reuse. */
 let runs = new AbortController()
-/** The file the run's global setup names (servers.ts): a line for each server started. */
+/** The file the run's global setup names (servers.ts): a line as each server starts and ends. */
 const LEDGER = process.env['PARLEY_CONFORM_SERVERS']
+/** Set once the file's servers were stopped: a case that timed out may still try to start one. */
+let swept = false
+const notSwept = (what: string) => {
+  if (swept) throw new Error(`${what} after this file's servers were stopped`)
+}
 
 /** Stops every server and command still running: a case that failed or timed out leaves them. */
 export async function stopServers(): Promise<void> {
+  swept = true
   runs.abort()
   runs = new AbortController()
   await Promise.all(
@@ -202,6 +210,7 @@ export async function stopServers(): Promise<void> {
 
 /** Runs a parley with `args`. */
 export async function parley(args: string[], opts: RunOptions = {}): Promise<Ran> {
+  notSwept(`parley ${args.join(' ')}`)
   const [bin, ...lead] = opts.ref ? REF : CMD
   const r = await spawnRunnerAsync(bin).run([...lead, ...args], {
     cwd: opts.cwd ?? PKG,
@@ -245,6 +254,7 @@ export interface Served {
 
 /** Starts `parley serve --port 0 --json` and waits for the line naming its URL. */
 export async function serve(args: string[], opts: RunOptions = {}): Promise<Served> {
+  notSwept(`parley serve ${args.join(' ')}`)
   const [bin, ...lead] = opts.ref ? REF : CMD
   const dir = mkdtempSync(join(tmpdir(), 'parley-serve-out-'))
   const out = join(dir, 'out')
@@ -261,12 +271,16 @@ export async function serve(args: string[], opts: RunOptions = {}): Promise<Serv
   })
   for (const fd of fds) closeSync(fd)
   running.set(proc, dir)
-  if (LEDGER && proc.pid > 0)
-    appendFileSync(LEDGER, `${JSON.stringify({ pid: proc.pid, args: argv.join(' ') })}\n`)
+  const record = (line: Ledger) => {
+    if (LEDGER && proc.pid > 0) appendFileSync(LEDGER, `${JSON.stringify(line)}\n`)
+  }
+  // Its start time tells it from a later process that reuses the pid.
+  if (LEDGER) record({ pid: proc.pid, args: argv.join(' '), start: startedAt(proc.pid) })
   let ended = false
   void proc.exited.then(() => {
     ended = true
     running.delete(proc)
+    record({ pid: proc.pid, gone: true })
   })
   const deadline = Date.now() + (opts.timeoutMs ?? 20_000)
   for (;;) {

@@ -11,7 +11,7 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { type Comment, emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { BARS, dragOver, openThread, showTab, SETTLED } from './panes.ts'
+import { BARS, dragOver, openThread, pinsDrawn, showTab, SETTLED, trackPins } from './panes.ts'
 
 const DOC = 'orders-design-review'
 const AT = '2026-10-20T10:00:00.000Z'
@@ -270,6 +270,7 @@ test('on a phone a contents row shows the place, with nothing over it', async ()
 
 test('an opened question and thread are there to be read: the keys work at once', async () => {
   const page = await open()
+  await trackPins(page)
   await page.keyboard.press('n')
   const first = await focus(page)
   expect(first).toMatch(/^q-/)
@@ -291,7 +292,9 @@ test('an opened question and thread are there to be read: the keys work at once'
   await page.keyboard.press('Escape')
   expect(await has(page, 'right-open')).toBe(true)
   expect(await focus(page)).toBe('talk')
-  // A pin opens a thread at Back; c opens a form in its field.
+  // A pin opens a thread at Back; c opens a form in its field. The pins are drawn again once the
+  // conversation has opened, and a click as they are replaced can miss.
+  await pinsDrawn(page)
   await page.click('.pin.t')
   expect(await focus(page)).toBe('thread-back')
   await page.keyboard.press('c')
