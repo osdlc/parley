@@ -145,7 +145,28 @@ const cards = (page: Page) =>
   page.evaluate<Record<string, { col: string; x: number; y: number; r: number; b: number }>>(
     `(() => { const v = document.querySelector('#left').getBoundingClientRect(); return Object.fromEntries(Array.from(document.querySelectorAll('.left-inner > [id]')).map((c) => { const b = c.getBoundingClientRect(); return [c.id, { col: c.dataset.cv, x: b.left - v.left, y: b.top - v.top, r: b.right - v.left, b: b.bottom - v.top }] })) })()`,
   )
-const settle = (page: Page) => page.waitForTimeout(600)
+/**
+ * Waits for the plane to stop: its zoom and scroll the same over five frames in a row. A glide
+ * steps on animation frames, which a busy machine draws late, so a fixed wait can end mid-glide.
+ */
+const STILL = `new Promise((done) => {
+  const left = document.querySelector('#left')
+  const at = () => [getComputedStyle(left).getPropertyValue('--z'), left.scrollLeft, left.scrollTop].join()
+  let last = at(), still = 0
+  const frame = () => {
+    const now = at()
+    still = now === last ? still + 1 : 0
+    last = now
+    if (still >= 5) done(true)
+    else requestAnimationFrame(frame)
+  }
+  requestAnimationFrame(frame)
+})`
+/** The wait it had, for what starts late (a layout after a swap), then until the plane is still. */
+const settle = async (page: Page) => {
+  await page.waitForTimeout(600)
+  await page.evaluate(STILL)
+}
 const scrolled = (page: Page) =>
   page.evaluate<number>(
     `document.querySelector('#left').scrollLeft + document.querySelector('#left').scrollTop`,
@@ -665,6 +686,9 @@ test('j and k on a small plane zoom to the item, at a size to read', async () =>
   const page = await open()
   expect(await zoom(page)).toBeLessThan(0.5)
   await page.keyboard.press('j')
+  // A key pressed mid-glide finds the next item already in view, and the glide then ends on the
+  // first: a busy machine sends the second key late.
+  await settle(page)
   await page.keyboard.press('j')
   await settle(page)
   expect(await zoom(page)).toBeGreaterThanOrEqual(0.6)
