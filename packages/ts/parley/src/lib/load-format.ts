@@ -4,7 +4,7 @@
  * same. No imports: the page script bundles it.
  */
 
-/** How a value is shown: a byte count, a percent, milliseconds, a duration in seconds, the load average, seconds to one decimal, a count or text. */
+/** How a value is shown: a byte count, a percent, milliseconds, a duration in seconds, the load average, a count or text. */
 export type Format = 'bytes' | 'pct' | 'ms' | 'time' | 'load' | 'n' | 'text'
 
 const UNITS = ['B', 'KB', 'MB', 'GB', 'TB']
