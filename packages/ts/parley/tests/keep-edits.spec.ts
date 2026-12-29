@@ -37,6 +37,7 @@ interface Page {
   keyboard: { type(text: string): Promise<void> }
   waitForFunction(fn: string, arg?: unknown, opts?: { timeout: number }): Promise<unknown>
   evaluate<T>(fn: string): Promise<T>
+  addInitScript(script: string): Promise<void>
   route(url: string, handler: (route: Route) => unknown): Promise<void>
 }
 interface Route {
@@ -1349,19 +1350,35 @@ test.describe('the page keeps every edit', () => {
     await page.evaluate(`localStorage.setItem('${key}', ${JSON.stringify(copy('first'))})`)
     // Another writer since, so the version alone does not tell.
     writeFileSync(file('keptsince'), JSON.stringify({ ...body, summary: 'elsewhere' }))
+    // Closed, not reloaded: this page's own read of the log, for the write above, must not be
+    // the one held below.
+    await page.close()
     let asked: Route | undefined
     await ctx.route('**/log/keptsince*', (r) => {
       if (asked) return r.continue()
       asked = r
     })
-    await page.reload()
+    const next = cspSafe(await ctx.newPage())
+    // Marks when the load has read the server's answers, and so has taken up the copies.
+    await next.addInitScript(`(() => {
+      const real = window.fetch;
+      window.fetch = (url, init) => {
+        const r = real(url, init);
+        if (String(url).endsWith('/a/keptsince') && !(init && init.method))
+          r.then((res) => { const json = res.json.bind(res); res.json = () => json().then((v) => { window.__read = true; return v; }); }, () => {});
+        return r;
+      };
+    })()`)
+    await next.goto(`http://127.0.0.1:${port}/d/keptsince`)
     await until(() => asked !== undefined)
+    // Written again only once the load holds the copy and waits on the log.
+    await next.waitForFunction('window.__read === true')
     const newer = copy('typed again in the other tab')
-    await page.evaluate(`localStorage.setItem('${key}', ${JSON.stringify(newer)})`)
+    await next.evaluate(`localStorage.setItem('${key}', ${JSON.stringify(newer)})`)
     await asked!.continue()
     await until(() => onDisk('keptsince').choices.why?.note === 'first')
     expect(onDisk('keptsince').summary).toBe('elsewhere')
-    expect(await page.evaluate<string>(`localStorage.getItem('${key}')`)).toBe(newer)
+    expect(await next.evaluate<string>(`localStorage.getItem('${key}')`)).toBe(newer)
     await ctx.close()
   })
 

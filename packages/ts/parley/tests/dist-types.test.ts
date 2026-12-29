@@ -11,6 +11,8 @@ import ts from 'typescript'
 
 const PKG = join(import.meta.dirname, '..')
 const DIST = join(PKG, 'dist')
+/** Each test runs the compiler: seconds of CPU alone, and several times that on a busy machine. */
+const COMPILE = { timeout: 60_000 }
 
 /** The errors a strict consumer sees compiling one entry's declarations with the given `types`. */
 function problems(entry: string, types: string[]): string[] {
@@ -34,16 +36,16 @@ function problems(entry: string, types: string[]): string[] {
     )
 }
 
-test('the types of ./page compile without @types/node', () => {
+test('the types of ./page compile without @types/node', COMPILE, () => {
   expect(problems('page.d.ts', [])).toEqual([])
 })
 
-test('the types of . and ./server compile with @types/node', () => {
+test('the types of . and ./server compile with @types/node', COMPILE, () => {
   expect(problems('index.d.ts', ['node'])).toEqual([])
   expect(problems('server.d.ts', ['node'])).toEqual([])
 })
 
-test('the types of . need @types/node, for the Node imports of the server', () => {
+test('the types of . need @types/node, for the Node imports of the server', COMPILE, () => {
   const without = problems('index.d.ts', [])
   expect(without.length).toBeGreaterThan(0)
   for (const p of without) expect(p).toMatch(/install type definitions for node/)

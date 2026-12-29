@@ -11,5 +11,9 @@ export default defineConfig({
     // Each test spawns the CLI or a server; a compiled binary under test may start slower.
     testTimeout: 30_000,
     hookTimeout: 30_000,
+    // No run leaves a server behind: each file stops what its cases left running, and the
+    // run's teardown fails when a server outlived its worker.
+    setupFiles: ['./setup.ts'],
+    globalSetup: ['./servers.ts'],
   },
 })

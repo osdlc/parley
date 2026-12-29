@@ -90,6 +90,34 @@ export async function dragOver(
   await page.mouse.up()
 }
 
+/** Notes when the reading last changed size and when the pins were last drawn, for `pinsDrawn`. */
+export const trackPins = (page: Evaluates): Promise<unknown> =>
+  page.evaluate(`(() => {
+    const t = (window.__pins = { resized: 0, drawn: 0 }), left = document.querySelector('#left')
+    const ro = new ResizeObserver(() => (t.resized = performance.now()))
+    ro.observe(left)
+    ro.observe(document.querySelector('.left-inner'))
+    new MutationObserver((ms) => {
+      if (ms.some((m) => m.target.classList && m.target.classList.contains('pins'))) t.drawn = performance.now()
+    }).observe(left, { childList: true, subtree: true })
+  })()`)
+
+/**
+ * Resolves once the pins were drawn after the reading's last change of size and nothing has
+ * changed for 200 ms (`trackPins` first). A redraw comes 150 ms after its last request
+ * (marksSoon), and not only after a resize. It replaces each pin, so a hover or a click on one
+ * before then can miss.
+ */
+export const pinsDrawn = (page: Evaluates): Promise<unknown> =>
+  page.evaluate(`new Promise((done) => {
+    const check = () => {
+      const { drawn, resized } = window.__pins
+      if (drawn > resized && performance.now() - Math.max(drawn, resized) > 200) done(true)
+      else setTimeout(check, 50)
+    }
+    check()
+  })`)
+
 /** True once no pane, fold-out or reading is still moving: an opening pane fades in and the reading slides aside. */
 export const SETTLED = `!document.getAnimations().some((a) => a.playState === 'running' && a.effect && a.effect.target && a.effect.target.closest('#conv, #nav-pane, #island, #corner, #left'))`
 

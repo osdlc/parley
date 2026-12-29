@@ -15,7 +15,17 @@ import { type Browser, chromium, expect, type Page, test } from '@playwright/tes
 import { startServer, type Server } from '../src/commands/serve.ts'
 import { type Answers, type Comment, emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
-import { dragOver, openThread, pressIn, replyIn, SETTLED, showStatus, showTab } from './panes.ts'
+import {
+  dragOver,
+  openThread,
+  pinsDrawn,
+  pressIn,
+  replyIn,
+  SETTLED,
+  showStatus,
+  showTab,
+  trackPins,
+} from './panes.ts'
 
 const DOC = 'orders-design-review'
 const AT = '2026-10-20T10:00:00.000Z'
@@ -378,8 +388,10 @@ test('one selected look: a 2 px ring on a card, a contents row and a migration s
 test('a pin with no room for its words says them in a label to its left', async () => {
   // The conversation takes the room to the right of the pins.
   const page = await open({ width: 1180 })
+  await trackPins(page)
   await page.click('#talk')
   await page.waitForFunction(SETTLED)
+  await pinsDrawn(page)
   await expect(page.locator('.left-inner > .pins')).toHaveClass(/tight/)
   const pin = page.locator('.left-inner .pin.t').first()
   await pin.hover()
