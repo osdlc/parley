@@ -172,14 +172,17 @@ body:not(.nav-float) .nav-top [data-fold-close] { display: none; }
 .doc-title { margin: 0 0 6px; font-size: 24px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; }
 .summary { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
 /* The conversation: Threads, Questions, Agent chat */
-.tabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 14px; padding: 0 14px; }
-.tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
+/* The room between the tabs is their padding, so a tab that shows only its icon is still wide enough to press. */
+.tabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; padding: 0 7px; }
+.tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 12px 7px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .tabs [aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-/* Icons and words together are wider than the pane, so the icon goes over the word. */
-:root[data-buttons="both"] .tabs { gap: 0 10px; padding: 0 4px 0 12px; }
-:root[data-buttons="both"] .tabs [role="tab"] { display: inline-grid; grid-auto-flow: column; gap: 2px 5px; padding: 7px 0 5px; }
-:root[data-buttons="both"] .tabs .ic { grid-row: 1; }
-:root[data-buttons="both"] .tabs .ic ~ * { grid-row: 2; }
+/* Icons and words together are wider than the pane, so the icon goes over the word, and the count
+   beside the icon: the three tabs keep to one row. */
+:root[data-buttons="both"] .tabs { padding: 0 0 0 7px; }
+:root[data-buttons="both"] .tabs [role="tab"] { display: inline-grid; grid-template-areas: 'i n' 'w w'; justify-content: start; gap: 2px 5px; padding: 7px 5px 5px; }
+:root[data-buttons="both"] .tabs .ic { grid-area: i; }
+:root[data-buttons="both"] .tabs .w { grid-area: w; }
+:root[data-buttons="both"] .tabs .tab-n { grid-area: n; }
 .tab-n { font-weight: 500; font-size: 12px; color: var(--muted); }
 .tab-n:empty { display: none; }
 .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 0; }
