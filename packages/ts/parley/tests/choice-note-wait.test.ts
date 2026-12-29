@@ -170,6 +170,116 @@ describe('a re-send the page makes', () => {
   })
 })
 
+describe('a pick after an ask the agent replied to', () => {
+  // What readChoice saves: the pick, no note, and the ask moved into the thread before the reply.
+  const MOVED = `ask-q1-${t(0)}`
+  const prev: Answers = {
+    ...emptyAnswers('demo'),
+    choices: {
+      q1: { selected: [], ask: 'which?', at: t(0), sent: t(0), replies: [agent('a1', t(1))] },
+    },
+  }
+  const picked = (): Answers =>
+    recordAnswers(
+      prev,
+      {
+        ...prev,
+        choices: {
+          q1: {
+            selected: ['keep'],
+            at: t(2),
+            replies: [reviewer(MOVED, t(0), 'which?'), agent('a1', t(1))],
+          },
+        },
+      },
+      [q],
+      1,
+      new Date(t(4)),
+    )
+
+  test('keeps the ask first in the thread, with its send time', () => {
+    expect(picked().choices.q1!.replies).toEqual([
+      reviewer(MOVED, t(0), 'which?'),
+      agent('a1', t(1)),
+    ])
+  })
+
+  test('is an answer, with nothing waiting and nothing unsent', () => {
+    const saved = picked()
+    expect(questionState(q, saved, 1).status).toBe('answered')
+    expect(pendingSends(saved, [q], 1)).toEqual([])
+    expect(digest('demo', saved, [q], 1)).not.toContain('not sent')
+  })
+
+  test('a save sent again adds nothing', () => {
+    const saved = picked()
+    expect(recordAnswers(saved, saved, [q], 1, new Date(t(5))).choices.q1!.replies).toHaveLength(2)
+  })
+
+  test('a second tab that moves the ask too adds no second copy', () => {
+    const saved = picked()
+    const other: Answers = {
+      ...saved,
+      choices: {
+        q1: {
+          selected: ['keep'],
+          at: t(3),
+          replies: [reviewer(MOVED, t(0), 'which?'), agent('a1', t(1))],
+        },
+      },
+    }
+    expect(recordAnswers(saved, other, [q], 1, new Date(t(5))).choices.q1!.replies).toHaveLength(2)
+  })
+
+  test('an ask sent again as a reply is not moved a second time', () => {
+    // The reviewer changed the ask and sent it again: the reply and the ask share a send time.
+    const resent: Answers = {
+      ...emptyAnswers('demo'),
+      choices: {
+        q1: {
+          selected: [],
+          ask: 'which one?',
+          at: t(2),
+          sent: t(2),
+          replies: [agent('a1', t(1)), reviewer('r1', t(2), 'which one?'), agent('a2', t(3))],
+        },
+      },
+    }
+    const next = {
+      ...resent,
+      choices: {
+        q1: {
+          selected: ['keep'],
+          at: t(4),
+          replies: [reviewer(`ask-q1-${t(2)}`, t(2), 'which one?'), ...resent.choices.q1!.replies!],
+        },
+      },
+    }
+    const saved = recordAnswers(resent, next, [q], 1, new Date(t(5)))
+    expect(saved.choices.q1!.replies!.filter((m) => m.text === 'which one?')).toHaveLength(1)
+  })
+
+  test('a reply with the same words, sent after the ask, is a new message, not the moved ask', () => {
+    const nudged = recordAnswers(
+      prev,
+      {
+        ...prev,
+        choices: {
+          q1: {
+            selected: ['keep'],
+            at: t(3),
+            replies: [agent('a1', t(1)), reviewer('r2', t(2), 'which?')],
+          },
+        },
+      },
+      [q],
+      1,
+      new Date(t(4)),
+    )
+    expect(nudged.choices.q1!.replies!.map((m) => m.id)).toEqual(['a1', 'r2'])
+  })
+})
+
 describe('reopenHolds compares times as dates', () => {
   const reopened = (replyAt: string, reopenAt: string) =>
     ({

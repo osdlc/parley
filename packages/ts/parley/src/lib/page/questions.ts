@@ -232,12 +232,13 @@ export const QUESTIONS_JS = `\
     const msg = hasMessage(qid);
     sendBtn.hidden = !(msg && !a.sent); mark.hidden = !(msg && a.sent); const by = a && a.who ? whoText(a.who, '') : ''; mark.textContent = (a && threadState(a).replied ? 'replied' : 'sent') + (by && by !== 'You' ? ' by ' + by : '');
     // The thread opens with the send: Waiting for a reply, then its replies. The ask or note
-    // itself stays in the field above, so the thread holds only what came after it.
+    // itself stays in the field above, so the thread holds only what came after it. A bare pick
+    // asks nothing, so it waits for no reply.
     // A reopen is sent as it is made, so its thread opens with it, as does any earlier thread.
     const th = $('.q-thread', art); const replies = (a && a.replies) || [];
     th.hidden = !((msg && a.sent) || replies.length || reopenHolds(a));
     const root = a && !a.sent && reopenHolds(a) ? Object.assign({}, a, { sent: a.reopened.at }) : a;
-    if (!th.hidden) redraw(th, () => { th.innerHTML = repliesHtml('q:' + qid, root) + replyFormHtml('data-reply-ask="' + esc(qid) + '"', a ? ackHtml(a, 'data-ack-ask="' + esc(qid) + '"') : ''); });
+    if (!th.hidden) redraw(th, () => { th.innerHTML = repliesHtml('q:' + qid, msg || reopenHolds(a) ? root : Object.assign({}, root, { sent: undefined })) + replyFormHtml('data-reply-ask="' + esc(qid) + '"', a ? ackHtml(a, 'data-ack-ask="' + esc(qid) + '"') : ''); });
     const q = QBY[qid] || {}; const closed = isClosed(qid); const reopened = reopenHolds(a);
     const changed = !closed && !!answers.seen && !!answers.seen[qid] && answers.seen[qid] !== q.hash;
     const outOfDate = isOutOfDate(qid);
@@ -345,7 +346,8 @@ export const QUESTIONS_JS = `\
   });
   document.addEventListener('focusin', (e) => { const q = e.target.closest('.question'); if (q) setCurrentQ(q.dataset.question); });
   function readChoice(qid, target) {
-    const note = ($('[data-question-note="' + CSS.escape(qid) + '"]') || {}).value || '';
+    const box = $('[data-question-note="' + CSS.escape(qid) + '"]');
+    let note = (box || {}).value || '';
     // Words typed with no option ticked are a question for the agent, not an answer: tick "None
     // of these, or I have a question" so they are sent as an ask instead of saved as a lone note.
     // "None of these" and the options exclude each other, whoever ticked it: ticking an option
@@ -364,11 +366,21 @@ export const QUESTIONS_JS = `\
     const asking = checked.includes(DATA.ask);
     const selectedOpts = checked.filter((v) => v !== DATA.ask);
     const prev = answers.choices[qid] || {};
+    // A sent ask answered by a pick leaves the box and moves into the thread, before the replies
+    // it got. Left in the box, it would go to the agent again as a note. Its id comes from its send
+    // time, so a second tab or a kept copy that moves it too adds no second copy. An ask sent again
+    // as a reply is in the thread already, with the ask's send time.
+    let replies = prev.replies;
+    if (!asking && selectedOpts.length && prev.ask && prev.sent && target && target !== box && note.trim() === prev.ask) {
+      const id = 'ask-' + qid + '-' + prev.sent;
+      if (!(replies || []).some((m) => m.id === id || (m.from === 'reviewer' && m.sent === prev.sent))) replies = [{ id, from: 'reviewer', text: prev.ask, at: prev.sent, sent: prev.sent }, ...(replies || [])];
+      box.value = ''; note = '';
+    }
     // A sent ask or note keeps its sent mark until the reviewer changes what was sent: the ask's
     // words, or the note or the chosen options. A change is a new message to send. The thread
     // always stays, with any reply not yet saved.
     const same = asking ? prev.ask === note.trim() : !prev.ask && (prev.note || '') === note.trim() && String(prev.selected || []) === String(selectedOpts);
-    const kept = { replies: prev.replies, ...(same && (asking || note.trim()) ? { sent: prev.sent } : {}) };
+    const kept = { replies, ...(same && (asking || note.trim()) ? { sent: prev.sent } : {}) };
     const stamp = { hash: (QBY[qid] || {}).hash, revision: DATA.revision, history: prev.history, reopened: prev.reopened, tab: TAB };
     answers.choices[qid] = asking
       ? { selected: [], ask: note.trim(), at: new Date().toISOString(), ...kept, ...stamp }
