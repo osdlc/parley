@@ -163,41 +163,54 @@ test('a page without a chart carries none of its styles', async () => {
   await full.close()
 })
 
-test('on a phone, a tap on a bar selects it and shows its value until the next touch', async () => {
-  test.setTimeout(30_000)
-  const context = await browser!.newContext({
-    viewport: { width: 390, height: 664 },
-    hasTouch: true,
-    isMobile: true,
-  })
-  const page = cspSafe(await context.newPage())
-  await page.goto(`http://127.0.0.1:${port}/d/benchmark-comparison`)
-  await page.waitForFunction(`document.querySelector('#persist').textContent !== '…'`)
-  const bar = 'svg [data-node="compare.pay.pr"]'
-  await page.evaluate(`document.querySelector('${bar}').scrollIntoView({ block: 'center' })`)
-  // The reading has stopped, so no scroll hides the value after the tap.
-  await sleep(400)
-  const centre = async (sel: string) =>
-    page.evaluate<number[]>(
-      `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`,
+for (const where of ['mid-screen', 'at the foot of the screen'] as const)
+  test(`on a phone, a tap on a bar ${where} selects it and shows its value until the next touch`, async () => {
+    test.setTimeout(30_000)
+    const context = await browser!.newContext({
+      viewport: { width: 390, height: 664 },
+      hasTouch: true,
+      isMobile: true,
+    })
+    const page = cspSafe(await context.newPage())
+    await page.goto(`http://127.0.0.1:${port}/d/benchmark-comparison`)
+    await page.waitForFunction(`document.querySelector('#persist').textContent !== '…'`)
+    const bar = 'svg [data-node="compare.pay.pr"]'
+    await page.evaluate(`document.querySelector('${bar}').scrollIntoView({ block: 'center' })`)
+    // At the foot, the bar's callout has no room under it, so the reading scrolls to show it.
+    if (where !== 'mid-screen')
+      await page.evaluate(
+        `(() => { const r = document.querySelector('${bar}').getBoundingClientRect(); document.querySelector('#left').scrollTop += r.top + r.height / 2 - (innerHeight - 25) })()`,
+      )
+    await sleep(400)
+    const scrolled = await page.evaluate<number>(`document.querySelector('#left').scrollTop`)
+    const centre = async (sel: string) =>
+      page.evaluate<number[]>(
+        `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`,
+      )
+    const [x, y] = await centre(bar)
+    await page.touchscreen.tap(x!, y!)
+    await page.waitForFunction(`!document.querySelector('#line-tip').hidden`)
+    // It stays up while the reading scrolls, and moves with the bar.
+    await sleep(750)
+    if (where !== 'mid-screen')
+      expect(
+        await page.evaluate<number>(`document.querySelector('#left').scrollTop`),
+      ).toBeGreaterThan(scrolled + 50)
+    expect(await page.evaluate<boolean>(`document.querySelector('#line-tip').hidden`)).toBe(false)
+    expect(await page.evaluate<string>(`document.querySelector('#line-tip').textContent`)).toBe(
+      'Pay · PR: 152 ms',
     )
-  const [x, y] = await centre(bar)
-  await page.touchscreen.tap(x!, y!)
-  await page.waitForFunction(`!document.querySelector('#line-tip').hidden`)
-  expect(await page.evaluate<string>(`document.querySelector('#line-tip').textContent`)).toBe(
-    'Pay · PR: 152 ms',
-  )
-  // The tap still does what it did: it selects the bar.
-  expect(await on(page, bar)).toBe(true)
-  // The value sits above the bar.
-  expect(
-    await page.evaluate<boolean>(
-      `document.querySelector('#line-tip').getBoundingClientRect().bottom <= document.querySelector('${bar}').getBoundingClientRect().top`,
-    ),
-  ).toBe(true)
-  // A touch anywhere else takes it away.
-  const [hx, hy] = await centre('[data-block="compare"] .ch-key')
-  await page.touchscreen.tap(hx!, hy!)
-  await page.waitForFunction(`document.querySelector('#line-tip').hidden`)
-  await context.close()
-})
+    // The tap still does what it did: it selects the bar.
+    expect(await on(page, bar)).toBe(true)
+    // The value sits above the bar.
+    expect(
+      await page.evaluate<boolean>(
+        `document.querySelector('#line-tip').getBoundingClientRect().bottom <= document.querySelector('${bar}').getBoundingClientRect().top`,
+      ),
+    ).toBe(true)
+    // A touch anywhere else takes it away.
+    const [hx, hy] = await centre('[data-block="compare"] .ch-key')
+    await page.touchscreen.tap(hx!, hy!)
+    await page.waitForFunction(`document.querySelector('#line-tip').hidden`)
+    await context.close()
+  })

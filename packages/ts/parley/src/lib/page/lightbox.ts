@@ -43,8 +43,11 @@ body.lb-open.right-open:not(.right-float) .lightbox { --lb-line: 0px; right: cal
 body.lb-open.right-open.right-aside .lightbox { --lb-line: 0px; right: calc(var(--line-w) + var(--conv-w) + 6px); }
 body.lb-open.right-open .conv { z-index: 51; }
 body.lb-open .anno { z-index: 52; }
-/* The line on the backdrop, which is dark in either theme. A phone has no room for it while a figure is open. */
-body.lb-open .line { z-index: 51; --fg: #fff; --line-strong: rgba(255,255,255,.3); } body.lb-open .line-tip { z-index: 53; }
+/* The line on top of the backdrop. Where the backdrop is under it (no conversation beside the figure), the
+   line takes the dark theme's colours, since the backdrop is dark in either theme. A phone has no room
+   for the line while a figure is open. */
+body.lb-open .line { z-index: 51; } body.lb-open .line-tip { z-index: 53; }
+body.lb-open:is(:not(.right-open), .right-float:not(.right-aside)) .line { --fg: #fff; --line-strong: rgba(255,255,255,.3); --pane: #242426; --muted: #98989f; --accent: #6cb4ff; --warn: #ffb340; --danger: #ff6961; --ok: #30d158; }
 @media (max-width: 760px) { body.lb-open .line { display: none; } .lightbox { --lb-line: 0px; } }
 `)()
 

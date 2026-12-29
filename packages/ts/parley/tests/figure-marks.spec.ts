@@ -170,6 +170,54 @@ test('on a phone the line hides while a figure is open, and comes back with its 
   await page.close()
 })
 
+/** The contrast ratio of two `rgb(…)` colours. */
+const contrast = (a: string, b: string) => {
+  const lum = (c: string) => {
+    const [r, g, b_] = c
+      .match(/[\d.]+/g)!
+      .slice(0, 3)
+      .map((v) => {
+        const x = Number(v) / 255
+        return x <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4
+      })
+    return 0.2126 * r! + 0.7152 * g! + 0.0722 * b_!
+  }
+  const [hi, lo] = [lum(a), lum(b)].sort((x, y) => y - x)
+  return (hi! + 0.05) / (lo! + 0.05)
+}
+/** The colour under the line: the backdrop over the page where the backdrop reaches it, else the page. */
+const LINE_COLOURS = `(() => {
+  const l = document.querySelector('#line').getBoundingClientRect(), b = document.querySelector('#lightbox').getBoundingClientRect()
+  const page = getComputedStyle(document.body).backgroundColor, [r, g, bl] = page.match(/[\\d.]+/g).map(Number)
+  const under = b.right > l.left ? 'rgb(' + [r, g, bl].map((v) => v * 0.28).join(', ') + ')' : page
+  return { under, view: getComputedStyle(document.querySelector('.line-view')).backgroundColor, mark: getComputedStyle(document.querySelector('.line-mark.t i')).backgroundColor }
+})()`
+
+test('in the light theme the line keeps its contrast, on the backdrop and beside a conversation', async () => {
+  const page = await open()
+  await page.emulateMedia({ colorScheme: 'light' })
+  await page.click('.diagram-wrap .expand')
+  await expect(page.locator('#lightbox')).toBeVisible()
+  for (const beside of [false, true]) {
+    if (beside) {
+      await step(page, 's7').click()
+      await expect(page.locator('body')).toHaveClass(/right-open/)
+      // The backdrop now stops at the conversation, and the line is on the page.
+      await expect
+        .poll(() =>
+          page.evaluate<number>(
+            `document.querySelector('#lightbox').getBoundingClientRect().right`,
+          ),
+        )
+        .toBeLessThan(1000)
+    }
+    const c = await page.evaluate<{ under: string; view: string; mark: string }>(LINE_COLOURS)
+    expect(contrast(c.view, c.under), `view ${JSON.stringify(c)}`).toBeGreaterThanOrEqual(3)
+    expect(contrast(c.mark, c.under), `mark ${JSON.stringify(c)}`).toBeGreaterThanOrEqual(3)
+  }
+  await page.close()
+})
+
 test('a mark on another part of the page closes the figure and goes there', async () => {
   const page = await expanded()
   const [x, y] = await lineMark(page, 0)
