@@ -175,14 +175,14 @@ export const VIEWER_JS = /* @__PURE__ */ (() => `\
     }
     if (!node) { if (entry) history.back(); return; }
     // select() rewrites the URL, so on a popped entry it waits for the pop.
-    if (entry) { afterPop = node; history.back(); } else select(node);
+    if (entry) { afterPop = node; history.back(); } else select(node, LINKED);
   }
   // Back (or Forward) landed: an entry without our state closes an open viewer; one with it opens the viewer.
   window.addEventListener('popstate', () => {
     const st = viewerState();
     if (st && viewer.hidden) openViewer(st.path, st.hash, st.view);
     else if (!st && !viewer.hidden) closeViewer();
-    if (!st && afterPop) { const id = afterPop; afterPop = null; select(id); }
+    if (!st && afterPop) { const id = afterPop; afterPop = null; select(id, LINKED); }
   });
   // A # link in the file: an id in the file scrolls the file (it wins over a page node with the same id); a page node closes the viewer and selects it; any other id does nothing. None adds an entry.
   vdoc.addEventListener('click', (e) => {

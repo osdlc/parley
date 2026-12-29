@@ -172,14 +172,35 @@ body:not(.nav-float) .nav-top [data-fold-close] { display: none; }
 .doc-title { margin: 0 0 6px; font-size: 24px; font-weight: 650; line-height: 1.2; letter-spacing: -.015em; }
 .summary { margin: 0; color: var(--muted); font-size: 14px; max-width: 70ch; }
 /* The conversation: Threads, Questions, Agent chat */
-.tabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; gap: 0 14px; padding: 0 14px; }
-.tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 12px 0 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
+/* The room between the tabs is their padding, so a tab that shows only its icon is still wide enough to press. */
+.tabs { flex: 1; min-width: 0; display: flex; flex-wrap: wrap; padding: 0 7px; }
+.tabs [role="tab"] { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 12px 7px 10px; border: 0; border-bottom: 2px solid transparent; background: none; color: var(--muted); font-weight: 600; font-size: 13px; cursor: pointer; white-space: nowrap; }
 .tabs [aria-selected="true"] { color: var(--fg); border-bottom-color: var(--accent); }
-/* Icons and words together are wider than the pane, so the icon goes over the word. */
-:root[data-buttons="both"] .tabs { gap: 0 10px; padding: 0 4px 0 12px; }
-:root[data-buttons="both"] .tabs [role="tab"] { display: inline-grid; grid-auto-flow: column; gap: 2px 5px; padding: 7px 0 5px; }
-:root[data-buttons="both"] .tabs .ic { grid-row: 1; }
-:root[data-buttons="both"] .tabs .ic ~ * { grid-row: 2; }
+/* Icons and words together are wider than the pane, so the icon goes over the word, and the count
+   beside the icon: the three tabs keep to one row. */
+:root[data-buttons="both"] .tabs { padding: 0 0 0 7px; }
+:root[data-buttons="both"] .tabs [role="tab"] { display: inline-grid; grid-template-areas: 'i n' 'w w'; justify-content: start; gap: 2px 5px; padding: 7px 5px 5px; }
+:root[data-buttons="both"] .tabs .ic { grid-area: i; }
+:root[data-buttons="both"] .tabs .w { grid-area: w; }
+:root[data-buttons="both"] .tabs .tab-n { grid-area: n; }
+/* In a column too narrow for the words, the tabs draw in and a count keeps only its number; the
+   panel's button and Close keep to their icons, as on a rail. Their titles have the words. A phone
+   has no panel button, so Close keeps its word there. */
+.conv-head { container: conv-head / inline-size; }
+@container conv-head (max-width: 366px) {
+  :root[data-buttons] .tabs { flex-wrap: nowrap; padding: 0; }
+  :root[data-buttons] .tabs [role="tab"] { flex: 0 1 auto; min-width: 0; gap: 3px; padding-inline: 4px; }
+  /* Last, a tab's word gives way to an ellipsis rather than the tabs to a second row. */
+  :root[data-buttons="labels"] .tabs .w { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+  :root[data-buttons] .tab-n-w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+@media (min-width: 761px) {
+  @container conv-head (max-width: 366px) {
+    :root[data-buttons] .conv-head :is([data-panel-btn], [data-conv-close]) { padding: 0; border-radius: 50%; aspect-ratio: 1; }
+    :root[data-buttons] .conv-head :is([data-panel-btn], [data-conv-close]) > .ic { display: block; }
+    :root[data-buttons] .conv-head :is([data-panel-btn], [data-conv-close]) > .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  }
+}
 .tab-n { font-weight: 500; font-size: 12px; color: var(--muted); }
 .tab-n:empty { display: none; }
 .panel { flex: 1; min-height: 0; display: flex; flex-direction: column; padding: 12px 14px 0; }

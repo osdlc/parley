@@ -131,6 +131,16 @@ body:not(.static) .island:has(#persist.local:not(.lost, .broken)) .island-bar::a
   :root[data-buttons][data-style="bars"] .bar { flex-wrap: wrap; justify-content: space-between; align-content: center; }
   :root[data-buttons][data-style="bars"] .island { order: 1; flex: 1 0 100%; top: 0; left: 0; }
 }
+/* With icons and words on a phone under 400 px, the top buttons draw in and the conversation count sits on its icon, so they fit one row in a wide font and with any count. */
+@media (max-width: 399px) {
+  :root[data-buttons="both"] .thumb { gap: 5px; padding: 0 11px; }
+  :root[data-buttons="both"] :is(.corner-btn, #talk) { padding: 0 6px; }
+  :root[data-buttons="both"] #talk-n { position: absolute; top: -2px; right: calc(100% - 25px); min-width: 14px; height: 14px; padding: 0 3px; border-radius: 7px; background: var(--pane); box-shadow: 0 0 0 1px var(--line-strong); font-size: 9px; line-height: 14px; text-align: center; }
+}
+/* Under 360 px the conversation button keeps only its icon. Its word stays for screen readers. */
+@media (max-width: 359px) {
+  :root[data-buttons="both"] #talk > .w { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
 @media (prefers-reduced-motion: reduce) { .island-more, .nav-pane, .conv { animation: none !important; } }
 
 `

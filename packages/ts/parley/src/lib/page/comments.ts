@@ -107,8 +107,10 @@ body[data-agent="off"] .msg.pending.awaiting .pending-off { display: block; marg
 .comment-form { display: grid; gap: 8px; padding: 10px; border: 1px solid var(--accent); border-radius: var(--radius); background: var(--pane); margin-bottom: 10px; }
 .composer-head { display: flex; align-items: baseline; gap: 8px; }
 .composer-on { flex: 1; min-width: 0; margin: 0; font-size: 12px; font-weight: 600; color: var(--muted); }
-/* Under the threads, at the foot of the tab, like the reply form of an open thread. */
-.composer-slot:has(> :not([hidden])) { flex: none; max-height: 70%; overflow: auto; margin: 0 -14px; padding: 8px 14px 0; border-top: 1px solid var(--line); }
+/* Under the threads, at the foot of the tab, like the reply form of an open thread. On a short
+   panel it gives way and scrolls, and its buttons stay in view at its foot. */
+.composer-slot:has(> :not([hidden])) { flex: 0 1 auto; max-height: 70%; overflow: auto; margin: 0 -14px; padding: 8px 14px 0; border-top: 1px solid var(--line); }
+.composer-slot .form-row { position: sticky; bottom: 0; margin-bottom: -8px; padding: 4px 0 8px; background: var(--pane); }
 .composer-on b { color: var(--fg); font-weight: 600; }
 .composer-quote { margin: 0; max-height: 60px; overflow: hidden; padding: 2px 8px; border-radius: 4px; background: var(--hi); color: var(--fg); font: 12px var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
 .composer-note { margin: 0; font-size: 12px; color: var(--warn-text); }

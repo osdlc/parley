@@ -109,6 +109,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
    */
   function openPane(k, on, remember) {
     const p = PANES[k], o = k === 'nav' ? 'right' : 'nav', had = !on && p.el.contains(document.activeElement);
+    // Where the reading is before the pane moves it: the how-to card keeps it there (renderIntro).
+    const at = k === 'right' && primed && $('.left-inner', left).getBoundingClientRect().top;
     body.classList.remove('still');
     body.classList.toggle(k + '-open', on);
     // A phone has room for one pane. So has a canvas the two would leave too narrow: a pinned
@@ -118,6 +120,8 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
     if (remember && beside(k)) store(k, on ? '1' : '0');
     if (!on) { const back = p.back; p.back = null; if (back && !isOpen(back) && !loose(back) && cvOn()) openPane(back, true); }
     syncToggles(); marksSoon();
+    // The how-to card goes into the conversation as it opens, and back over the reading as it closes.
+    if (k === 'right' && primed) renderIntro(at);
     // Not back into the other pane, or onto its button, once it is closed and loose: a fold's button opens it on focus.
     if (had) focusBack(p.from && !isOpen(o) && loose(o) && (PANES[o].el.contains(p.from) || p.from === PANES[o].btn) ? null : p.from, p.btn);
     if (!on) { p.from = null; if (k === 'right') body.classList.remove('peek'); }
@@ -131,12 +135,21 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   /** Give the focus back as closing does, and leave the pane open. */
   function leavePane(k) { const p = PANES[k]; if (p.el.contains(document.activeElement)) { focusBack(p.from, p.btn); p.from = null; } }
   function openRight(on) { openPane('right', on); }
-  /** The style, the width or a mode changed. A pane that sits another way now starts as that way does; an open conversation stays when it becomes a column. */
+  /** The pane has the focus in a text field, or a form with text in it: the reader is writing there. */
+  function writing(el) {
+    const a = document.activeElement;
+    return (el.contains(a) && a.matches('textarea, input:not([type=radio], [type=checkbox])')) || $$('form textarea', el).some((t) => t.value.trim() && t.getClientRects().length);
+  }
+  /**
+   * The style, the width or a mode changed. A pane that sits another way now starts as that way
+   * does; an open conversation stays when it becomes a column, and an open pane stays while the
+   * reader writes in it.
+   */
   function placePanes() {
     for (const k of ['nav', 'right']) {
       sitClasses(k); const p = PANES[k], sits = [floats(k), loose(k)].join(), was = p.sits; p.sits = sits;
       // A panel crowded out under the old places has no claim under the new ones.
-      if (was !== sits && was) { PANES.nav.back = PANES.right.back = null; openPane(k, startsOpen(k) || (k === 'right' && !floats(k) && isOpen(k))); }
+      if (was !== sits && was) { PANES.nav.back = PANES.right.back = null; openPane(k, startsOpen(k) || (isOpen(k) && ((k === 'right' && !floats(k)) || writing(p.el)))); }
     }
   }
   placePanes();
@@ -150,14 +163,15 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   function setTab(t, remember) {
     tab = t; if (remember) { tabPicked = true; store('tab', t); }
     $$('[data-tab]').forEach((b) => { const on = b.dataset.tab === t; b.setAttribute('aria-selected', String(on)); b.tabIndex = on ? 0 : -1; $('#' + b.getAttribute('aria-controls')).hidden = !on; });
+    if (primed) renderIntro();
   }
   try { const t = stored('tab'); if (t && $('#tab-' + t)) setTab(t); } catch {}
   /** Open the conversation on the tab that holds el. */
   function reveal(el) { const p = el.closest('.panel'); if (p) { setTab(p.id.slice(6)); openRight(true); } }
-  /** A tab's count, beside its name; the threads' also on the conversation button. */
+  /** A tab's count, beside its name; the threads' also on the conversation button. The word after a number ("5 open") is apart, so a narrow column can leave it to a screen reader. */
   function tabCount(t, text) {
-    text = text ? String(text) : ''; const n = $('#n-' + t);
-    if (n) n.textContent = text;
+    text = text ? String(text) : ''; const n = $('#n-' + t), m = /^(\\d+)( .+)$/.exec(text);
+    if (n) { n.textContent = m ? m[1] : text; if (m) { const w = document.createElement('span'); w.className = 'tab-n-w'; w.textContent = m[2]; n.append(w); } }
     if (t === 'threads') $('#talk-n').textContent = text;
     $('[data-n="' + t + '"]').textContent = parseInt(text) || '';
   }
@@ -292,16 +306,20 @@ export const SELECTION_JS = `\
   /** What reveals a node's element: each takes the element and brings its enclosing fold or frame into view. */
   const revealers = [(el) => { for (let d; (d = el.closest('details:not(.more):not([open])')); ) d.open = true; }];
   const revealNode = (el) => revealers.forEach((r) => r(el));
+  /** Taller than the part of the reading a scroll shows it in: a key then shows its top. */
+  function tallerThanView(el) { const cs = getComputedStyle(left); return el.getBoundingClientRect().height > left.clientHeight - (parseFloat(cs.scrollPaddingTop) || 0) - (parseFloat(cs.scrollPaddingBottom) || 0); }
   /**
-   * opts.from: where the selection came from ('left', 'nav', 'right', or 'none' to open no pane
-   * and scroll nothing). opts.show: show it in the page, as a contents row does.
+   * opts.from: where the selection came from ('left', 'nav', 'key' for j and k, 'right', or 'none'
+   * to open no pane and scroll nothing). opts.show: show it in the page, as a contents row does.
    * opts.fold: false leaves the item's fold as it is (its own summary was clicked).
    */
   function select(id, opts = {}) {
     const before = selected && DATA.sectionOf[selected];
     selected = id;
-    // On a narrow screen, or not pinned, the conversation would cover the reading, which holds the item's detail and is where a contents row goes.
-    if (id && opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !((opts.from === 'left' || opts.from === 'nav') && (narrowMq.matches || loose('right')))) { setTab('threads'); openRight(true); }
+    // On a narrow screen, or not pinned, the conversation would cover the reading, which holds the item's detail and is where a contents row or a key goes.
+    if (id && opts.from !== 'right' && opts.from !== 'none' && opts.open !== false && !(['left', 'nav', 'key'].includes(opts.from) && (narrowMq.matches || loose('right')))) { setTab('threads'); openRight(true); }
+    // A conversation open over the reading drops to the lower half, so the item a key goes to shows above it.
+    if (id && opts.from === 'key') body.classList.toggle('peek', isOpen('right') && floats('right') && !aside('right') && !cvOn());
     // Another item was picked: the list, with that item first. A click inside the conversation leaves the thread open.
     if (opts.from !== 'right' && opts.from !== 'none') closeThread();
     const section = id && DATA.sectionOf[id];
@@ -321,7 +339,7 @@ export const SELECTION_JS = `\
     // The selected section moves to the head of the Threads list.
     if (section !== before) right.scrollTop = 0;
     if (opts.show || opts.from === 'nav') showInPage('n', id);
-    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target && cvOn()) { if (!cvSeen(target)) cvShow(target); } else if (target) target.scrollIntoView({ block: 'nearest', behavior: glide() }); }
+    else if (opts.from !== 'left') { const target = placeEl(id); if (pop) showPop(true); else if (target && cvOn()) { if (!cvSeen(target)) cvShow(target); } else if (target) target.scrollIntoView({ block: opts.from === 'key' && tallerThanView(target) ? 'start' : 'nearest', behavior: glide() }); }
     else showPop(true);
     const navItem = $('#nav [data-node="' + CSS.escape(section) + '"]');
     if (navItem) { unfoldTo(navItem); navItem.scrollIntoView({ block: 'nearest' }); }
@@ -375,7 +393,8 @@ export const SELECTION_JS = `\
     // One in a drawing's index goes to its part, and the detail opens there.
     if (sum) { const at = sum.closest('.at-node'); if (at) e.preventDefault(); select(sum.parentElement.dataset.more, { from: 'left', fold: !!at, show: !!at }); if (at && !e.detail) enterPop(); return; }
     const sel = e.target.closest('[data-select]');
-    if (sel) { e.preventDefault(); select(sel.dataset.select, { show: lightbox.hidden }); return; }
+    // A step in the expanded figure is picked as in the reading: its callout holds the detail there.
+    if (sel) { e.preventDefault(); select(sel.dataset.select, lightbox.hidden ? { show: true } : { from: 'left' }); return; }
     if (e.target.closest('.thread-on')) return;
     const at = e.target.closest('[data-node]'), node = at && at.matches(CELL) ? at.parentElement : at;
     if (!node || (node.closest('#left') && pickedWords(e))) return;
@@ -390,10 +409,12 @@ export const SELECTION_JS = `\
   const hoverable = (e) => e.target.closest('#left [data-node], #nav [data-node], #right .node[data-node]');
   document.addEventListener('mouseover', (e) => { const n = hoverable(e); if (n) peek(n.dataset.node, true); });
   document.addEventListener('mouseout', (e) => { const n = hoverable(e); if (n) peek(n.dataset.node, false); });
-  window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== selected && (DATA.sectionOf[id] || id === DATA.doc)) select(id); });
+  // A link to an item goes there as a click in the reading does, and shows it.
+  const LINKED = { from: 'left', show: true };
+  window.addEventListener('hashchange', () => { const id = location.hash.slice(1); if (id && id !== selected && (DATA.sectionOf[id] || id === DATA.doc)) select(id, LINKED); });
   document.addEventListener('keydown', (e) => {
     if (e.metaKey || e.ctrlKey || e.altKey || body.classList.contains('viewing')) return;
-    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select); enterPop(); return; }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('#lightbox [data-select][tabindex]')) { e.preventDefault(); select(e.target.dataset.select, { from: 'left' }); enterPop(); return; }
     // j k n p move the page behind an expanded figure; Tab moves between its steps instead.
     const lb = body.classList.contains('lb-open');
     // A sheet over the page takes no single key; Esc in a question's words still leaves the question.
@@ -406,7 +427,7 @@ export const SELECTION_JS = `\
     if (!lb && (e.key === 'j' || e.key === 'k')) {
       const i = ORDER.indexOf(DATA.sectionOf[selected] || selected);
       const next = e.key === 'j' ? Math.min(ORDER.length - 1, i + 1) : Math.max(0, i - 1);
-      select(ORDER[next]);
+      select(ORDER[next], { from: 'key' });
       const c = itemControl(ORDER[next]); if (c) c.focus({ preventScroll: true });
     }
   });

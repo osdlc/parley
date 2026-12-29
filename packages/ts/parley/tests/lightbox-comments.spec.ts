@@ -237,7 +237,7 @@ test.describe('comments on an expanded figure', () => {
     await page.close()
   })
 
-  test('narrow screen: the overlay takes the whole width, the line is hidden, and the panel opens on top of it', async () => {
+  test('narrow screen: the overlay takes the whole width, the line is hidden, a step opens its callout, and Comment opens the panel on top of it', async () => {
     const page = await open(700)
     await expand(page)
     expect(
@@ -246,7 +246,11 @@ test.describe('comments on an expanded figure', () => {
       ),
     ).toBe(700)
     await expect(page.locator('#line')).toBeHidden()
+    // The panel would cover the figure: the step's detail opens in its callout instead.
     await step(page, STEP).click()
+    await expect(page.locator('#lightbox .node-pop')).toBeVisible()
+    await expect(page.locator('body')).not.toHaveClass(/right-open/)
+    await page.locator('#lightbox .node-pop [data-comment-on]').click()
     await expect(page.locator('body')).toHaveClass(/right-open/)
     const seen = await page.evaluate<{ right: number; hit: boolean }>(`(() => {
       const r = document.querySelector('#right').getBoundingClientRect()
