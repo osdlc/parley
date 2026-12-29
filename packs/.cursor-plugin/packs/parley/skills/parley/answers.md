@@ -131,7 +131,8 @@ answers file holds. The skill text, `/parley` and its `loop.md`, says what to do
   holds Export and the keys, and ends with **About**: the parley version, the build id and date
   baked in at build, and the server's `parley.mjs` (its name only on the local network). The version
   at the foot of the corner's fold-out opens it, and so does "About parley" in the command palette.
-  Copy there takes these lines and the browser as text, for a bug report. About also names the
+  Copy there takes these lines and the browser as text, for a bug report. On a page from a server,
+  About links to the server's load (`/server`), as the index's foot does. About also names the
   state of the page: live, offline, static, or out of date. A mark on the status island shows the last
   three, says why in its tooltip and opens About. A page that loads while its server does not answer is
   offline: it shows the edits this browser kept, and sends them once the server answers, except where
