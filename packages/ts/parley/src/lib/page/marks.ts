@@ -134,13 +134,14 @@ export const MARKS_JS = `\
     for (let d = el, f; d && (f = d.closest('details:not([open])')); d = f.parentElement) if (el !== f && !el.closest('summary')) el = f.closest('[data-node]') || f;
     while (el && el !== left && !el.getClientRects().length) el = el.parentElement;
     if (!el || !left.contains(el) || el === left) return [];
-    // A row wider than the box it scrolls in ends at the reading's edge, and a part of a drawing
-    // that scrolls sideways ends at its box: past the box it is hidden, so it has no mark.
-    // On a canvas the reading has no edge: the plane runs on past the view.
+    // A row ends at the reading's edge, and a part of a box that scrolls sideways (a drawing, a
+    // table, a diff) ends at that box. Scrolled out of its box, a part keeps its place along the
+    // reading but has no outline. On a canvas the reading has no edge: the plane runs on past the view.
     const b = el.getBoundingClientRect(), edge = cvOn() ? Infinity : left.getBoundingClientRect().left + left.clientWidth - 1;
-    const box = cvOn() ? null : el.closest('.diagram-scroll'), s = box && box.getBoundingClientRect();
-    if (s && (b.right <= s.left || b.left >= s.right)) return [];
-    const lo = s ? s.left : -Infinity, hi = s ? Math.min(edge, s.right) : edge;
+    let box = null;
+    if (!cvOn()) for (let p = el.parentElement; p && p !== left; p = p.parentElement) if (p.scrollWidth > p.clientWidth && /auto|scroll/.test(getComputedStyle(p).overflowX)) { box = p; break; }
+    const s = box && box.getBoundingClientRect(), lo = s ? s.left : -Infinity, hi = s ? Math.min(edge, s.right) : edge;
+    if (s && (b.right <= s.left || b.left >= s.right)) return [{ left: hi, right: hi, top: b.top - 6, bottom: b.bottom + 6 }];
     return [{ left: Math.max(lo, Math.min(b.left - 8, hi)), right: Math.min(b.right + 8, hi), top: b.top - 6, bottom: b.bottom + 6 }];
   }
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
@@ -196,7 +197,7 @@ export const MARKS_JS = `\
     layer.style.setProperty('--pin-max', max + 'px'); layer.classList.toggle('tight', max < 160);
     const parts = [svg], last = new Map();
     const px = (el, l, t, w, h) => { el.style.left = l / z + 'px'; el.style.top = t / z + 'px'; if (w != null) { el.style.width = w / z + 'px'; el.style.height = h / z + 'px'; } };
-    marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
+    marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2 && r.right > r.left) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
       const card = cv && (m.range ? m.range.startContainer.parentElement : m.el).closest('.left-inner > *'), cr = card && card.getBoundingClientRect();
       const at = cr ? cr.right - ib.left + 10 * z : x * z, y = Math.max(rs[0].top - ib.top, (last.get(card) ?? -99 * z) + 24 * z); last.set(card, y);
       const pin = pinEl(m, i); px(pin, at, y);
