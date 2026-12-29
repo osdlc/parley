@@ -567,33 +567,34 @@ test.describe('the conversation tabs', () => {
     for (const w of widths) expect(w).toBeGreaterThanOrEqual(30)
     await page.context().close()
   })
-})
 
-test('Buttons set to Both at 320 and 330 px: the top buttons do not touch and stay on the screen, in a wide font too', async () => {
-  for (const width of [320, 330])
-    for (const style of ['', BARS])
-      for (const wide of [false, true]) {
-        const page = await open(
-          ID,
-          width,
-          568,
-          `${style}; localStorage.setItem('parley:buttons', 'both')`,
-        )
-        if (wide) await wideFont(page)
-        const out = await page.evaluate<{ clash: string[]; off: string[] }>(`(() => {
-        const els = [...document.querySelectorAll('#thumb, #island-bar, #talk, #corner-btn')];
-        const clash = [], off = [];
-        for (const e of els) { const r = e.getBoundingClientRect(); if (r.top < 0 || r.left < 0 || r.right > innerWidth) off.push(e.id); }
-        for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
-          const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
-          if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) clash.push(els[i].id + ' / ' + els[j].id);
-        }
-        return { clash, off };
-      })()`)
-        expect(out, `${width} ${style ? 'bars' : 'islands'}${wide ? ' wide' : ''}`).toEqual({
-          clash: [],
-          off: [],
-        })
-        await page.context().close()
-      }
+  for (const width of [320, 330, 360, 370, 380, 400])
+    test(`Buttons set to Both at ${width} px: the top buttons do not touch and stay on the screen, with 0, 12 and 123 threads, in a wide font too`, async () => {
+      for (const n of [0, 12, 123])
+        for (const style of ['', BARS])
+          for (const wide of [false, true]) {
+            const page = await open(
+              n ? withCounts(n) : ID,
+              width,
+              568,
+              `${style}; localStorage.setItem('parley:buttons', 'both')`,
+            )
+            if (wide) await wideFont(page)
+            const out = await page.evaluate<{ clash: string[]; off: string[] }>(`(() => {
+            const els = [...document.querySelectorAll('#thumb, #island-bar, #talk, #corner-btn')];
+            const clash = [], off = [];
+            for (const e of els) { const r = e.getBoundingClientRect(); if (r.top < 0 || r.left < 0 || r.right > innerWidth) off.push(e.id); }
+            for (let i = 0; i < els.length; i++) for (let j = i + 1; j < els.length; j++) {
+              const a = els[i].getBoundingClientRect(), b = els[j].getBoundingClientRect();
+              if (a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom) clash.push(els[i].id + ' / ' + els[j].id);
+            }
+            return { clash, off };
+          })()`)
+            expect(
+              out,
+              `${width} ${style ? 'bars' : 'islands'} ${n} threads${wide ? ' wide' : ''}`,
+            ).toEqual({ clash: [], off: [] })
+            await page.context().close()
+          }
+    })
 })
