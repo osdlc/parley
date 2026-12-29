@@ -59,10 +59,14 @@ export default function setup(): (() => Promise<void>) | undefined {
   }
 }
 
-/** The start time of `pid` as `ps` prints it, or '' when it is not running or `ps` fails. */
+/**
+ * The start time of `pid` as `ps` prints it, or '' when it is not running or `ps` fails. The
+ * locale and zone are fixed: another run, from another shell, compares the same text.
+ */
 export function startedAt(pid: number): string {
   const r = spawnRunner('ps').run(['-p', String(pid), '-o', 'lstart='], {
     cwd: tmpdir(),
+    env: { LC_ALL: 'C', LANG: 'C', TZ: 'UTC' },
     timeoutMs: 5000,
   })
   return r.exitCode === 0 ? r.stdout.trim() : ''
@@ -122,7 +126,9 @@ function runGone(path: string): boolean {
     // Not written yet, or by an older suite: wait a day.
     return Date.now() - statSync(path).mtimeMs > DAY
   }
-  if (owner.start && startedAt(owner.pid) === owner.start) return false
+  // With no start time the owner cannot be told apart from a later process: wait a day.
+  if (!owner.start) return Date.now() - statSync(path).mtimeMs > DAY
+  if (startedAt(owner.pid) === owner.start) return false
   try {
     return !unended(join(path, 'servers.jsonl')).some(stillRuns)
   } catch {

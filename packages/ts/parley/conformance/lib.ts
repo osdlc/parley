@@ -195,6 +195,11 @@ const notSwept = (what: string) => {
   if (swept) throw new Error(`${what} after this file's servers were stopped`)
 }
 
+/** Lets a file start servers again: setup.ts calls it first, so files may share a worker. */
+export function startServers(): void {
+  swept = false
+}
+
 /** Stops every server and command still running: a case that failed or timed out leaves them. */
 export async function stopServers(): Promise<void> {
   swept = true
@@ -275,7 +280,8 @@ export async function serve(args: string[], opts: RunOptions = {}): Promise<Serv
     if (LEDGER && proc.pid > 0) appendFileSync(LEDGER, `${JSON.stringify(line)}\n`)
   }
   // Its start time tells it from a later process that reuses the pid.
-  if (LEDGER) record({ pid: proc.pid, args: argv.join(' '), start: startedAt(proc.pid) })
+  if (LEDGER && proc.pid > 0)
+    record({ pid: proc.pid, args: argv.join(' '), start: startedAt(proc.pid) })
   let ended = false
   void proc.exited.then(() => {
     ended = true
