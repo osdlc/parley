@@ -156,6 +156,28 @@ test.describe('j and k', () => {
 })
 
 test.describe('a link to an item', () => {
+  /** Whether anything flashed since the page loaded. */
+  const FLASHES = `new MutationObserver((ms) => { if (ms.some((m) => m.target.classList && m.target.classList.contains('goto-flash'))) window.flashed = true }).observe(document, { attributes: true, attributeFilter: ['class'], subtree: true })`
+  test('a page opened at an item flashes it; a reload of the same address brings it back with no flash', async () => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 844 } })
+    const page = cspSafe(await context.newPage()) as Page
+    await page.addInitScript(FLASHES)
+    const ready = `document.querySelector('#persist')?.textContent === 'saved to server'`
+    await page.goto(`http://127.0.0.1:${port}/d/${ID}#orders`)
+    await page.waitForFunction(ready)
+    await page.waitForFunction(`window.flashed === true`)
+    await page.reload()
+    await page.waitForFunction(ready)
+    await expect(page.locator(SELECTED)).toHaveAttribute('data-node', 'orders')
+    const at = await box(page, SELECTED)
+    expect(at.top).toBeGreaterThanOrEqual(0)
+    expect(at.top).toBeLessThan(844)
+    // Longer than the flash takes to start.
+    await page.waitForTimeout(400)
+    expect(await page.evaluate<boolean>(`window.flashed === true`)).toBe(false)
+    await context.close()
+  })
+
   test('at 390 px a page opened at an item shows it, with no panel over it', async () => {
     const context = await browser.newContext({ viewport: { width: 390, height: 844 } })
     const page = cspSafe(await context.newPage()) as Page
@@ -310,6 +332,19 @@ test.describe('the how-to card and the panel', () => {
     await page.context().close()
   })
 
+  test('Islands at 900 px, scrolled less than the card is high: closing the panel leaves the words where they were', async () => {
+    const page = await open(DUE, 900)
+    await expect(page.locator('#intro')).toBeVisible()
+    await page.evaluate(`document.querySelector('#left').scrollTop = 40`)
+    await page.click('#talk')
+    await settled(page)
+    const before = await eye(page)
+    await page.keyboard.press(']')
+    await settled(page)
+    expect(Math.abs((await eye(page)) - before)).toBeLessThanOrEqual(1)
+    await page.context().close()
+  })
+
   test('Hover at 1400 px: the reading does not move as the pointer passes over the conversation button', async () => {
     const page = await open(
       DUE,
@@ -405,22 +440,44 @@ test.describe('the conversation tabs', () => {
     await page.context().close()
   })
 
-  test('Buttons set to Both, in Bars with the column at its narrowest: the three tabs keep to one row', async () => {
-    const page = await open(
-      ID,
-      1400,
-      844,
-      `${BARS}; localStorage.setItem('parley:buttons', 'both'); localStorage.setItem('parley:pane:right:w', '300'); localStorage.setItem('parley:pane:right', '1')`,
+  /** The tabs' tops: one value when they keep to one row. */
+  const tabRows = (page: Page) =>
+    page.evaluate<number[]>(
+      `[...new Set([...document.querySelectorAll('.tabs [role="tab"]')].map((t) => Math.round(t.getBoundingClientRect().top)))]`,
     )
-    await expect(page.locator('#conv')).toBeVisible()
-    expect(Math.round((await box(page, '#conv')).right - (await box(page, '#conv')).left)).toBe(300)
-    const tops = await page.evaluate<number[]>(
-      `[...document.querySelectorAll('.tabs [role="tab"]')].map((t) => Math.round(t.getBoundingClientRect().top))`,
-    )
-    expect(new Set(tops).size).toBe(1)
-    expect((await box(page, '.conv-head')).height).toBeLessThan(64)
-    await page.context().close()
-  })
+  for (const buttons of ['both', 'labels'])
+    test(`Buttons set to ${buttons}, in Bars with the column at its narrowest: the three tabs keep to one row`, async () => {
+      const page = await open(
+        ID,
+        1400,
+        844,
+        `${BARS}; localStorage.setItem('parley:buttons', '${buttons}'); localStorage.setItem('parley:pane:right:w', '300'); localStorage.setItem('parley:pane:right', '1')`,
+      )
+      await expect(page.locator('#conv')).toBeVisible()
+      expect(Math.round((await box(page, '#conv')).right - (await box(page, '#conv')).left)).toBe(
+        300,
+      )
+      expect(await tabRows(page)).toHaveLength(1)
+      expect((await box(page, '.conv-head')).height).toBeLessThan(64)
+      // The count keeps its number in sight and its word for a screen reader.
+      await expect(page.locator('#n-questions')).toHaveText('5 open')
+      await page.context().close()
+    })
+
+  for (const buttons of ['both', 'labels'])
+    for (const width of [320, 330])
+      test(`Buttons set to ${buttons}, a ${width} px phone: the three tabs keep to one row`, async () => {
+        const page = await open(
+          ID,
+          width,
+          568,
+          `localStorage.setItem('parley:buttons', '${buttons}')`,
+        )
+        await page.click('#talk')
+        await settled(page)
+        expect(await tabRows(page)).toHaveLength(1)
+        await page.context().close()
+      })
 
   test('default icon buttons: every tab is at least 30 px wide', async () => {
     const page = await open(ID, 1400)

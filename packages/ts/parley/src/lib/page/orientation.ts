@@ -199,6 +199,7 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
   const INTRO_CLOSED = 'parley:intro-closed';
   function introClosedHere() { try { return !!localStorage.getItem(INTRO_CLOSED); } catch { return false; } }
   if (body.classList.contains('static')) $('#set-doc-where').textContent = 'Kept with your answers: in this browser, and in the file you export.';
+  let placed = false;
   /** at: where the reading's top was before the change that moves the card, when the caller measured it first. */
   function renderIntro(at) {
     const on = !(answers.settings && answers.settings.intro) && !introClosedHere();
@@ -213,7 +214,9 @@ export const ORIENTATION_JS = /* @__PURE__ */ (() => `\
     // A page with no numbered items (a markdown file in document mode) is commented by words or section.
     const how = DATA.nav.some((e) => e.n != null) ? 'Click a numbered item for details and to comment. ' : 'Select words or click a section to comment on it. ';
     $('#intro-text').textContent = 'Read down the page. ' + how + (n ? (wide ? 'Answer ' : 'Open the conversation, top right, and answer ') + 'the ' + (n === 1 ? 'question' : n + ' questions') + ' in ' + (wide ? 'the' : 'its') + ' Questions tab, then press Finish review at its foot' : 'Then press Finish review in the status at the top of the page') + then + ' The View button (the sliders, top right) can put words on the buttons.';
-    if (moves && left.scrollTop > 0) left.scrollTop += inner.getBoundingClientRect().top - y;
+    // Not as the card first takes its place, and not up past the top: then the reading starts with it.
+    const by = moves && placed ? inner.getBoundingClientRect().top - y : 0; placed = true;
+    if (by > 0 || left.scrollTop > 0) left.scrollTop += by;
   }
   for (const q of [roomMq, phoneMq]) q.addEventListener('change', renderIntro);
   function setIntro(on) {

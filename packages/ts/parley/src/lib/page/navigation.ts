@@ -168,10 +168,10 @@ export const DOCKS_JS = /* @__PURE__ */ (() => `\
   try { const t = stored('tab'); if (t && $('#tab-' + t)) setTab(t); } catch {}
   /** Open the conversation on the tab that holds el. */
   function reveal(el) { const p = el.closest('.panel'); if (p) { setTab(p.id.slice(6)); openRight(true); } }
-  /** A tab's count, beside its name; the threads' also on the conversation button. */
+  /** A tab's count, beside its name; the threads' also on the conversation button. The word after a number ("5 open") is apart, so a narrow column can leave it to a screen reader. */
   function tabCount(t, text) {
-    text = text ? String(text) : ''; const n = $('#n-' + t);
-    if (n) n.textContent = text;
+    text = text ? String(text) : ''; const n = $('#n-' + t), m = /^(\\d+)( .+)$/.exec(text);
+    if (n) { n.textContent = m ? m[1] : text; if (m) { const w = document.createElement('span'); w.className = 'tab-n-w'; w.textContent = m[2]; n.append(w); } }
     if (t === 'threads') $('#talk-n').textContent = text;
     $('[data-n="' + t + '"]').textContent = parseInt(text) || '';
   }

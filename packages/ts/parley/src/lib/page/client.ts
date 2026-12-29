@@ -103,7 +103,9 @@ export const BOOT_JS = `\
     showIntro(); probe();
     const first = location.hash.slice(1);
     const restored = restoreScroll();
-    if (first) select(first, restored ? { from: 'none' } : LINKED);
+    // A reload keeps the address of the last selection: it comes back into view, as j and k bring an item, with no flash.
+    const reloaded = (performance.getEntriesByType('navigation')[0] || {}).type === 'reload';
+    if (first) select(first, restored ? { from: 'none' } : reloaded ? { from: 'key' } : LINKED);
   });
 `
 
