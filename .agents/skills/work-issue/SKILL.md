@@ -32,7 +32,8 @@ order.
    new commits and have those commits reviewed.
 9. **Merge** when no finding is open and every check that ran is green. Squash. If
    `packages/ts/parley/tests/page-identity.test.ts` fails, its header says how to record the
-   pages again; say in the pull request why they changed. The Version Packages pull request is the maintainer's to merge.
+   pages again; say in the pull request why they changed. The Version Packages pull request is
+   the maintainer's to merge.
 10. **Clean up:** remove the worktree and the branch.
 
 ## Result

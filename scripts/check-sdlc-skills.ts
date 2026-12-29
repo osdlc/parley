@@ -62,7 +62,7 @@ for (const e of orphans)
     `${e.path}: its note sdlc/${e.source_note} is gone; delete the copy and its manifest entry`,
   )
 
-if (rows.length === 0) {
+if (!rows.some((r) => r.skill.includes('/skills/'))) {
   console.error('sdlc skills: no skill found in sdlc/')
   process.exit(1)
 }
