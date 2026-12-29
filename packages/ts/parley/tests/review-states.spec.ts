@@ -375,11 +375,34 @@ test('one selected look: a 2 px ring on a card, a contents row and a migration s
   await page.context().close()
 })
 
+/** Notes when the reading last changed size and when the pins were last drawn. */
+const TRACK_PINS = `(() => {
+  const t = (window.__pins = { resized: 0, drawn: 0 }), left = document.querySelector('#left')
+  const ro = new ResizeObserver(() => (t.resized = performance.now()))
+  ro.observe(left)
+  ro.observe(document.querySelector('.left-inner'))
+  new MutationObserver((ms) => {
+    if (ms.some((m) => m.target.classList && m.target.classList.contains('pins'))) t.drawn = performance.now()
+  }).observe(left, { childList: true, subtree: true })
+})()`
+/**
+ * Resolves once the pins were drawn after the reading's last change of size, two frames on, so a
+ * resize the drawing itself caused has been seen. They are drawn a moment after each change, and
+ * a pin hovered before then is replaced under the pointer.
+ */
+const PINS_DRAWN = `new Promise((done) => {
+  const frames = (n, then) => (n ? requestAnimationFrame(() => frames(n - 1, then)) : then())
+  const check = () => frames(2, () => (window.__pins.drawn > window.__pins.resized ? done(true) : setTimeout(check, 50)))
+  check()
+})`
+
 test('a pin with no room for its words says them in a label to its left', async () => {
   // The conversation takes the room to the right of the pins.
   const page = await open({ width: 1180 })
+  await page.evaluate(TRACK_PINS)
   await page.click('#talk')
   await page.waitForFunction(SETTLED)
+  await page.evaluate(PINS_DRAWN)
   await expect(page.locator('.left-inner > .pins')).toHaveClass(/tight/)
   const pin = page.locator('.left-inner .pin.t').first()
   await pin.hover()

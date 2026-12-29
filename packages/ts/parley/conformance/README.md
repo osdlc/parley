@@ -22,7 +22,9 @@ suite against node.
 ## What it checks
 
 Every test runs in a fresh temp folder with its own `XDG_STATE_HOME`, so server records, logs
-and locks never reach the user's state.
+and locks never reach the user's state. No run leaves a server behind: each test file stops the
+servers its cases left running ([setup.ts](setup.ts)), a signal to the run stops them too, and
+the run fails when a server outlived its worker ([servers.ts](servers.ts)).
 
 - [commands.test.ts](commands.test.ts): every command as a script of command lines, each step
   with its exit code: help and version, find (`blocks`, `block`, `schema`), write (`new`, `get`,

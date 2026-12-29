@@ -7,8 +7,13 @@
  *
  * Each test gets a `Space`: a temp folder holding a docs folder and its own XDG_STATE_HOME, so
  * server records, logs and locks never leak between tests or into the user's state.
+ *
+ * Every server `serve` starts is tracked until it exits. After each test file, `stopServers`
+ * (setup.ts) stops any still running, also one whose case failed or timed out before its `close`.
+ * The run's teardown (servers.ts) checks that none is left.
  */
 import {
+  appendFileSync,
   closeSync,
   cpSync,
   existsSync,
@@ -26,11 +31,17 @@ import { tmpdir } from 'node:os'
 import { basename, dirname, join, resolve } from 'node:path'
 
 import {
+  installGroupSignalForwarding,
   managedProcessRunner,
   spawnRunner,
   spawnRunnerAsync,
+  stopProcess,
   type ManagedProcessHandle,
 } from '@osdlc/command-seam'
+
+// A server runs in a process group of its own, which a Ctrl-C to the run does not reach. A signal
+// to this process stops the servers first, and its exit kills any still running.
+installGroupSignalForwarding()
 
 export const PKG = resolve(import.meta.dirname, '..')
 export const EXAMPLES = join(PKG, 'examples')
@@ -170,6 +181,25 @@ export class Space {
   }
 }
 
+/** Every server `serve` started that has not exited, with the folder that holds its output. */
+const running = new Map<ManagedProcessHandle, string>()
+/** Stops the commands still running when `stopServers` runs, such as a `serve` that did not reuse. */
+let runs = new AbortController()
+/** The file the run's global setup names (servers.ts): a line for each server started. */
+const LEDGER = process.env['PARLEY_CONFORM_SERVERS']
+
+/** Stops every server and command still running: a case that failed or timed out leaves them. */
+export async function stopServers(): Promise<void> {
+  runs.abort()
+  runs = new AbortController()
+  await Promise.all(
+    [...running].map(async ([proc, dir]) => {
+      await stopProcess(proc)
+      rmSync(dir, { recursive: true, force: true })
+    }),
+  )
+}
+
 /** Runs a parley with `args`. */
 export async function parley(args: string[], opts: RunOptions = {}): Promise<Ran> {
   const [bin, ...lead] = opts.ref ? REF : CMD
@@ -178,6 +208,7 @@ export async function parley(args: string[], opts: RunOptions = {}): Promise<Ran
     env: { PARLEY_HINTS: '0', NO_COLOR: '1', ...opts.env },
     input: opts.input,
     timeoutMs: opts.timeoutMs ?? 30_000,
+    signal: runs.signal,
   })
   return { code: r.exitCode, stdout: r.stdout, stderr: r.stderr }
 }
@@ -221,18 +252,22 @@ export async function serve(args: string[], opts: RunOptions = {}): Promise<Serv
   // The child writes to files, so a server that fills a pipe never blocks.
   const fds = [openSync(out, 'w'), openSync(err, 'w')] as const
   const withPort = args.includes('--port') ? args : [...args, '--port', '0']
-  const proc: ManagedProcessHandle = managedProcessRunner(bin).run(
-    [...lead, 'serve', ...withPort, '--json'],
-    {
-      cwd: opts.cwd ?? PKG,
-      env: { PARLEY_HINTS: '0', NO_COLOR: '1', ...opts.env },
-      processGroup: true,
-      stdio: { stdout: fds[0], stderr: fds[1] },
-    },
-  )
+  const argv = [...lead, 'serve', ...withPort, '--json']
+  const proc: ManagedProcessHandle = managedProcessRunner(bin).run(argv, {
+    cwd: opts.cwd ?? PKG,
+    env: { PARLEY_HINTS: '0', NO_COLOR: '1', ...opts.env },
+    processGroup: true,
+    stdio: { stdout: fds[0], stderr: fds[1] },
+  })
   for (const fd of fds) closeSync(fd)
+  running.set(proc, dir)
+  if (LEDGER && proc.pid > 0)
+    appendFileSync(LEDGER, `${JSON.stringify({ pid: proc.pid, args: argv.join(' ') })}\n`)
   let ended = false
-  void proc.exited.then(() => (ended = true))
+  void proc.exited.then(() => {
+    ended = true
+    running.delete(proc)
+  })
   const deadline = Date.now() + (opts.timeoutMs ?? 20_000)
   for (;;) {
     const text = readFileSync(out, 'utf8')
@@ -240,7 +275,7 @@ export async function serve(args: string[], opts: RunOptions = {}): Promise<Serv
       const started = envelope(text.split('\n')[0]!)
       const url = typeof started['url'] === 'string' ? started['url'] : ''
       if (!started.ok || !url) {
-        proc.kill()
+        await stopProcess(proc)
         throw new Error(`serve did not start: ${text}${readFileSync(err, 'utf8')}`)
       }
       return {
@@ -249,16 +284,14 @@ export async function serve(args: string[], opts: RunOptions = {}): Promise<Serv
         port: Number(/:(\d+)\//.exec(url)?.[1]),
         started,
         async close() {
-          if (!ended) {
-            proc.kill()
-            await proc.exited
-          }
+          // SIGTERM, then SIGKILL if the server is still up after a grace.
+          if (!ended) await stopProcess(proc)
           rmSync(dir, { recursive: true, force: true })
         },
       }
     }
     if (ended || Date.now() > deadline) {
-      proc.kill()
+      await stopProcess(proc)
       throw new Error(
         `serve printed no line${ended ? ' and exited' : ' in time'}: ${readFileSync(err, 'utf8')}`,
       )
