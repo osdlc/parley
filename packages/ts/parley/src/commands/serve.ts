@@ -50,6 +50,10 @@
  *   GET  /whoami      {parley: "server", pid, dir}: how status, open and stop tell this server from a reused pid
  *                     (a document that stays not JSON too); {kind: "listeners", on: [id]} on connect
  *                     and when the documents a listener waits on change
+ *   GET  /server      the server's load as a page that fetches /server.json again every 3 s: memory, CPU,
+ *                     event loop delay, the machine's load, and the documents, pages and saves; the index's CSP
+ *                     with the page's own script added. GET /server.json gives the same numbers
+ *                     (lib/server-load.ts), and neither names a path, user or host
  *   GET  /f/<path>    a project file read-only: .md rendered (?view=source for its lines), anything else as
  *                     numbered source; #L12-L20 highlights; images and PDFs as themselves;
  *                     ?part=body is the body alone, for the page's file viewer. Only files
@@ -151,6 +155,8 @@ import {
 } from '../lib/index-page.ts'
 import type { ParleyDoc } from '../lib/compose.ts'
 import { BUILD_ID, startedProgram, staleCheck, type Program } from '../lib/build-info.ts'
+import { loadMeter } from '../lib/server-load.ts'
+import { SERVER_SCRIPT, serverPage } from '../lib/server-page.ts'
 import { renderDoc } from '../lib/compose.ts'
 import { overlayChecks, recordChecks } from '../lib/checks.ts'
 import { renderMarkdown } from '../lib/markdown.ts'
@@ -346,6 +352,9 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   const owner = () => loadIdentity(dir)
   const program = opts.program ?? startedProgram()
   const stale = program ? staleCheck(program) : () => false
+  // For /server: the load since the last sample, and the answers files written since start.
+  const meter = loadMeter()
+  let saves = 0
 
   /** The hostnames a request may name; with a wildcard bind (LAN mode) any Host is accepted. */
   const LOCAL_HOSTS = new Set(['127.0.0.1', 'localhost', '[::1]', host, `[${host}]`])
@@ -377,6 +386,17 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   }
   /** Whether `<id>` is a document this server serves: the markdown file, or a parley `<id>.json`. */
   const hasDoc = (id: string) => (isMd(id) ? existsSync(mdPath!) : isDoc(id))
+  /**
+   * How many documents the folder holds, for /server, which asks every few seconds: a file that has
+   * been a document while this server ran is not read again.
+   */
+  function docCount(): number {
+    const ids = readdirSync(dir)
+      .filter(isDocFile)
+      .map((f) => f.slice(0, -5))
+      .filter((id) => known.has(id) || isDoc(id))
+    return ids.length + (mdId && existsSync(mdPath!) && !ids.includes(mdId) ? 1 : 0)
+  }
   function docIds(): string[] {
     const ids = readdirSync(dir)
       .filter(isDocFile)
@@ -715,6 +735,12 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
           undefined,
           { 'content-security-policy': INDEX_CSP },
         )
+      if (url.pathname === '/server' || url.pathname === '/server.json') {
+        const load = meter.read({ documents: docCount(), pages: clients.size, saves })
+        return url.pathname === '/server'
+          ? send(200, serverPage(load), undefined, { 'content-security-policy': SERVER_CSP })
+          : send(200, JSON.stringify(load), 'application/json')
+      }
       // Who this is, for `status`, `open` and `stop` to tell a parley server from a reused pid.
       if (url.pathname === '/whoami')
         return send(
@@ -1121,6 +1147,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
               ...(result.changed === undefined ? {} : { [CHANGED_HEADER]: String(result.changed) }),
             })
             if (result.status !== 200) return
+            if (result.changed !== false) saves++
             // Announce the write now rather than when the watcher gets to it; the watcher's own
             // report of it then matches the recorded hash and is dropped.
             const file = `${id}.answers.json`
@@ -1159,6 +1186,7 @@ function open(opts: ServeOptions, base: string | undefined): Server | Handler {
   function closeRoutes() {
     watcher.close()
     clearInterval(listenerPoll)
+    meter.close()
     stopLan()
     for (const l of logs.values()) l.flush()
     for (const t of pending.values()) clearTimeout(t)
@@ -1378,8 +1406,13 @@ const policies = new Map<string, string>()
 const LOCKED = "object-src 'none'; base-uri 'none'"
 /** For a page that runs no script: a file body fetched for the page's viewer. */
 const NO_SCRIPT_CSP = `script-src 'none'; ${LOCKED}`
+/** A CSP source for an inline script, by its hash. */
+const sha256 = (script: string) =>
+  `'sha256-${createHash('sha256').update(script).digest('base64')}'`
 /** The index runs one script, which applies the theme picked in Settings. */
-const INDEX_CSP = `script-src 'sha256-${createHash('sha256').update(INDEX_SCRIPT).digest('base64')}'; ${LOCKED}`
+const INDEX_CSP = `script-src ${sha256(INDEX_SCRIPT)}; ${LOCKED}`
+/** The server page runs the index's script and its own, which fetches the numbers again. */
+const SERVER_CSP = `script-src ${sha256(INDEX_SCRIPT)} ${sha256(SERVER_SCRIPT)}; ${LOCKED}`
 
 /** The sha256 sources for the inline scripts in trusted `html` (a probe render, never a served document). */
 function scriptHashes(html: string): string[] {

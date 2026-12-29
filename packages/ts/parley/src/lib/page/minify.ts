@@ -68,3 +68,6 @@ export const ackKitJs = (): string =>
 
 /** The palette's matcher (`src/lib/palette-match.ts`), as `matchKit`. */
 export const matchKitJs = (): string => kitJs('../palette-match.ts', ['rank'], 'matchKit')
+
+/** How the server page shows its numbers (`src/lib/load-format.ts`), as `loadKit`. */
+export const loadKitJs = (): string => kitJs('../load-format.ts', ['showAt'], 'loadKit')
