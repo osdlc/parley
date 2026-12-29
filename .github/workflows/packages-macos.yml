@@ -1,7 +1,8 @@
 # Checks the package on macOS, once a day on main: the same shared CI as the `packages` job of
 # packages-ci.yml, whose header says what it runs. Pull requests do not run it: a hosted macOS runner
 # can stay queued for an hour. Start it by hand (`workflow_dispatch`) on a branch whose change could
-# behave differently on macOS, such as one to file watching, locks or processes.
+# behave differently on macOS, such as one to file watching, locks or processes. A release tests macOS
+# itself, before it publishes (packages-publish.yml).
 name: packages-macos
 
 on:
