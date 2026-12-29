@@ -9,6 +9,16 @@ Versions 0.1.0 to 0.2.2 shipped only as plugin packs and have no git tag.
 
 ## [Unreleased]
 
+## [0.9.2] - 2026-12-29
+
+### Fixed
+
+- fc06bc8: when you pick an option after the agent replied to your question, your question no longer goes to the agent again. It moves into the thread above the reply, and the note box is empty. Before, the words stayed in the box and Finish sent them as a new note.
+- 84df4a4: an edit whose save was still out when the tab closed is no longer lost when that save does not arrive. The next visit sends it.
+- 84df4a4: a page left open while `parley serve` for another folder takes its port no longer reads or saves answers there. It says that it can't reach the server, keeps its edits in the browser, and saves them once its own server is back.
+- 84df4a4: an open page no longer writes its old answers over an answers file that you repair by hand. Only edits made on the page go over the repair.
+- 525b527: a wide diagram no longer shrinks until its words cannot be read. It shrinks a little to fit, and no further than where its smallest words are 9 px. Past that it scrolls sideways in its own box, and the Expand button stays at the box's right edge. The page itself does not scroll sideways. On a phone a drawing may now scroll where before it shrank. On a canvas a diagram still fits its card, and in print it fits the page.
+
 ## [0.9.1] - 2026-12-27
 
 ### Added
