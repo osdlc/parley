@@ -26,8 +26,7 @@ order.
    `Closes #<issue>`.
 7. **Get a review** from an agent or person who did not write the change: `/craft:pr-review <pr>`
    (the craft plugin, from osdlc/marketplace), or `/parley:pr-review <pr>` to go through it with a
-   person. Say in the pull request who or what
-   reviewed it.
+   person. Link the review from the pull request.
 8. **Answer every finding.** Fix it, or reply on its thread with the reason not to. Push fixes as
    new commits and have those commits reviewed.
 9. **Merge** when no finding is open and every check that ran is green. Squash. If
