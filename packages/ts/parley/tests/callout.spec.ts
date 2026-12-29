@@ -253,7 +253,7 @@ for (const width of [390, 1280])
     expect(Math.abs(before.tip - before.mid)).toBeLessThan(3)
     // Measured two frames after the scroll: the callout moves with the step, not on a later redraw.
     await page.evaluate(`(async () => {
-      document.querySelector('#left .diagram-wrap').scrollLeft += 60
+      document.querySelector('#left .diagram-scroll').scrollLeft += 60
       for (let i = 0; i < 2; i++) await new Promise((r) => requestAnimationFrame(r))
       const a = document.querySelector(${JSON.stringify(NODE('s2'))}).getBoundingClientRect()
       const p = document.querySelector('.node-pop')

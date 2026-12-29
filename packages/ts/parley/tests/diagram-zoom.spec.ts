@@ -154,6 +154,62 @@ test.describe('diagram room and zoom', () => {
     await page.close()
   })
 
+  test('inline: a wide diagram keeps its words readable and scrolls in its box; the page does not scroll sideways', async () => {
+    test.setTimeout(60_000)
+    const measure = (page: Page) =>
+      page.evaluate<{
+        text: number
+        labels: number
+        scrolls: boolean
+        start: boolean
+        button: boolean
+        page: boolean
+        pane: boolean
+      }>(`(() => {
+        const svg = document.querySelector('#left svg.diagram'); const s = svg.getScreenCTM().a
+        const px = (q) => Math.min(...[...svg.querySelectorAll(q)].map((t) => parseFloat(getComputedStyle(t).fontSize) * s))
+        const w = svg.closest('.diagram-scroll'), left = document.querySelector('#left')
+        const start = svg.getBoundingClientRect().left >= w.getBoundingClientRect().left - 0.5
+        // Scrolled to its end, the expand button is still in view at the box's right edge.
+        w.scrollLeft = w.scrollWidth; const b = w.closest('.diagram-wrap').querySelector('.expand').getBoundingClientRect(), r = w.getBoundingClientRect()
+        const button = b.left >= r.left && Math.abs(b.right - r.right) < 1; w.scrollLeft = 0
+        return { text: px('text'), labels: px('.msg, .part-label, .node-label'), scrolls: w.scrollWidth > w.clientWidth, start, button,
+          page: document.documentElement.scrollWidth <= innerWidth, pane: left.scrollWidth <= left.clientWidth }
+      })()`)
+    for (const [w, h] of [
+      [390, 844],
+      [1024, 768],
+      [1280, 720],
+      [1440, 900],
+    ] as const) {
+      const page = await open(SEQ, w, h)
+      const m = await measure(page)
+      // No word under 9 px, and the labels at 10 px or more.
+      expect(m.text, `${w} px`).toBeGreaterThanOrEqual(9)
+      expect(m.labels, `${w} px`).toBeGreaterThanOrEqual(10)
+      // The drawing scrolls in its box from its first column; neither the page nor the pane scrolls.
+      expect(m, `${w} px`).toMatchObject({
+        scrolls: true,
+        start: true,
+        button: true,
+        page: true,
+        pane: true,
+      })
+      await page.close()
+    }
+    // A narrow drawing still fits its box, at its natural size.
+    for (const [w, h] of [
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      const page = await open(FLOW, w, h)
+      const m = await measure(page)
+      expect(m, `${w} px`).toMatchObject({ scrolls: false, page: true, pane: true })
+      expect(m.text, `${w} px`).toBeGreaterThanOrEqual(10.5)
+      await page.close()
+    }
+  })
+
   test('inline: the flowchart keeps its natural width, centred, with the expand button above the drawing', async () => {
     test.setTimeout(30_000)
     for (const id of [FLOW, SEQ]) {

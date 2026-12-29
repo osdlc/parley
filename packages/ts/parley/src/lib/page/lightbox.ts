@@ -25,7 +25,7 @@ export const LIGHTBOX_CSS = /* @__PURE__ */ (() => `\
 .lightbox[hidden] { display: none; }
 .lightbox .lb-body { max-width: 100%; max-height: 100%; overflow: auto; background: var(--pane); border-radius: var(--radius); padding: 12px; box-shadow: var(--shadow); cursor: default; }
 .lightbox img { display: block; max-width: none; width: auto; height: auto; }
-.lightbox svg.diagram { max-width: none; }
+.lightbox svg.diagram { max-width: none; min-width: 0; }
 .lightbox .lb-cap { font-size: 13px; color: var(--muted); padding: 8px 2px 0; }
 .lightbox > .x-btn { position: absolute; top: 16px; right: 16px; z-index: 1; background: var(--pane); color: var(--fg); box-shadow: 0 0 0 1px var(--line); }
 /* an expanded diagram: a toolbar row, then a stage the diagram fits into; zoom and pan move its viewBox */

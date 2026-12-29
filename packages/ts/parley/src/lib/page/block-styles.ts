@@ -80,8 +80,11 @@ ${REGION_CSS}/* figure */
 /* diagrams: sequence and flowchart, inline SVG, selection and hover through data-node */
 /* wide diagrams break out to the pane width (.left is a size container); assumes a centred, unpadded parent; the expand button sits in the padding above the drawing */
 .diagram-bleed { margin-inline: calc(50% - 50cqw); }
-.diagram-wrap { width: fit-content; max-width: 100%; margin: 0 auto; overflow-x: auto; padding: 38px 0 2px; display: flex; justify-content: center; }
-.diagram { display: block; font: 12px var(--sans); max-width: 100%; height: auto; }
+.diagram-wrap { width: fit-content; max-width: 100%; margin: 0 auto; padding: 38px 0 2px; }
+/* a wide diagram shrinks to fit only down to 95% of its own width (--dw), where its smallest words (9.5px) are 9px; past that it scrolls sideways in .diagram-scroll, and the expand button stays put in .diagram-wrap */
+.diagram-scroll { overflow-x: auto; }
+.diagram { display: block; font: 12px var(--sans); max-width: 100%; min-width: calc(var(--dw, 0) * .95px); height: auto; }
+@media print { .diagram { min-width: 0; } }
 .diagram .part { fill: var(--pane); stroke: var(--line-strong); }
 .diagram .part-label { fill: var(--fg); font-weight: 600; font-family: var(--mono); font-size: 11.5px; }
 .diagram .lifeline { stroke: var(--line-strong); stroke-dasharray: 4 4; }

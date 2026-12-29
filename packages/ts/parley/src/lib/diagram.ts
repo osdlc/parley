@@ -90,7 +90,7 @@ export function sequenceSvg(
       return `<g class="seq-msg ${m.kind}" data-node="${escapeHtml(m.id)}"${tipOf(label, shown)}>${band}<line x1="${x1}" y1="${y}" x2="${x2 - dir * 6}" y2="${y}" class="arrow ${m.kind}" marker-end="url(#${marker})"/>${svgText(mid, y - 6, shown, 'msg')}</g>`
     })
     .join('')
-  return `<svg class="diagram seq" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="${escapeHtml(label)}">${DEFS}${parts}${msgs}</svg>`
+  return `<svg class="diagram seq" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="--dw:${width}" role="group" aria-label="${escapeHtml(label)}">${DEFS}${parts}${msgs}</svg>`
 }
 
 export interface FlowNode {
@@ -185,7 +185,7 @@ export function flowchartSvg(
       return `<g class="fc-edge ${forward ? 'skip' : 'loop'}"><path d="${d}" class="edge" marker-end="url(#fhead)"/></g>`
     })
     .join('')
-  return `<svg class="diagram fc" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" role="group" aria-label="${escapeHtml(label)}">${DEFS}${lines}${labels.join('')}${shapes}</svg>`
+  return `<svg class="diagram fc" viewBox="0 0 ${width} ${height}" width="${width}" height="${height}" style="--dw:${width}" role="group" aria-label="${escapeHtml(label)}">${DEFS}${lines}${labels.join('')}${shapes}</svg>`
 }
 
 function labelAt(text: string, x: number, y: number, anchor: string): string {
@@ -203,10 +203,11 @@ const DEFS = `<defs>
 
 /**
  * The diagram plus its mermaid source behind a disclosure, with a copy button inside it. The
- * `diagram-bleed` wrapper lets a wide diagram use the reading pane's full width.
+ * `diagram-bleed` wrapper lets a wide diagram use the reading pane's full width; past that,
+ * `diagram-scroll` scrolls it sideways.
  */
 export function diagramBlock(svg: string, mermaid: string, id: string): string {
-  return `<div class="diagram-bleed"><div class="diagram-wrap">${svg}</div></div><details class="mermaid-src"><summary>Mermaid source</summary><button type="button" class="quiet copy" data-copy="mm-${escapeHtml(id)}" title="Copy">${ctl('copy', 'Copy')}</button><pre id="mm-${escapeHtml(id)}">${escapeHtml(mermaid)}</pre></details>`
+  return `<div class="diagram-bleed"><div class="diagram-wrap"><div class="diagram-scroll">${svg}</div></div></div><details class="mermaid-src"><summary>Mermaid source</summary><button type="button" class="quiet copy" data-copy="mm-${escapeHtml(id)}" title="Copy">${ctl('copy', 'Copy')}</button><pre id="mm-${escapeHtml(id)}">${escapeHtml(mermaid)}</pre></details>`
 }
 
 /**
