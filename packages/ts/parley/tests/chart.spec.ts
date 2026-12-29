@@ -1,13 +1,14 @@
 /**
  * A page with charts draws every plotted value as a mark with its own item id, in light and dark
  * with no policy violation; the series colours differ by theme; clicking a bar selects it, and the
- * Data table under the chart is reached by the keyboard and selects the same item. A page without a
- * chart carries none of the chart styles. With PARLEY_SHOTS=<folder> it also saves shots;
+ * Data table under the chart is reached by the keyboard and selects the same item. On a phone a tap
+ * on a bar selects it and shows its value. A page without a chart carries none of the chart styles. With PARLEY_SHOTS=<folder> it also saves shots;
  * PARLEY_SHOTS_TAG names them (default `after`).
  */
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { setTimeout as sleep } from 'node:timers/promises'
 
 import { chromium, expect, test } from '@playwright/test'
 
@@ -25,11 +26,17 @@ interface Page {
   click(sel: string): Promise<void>
   focus(sel: string): Promise<void>
   keyboard: { press(key: string): Promise<void> }
+  touchscreen: { tap(x: number, y: number): Promise<void> }
   screenshot(opts: { path: string; fullPage?: boolean }): Promise<unknown>
   close(): Promise<void>
 }
 interface Browser {
   newPage(): Promise<Page>
+  newContext(opts: {
+    viewport: { width: number; height: number }
+    hasTouch: boolean
+    isMobile: boolean
+  }): Promise<{ newPage(): Promise<Page>; close(): Promise<void> }>
   close(): Promise<void>
 }
 
@@ -154,4 +161,43 @@ test('a page without a chart carries none of its styles', async () => {
   const full = await open('benchmark-comparison', 'light')
   expect(await full.evaluate<boolean>(sheet)).toBe(true)
   await full.close()
+})
+
+test('on a phone, a tap on a bar selects it and shows its value until the next touch', async () => {
+  test.setTimeout(30_000)
+  const context = await browser!.newContext({
+    viewport: { width: 390, height: 664 },
+    hasTouch: true,
+    isMobile: true,
+  })
+  const page = cspSafe(await context.newPage())
+  await page.goto(`http://127.0.0.1:${port}/d/benchmark-comparison`)
+  await page.waitForFunction(`document.querySelector('#persist').textContent !== '…'`)
+  const bar = 'svg [data-node="compare.pay.pr"]'
+  await page.evaluate(`document.querySelector('${bar}').scrollIntoView({ block: 'center' })`)
+  // The reading has stopped, so no scroll hides the value after the tap.
+  await sleep(400)
+  const centre = async (sel: string) =>
+    page.evaluate<number[]>(
+      `(() => { const r = document.querySelector('${sel}').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2] })()`,
+    )
+  const [x, y] = await centre(bar)
+  await page.touchscreen.tap(x!, y!)
+  await page.waitForFunction(`!document.querySelector('#line-tip').hidden`)
+  expect(await page.evaluate<string>(`document.querySelector('#line-tip').textContent`)).toBe(
+    'Pay · PR: 152 ms',
+  )
+  // The tap still does what it did: it selects the bar.
+  expect(await on(page, bar)).toBe(true)
+  // The value sits above the bar.
+  expect(
+    await page.evaluate<boolean>(
+      `document.querySelector('#line-tip').getBoundingClientRect().bottom <= document.querySelector('${bar}').getBoundingClientRect().top`,
+    ),
+  ).toBe(true)
+  // A touch anywhere else takes it away.
+  const [hx, hy] = await centre('[data-block="compare"] .ch-key')
+  await page.touchscreen.tap(hx!, hy!)
+  await page.waitForFunction(`document.querySelector('#line-tip').hidden`)
+  await context.close()
 })
