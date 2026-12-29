@@ -170,6 +170,52 @@ describe('a re-send the page makes', () => {
   })
 })
 
+describe('a pick after an ask the agent replied to', () => {
+  // What readChoice saves: the pick, no note, and the ask moved into the thread before the reply.
+  const prev: Answers = {
+    ...emptyAnswers('demo'),
+    choices: {
+      q1: { selected: [], ask: 'which?', at: t(0), sent: t(0), replies: [agent('a1', t(1))] },
+    },
+  }
+  const picked = (): Answers =>
+    recordAnswers(
+      prev,
+      {
+        ...prev,
+        choices: {
+          q1: {
+            selected: ['keep'],
+            at: t(2),
+            replies: [reviewer('r1', t(0), 'which?'), agent('a1', t(1))],
+          },
+        },
+      },
+      [q],
+      1,
+      new Date(t(4)),
+    )
+
+  test('keeps the ask first in the thread, with its send time', () => {
+    expect(picked().choices.q1!.replies).toEqual([
+      reviewer('r1', t(0), 'which?'),
+      agent('a1', t(1)),
+    ])
+  })
+
+  test('is an answer, with nothing waiting and nothing unsent', () => {
+    const saved = picked()
+    expect(questionState(q, saved, 1).status).toBe('answered')
+    expect(pendingSends(saved, [q], 1)).toEqual([])
+    expect(digest('demo', saved, [q], 1)).not.toContain('not sent')
+  })
+
+  test('a save sent again adds nothing', () => {
+    const saved = picked()
+    expect(recordAnswers(saved, saved, [q], 1, new Date(t(5))).choices.q1!.replies).toHaveLength(2)
+  })
+})
+
 describe('reopenHolds compares times as dates', () => {
   const reopened = (replyAt: string, reopenAt: string) =>
     ({

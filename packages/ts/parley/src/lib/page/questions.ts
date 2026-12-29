@@ -345,7 +345,8 @@ export const QUESTIONS_JS = `\
   });
   document.addEventListener('focusin', (e) => { const q = e.target.closest('.question'); if (q) setCurrentQ(q.dataset.question); });
   function readChoice(qid, target) {
-    const note = ($('[data-question-note="' + CSS.escape(qid) + '"]') || {}).value || '';
+    const box = $('[data-question-note="' + CSS.escape(qid) + '"]');
+    let note = (box || {}).value || '';
     // Words typed with no option ticked are a question for the agent, not an answer: tick "None
     // of these, or I have a question" so they are sent as an ask instead of saved as a lone note.
     // "None of these" and the options exclude each other, whoever ticked it: ticking an option
@@ -364,11 +365,18 @@ export const QUESTIONS_JS = `\
     const asking = checked.includes(DATA.ask);
     const selectedOpts = checked.filter((v) => v !== DATA.ask);
     const prev = answers.choices[qid] || {};
+    // A sent ask answered by a pick leaves the box and moves into the thread, before the replies
+    // it got. Left in the box, it would go to the agent again as a note.
+    let replies = prev.replies;
+    if (!asking && prev.ask && prev.sent && target && target !== box && note.trim() === prev.ask) {
+      if (!(replies || []).some((m) => m.from === 'reviewer' && m.text === prev.ask)) replies = [{ id: rid(), from: 'reviewer', text: prev.ask, at: prev.sent, sent: prev.sent }, ...(replies || [])];
+      box.value = ''; note = '';
+    }
     // A sent ask or note keeps its sent mark until the reviewer changes what was sent: the ask's
     // words, or the note or the chosen options. A change is a new message to send. The thread
     // always stays, with any reply not yet saved.
     const same = asking ? prev.ask === note.trim() : !prev.ask && (prev.note || '') === note.trim() && String(prev.selected || []) === String(selectedOpts);
-    const kept = { replies: prev.replies, ...(same && (asking || note.trim()) ? { sent: prev.sent } : {}) };
+    const kept = { replies, ...(same && (asking || note.trim()) ? { sent: prev.sent } : {}) };
     const stamp = { hash: (QBY[qid] || {}).hash, revision: DATA.revision, history: prev.history, reopened: prev.reopened, tab: TAB };
     answers.choices[qid] = asking
       ? { selected: [], ask: note.trim(), at: new Date().toISOString(), ...kept, ...stamp }

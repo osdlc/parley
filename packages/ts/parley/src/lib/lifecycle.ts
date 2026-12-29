@@ -159,7 +159,17 @@ export function recordAnswers(
     }
     if (history.length) c.history = history
     else delete c.history
-    const replies = mergeThread(p?.replies, n.replies, stamp)
+    // A sent ask answered by a pick: the page moves the ask into the thread. It is not a new
+    // message, so it keeps the stored send time and goes first, before the replies it got.
+    const have = new Set((p?.replies ?? []).map((m) => m.id))
+    const moved =
+      p?.ask && p.sent && !n.ask
+        ? n.replies?.find((m) => m.from === 'reviewer' && m.text === p.ask && !have.has(m.id))
+        : undefined
+    const stored = moved
+      ? [{ ...moved, at: p!.sent!, sent: p!.sent! }, ...(p!.replies ?? [])]
+      : p?.replies
+    const replies = mergeThread(stored, n.replies, stamp)
     if (replies) c.replies = replies
     else delete c.replies
     keepAcks(c, p, n, stamp)
