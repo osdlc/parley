@@ -172,6 +172,7 @@ describe('a re-send the page makes', () => {
 
 describe('a pick after an ask the agent replied to', () => {
   // What readChoice saves: the pick, no note, and the ask moved into the thread before the reply.
+  const MOVED = `ask-${t(0)}`
   const prev: Answers = {
     ...emptyAnswers('demo'),
     choices: {
@@ -187,7 +188,7 @@ describe('a pick after an ask the agent replied to', () => {
           q1: {
             selected: ['keep'],
             at: t(2),
-            replies: [reviewer('r1', t(0), 'which?'), agent('a1', t(1))],
+            replies: [reviewer(MOVED, t(0), 'which?'), agent('a1', t(1))],
           },
         },
       },
@@ -198,7 +199,7 @@ describe('a pick after an ask the agent replied to', () => {
 
   test('keeps the ask first in the thread, with its send time', () => {
     expect(picked().choices.q1!.replies).toEqual([
-      reviewer('r1', t(0), 'which?'),
+      reviewer(MOVED, t(0), 'which?'),
       agent('a1', t(1)),
     ])
   })
@@ -213,6 +214,41 @@ describe('a pick after an ask the agent replied to', () => {
   test('a save sent again adds nothing', () => {
     const saved = picked()
     expect(recordAnswers(saved, saved, [q], 1, new Date(t(5))).choices.q1!.replies).toHaveLength(2)
+  })
+
+  test('a second tab that moves the ask too adds no second copy', () => {
+    const saved = picked()
+    const other: Answers = {
+      ...saved,
+      choices: {
+        q1: {
+          selected: ['keep'],
+          at: t(3),
+          replies: [reviewer(MOVED, t(0), 'which?'), agent('a1', t(1))],
+        },
+      },
+    }
+    expect(recordAnswers(saved, other, [q], 1, new Date(t(5))).choices.q1!.replies).toHaveLength(2)
+  })
+
+  test('a reply with the same words, sent after the ask, is a new message, not the moved ask', () => {
+    const nudged = recordAnswers(
+      prev,
+      {
+        ...prev,
+        choices: {
+          q1: {
+            selected: ['keep'],
+            at: t(3),
+            replies: [agent('a1', t(1)), reviewer('r2', t(2), 'which?')],
+          },
+        },
+      },
+      [q],
+      1,
+      new Date(t(4)),
+    )
+    expect(nudged.choices.q1!.replies!.map((m) => m.id)).toEqual(['a1', 'r2'])
   })
 })
 

@@ -159,12 +159,16 @@ export function recordAnswers(
     }
     if (history.length) c.history = history
     else delete c.history
-    // A sent ask answered by a pick: the page moves the ask into the thread. It is not a new
-    // message, so it keeps the stored send time and goes first, before the replies it got.
+    // A sent ask answered by a pick: the page moves the ask into the thread with the ask's send
+    // time. It is not a new message, so it keeps that time and goes first, before the replies it
+    // got. A reply with the same words was sent later, so it does not match.
     const have = new Set((p?.replies ?? []).map((m) => m.id))
     const moved =
       p?.ask && p.sent && !n.ask
-        ? n.replies?.find((m) => m.from === 'reviewer' && m.text === p.ask && !have.has(m.id))
+        ? n.replies?.find(
+            (m) =>
+              m.from === 'reviewer' && m.text === p.ask && m.sent === p.sent && !have.has(m.id),
+          )
         : undefined
     const stored = moved
       ? [{ ...moved, at: p!.sent!, sent: p!.sent! }, ...(p!.replies ?? [])]

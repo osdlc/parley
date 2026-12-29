@@ -232,12 +232,13 @@ export const QUESTIONS_JS = `\
     const msg = hasMessage(qid);
     sendBtn.hidden = !(msg && !a.sent); mark.hidden = !(msg && a.sent); const by = a && a.who ? whoText(a.who, '') : ''; mark.textContent = (a && threadState(a).replied ? 'replied' : 'sent') + (by && by !== 'You' ? ' by ' + by : '');
     // The thread opens with the send: Waiting for a reply, then its replies. The ask or note
-    // itself stays in the field above, so the thread holds only what came after it.
+    // itself stays in the field above, so the thread holds only what came after it. A bare pick
+    // asks nothing, so it waits for no reply.
     // A reopen is sent as it is made, so its thread opens with it, as does any earlier thread.
     const th = $('.q-thread', art); const replies = (a && a.replies) || [];
     th.hidden = !((msg && a.sent) || replies.length || reopenHolds(a));
     const root = a && !a.sent && reopenHolds(a) ? Object.assign({}, a, { sent: a.reopened.at }) : a;
-    if (!th.hidden) redraw(th, () => { th.innerHTML = repliesHtml('q:' + qid, root) + replyFormHtml('data-reply-ask="' + esc(qid) + '"', a ? ackHtml(a, 'data-ack-ask="' + esc(qid) + '"') : ''); });
+    if (!th.hidden) redraw(th, () => { th.innerHTML = repliesHtml('q:' + qid, msg || reopenHolds(a) ? root : Object.assign({}, root, { sent: undefined })) + replyFormHtml('data-reply-ask="' + esc(qid) + '"', a ? ackHtml(a, 'data-ack-ask="' + esc(qid) + '"') : ''); });
     const q = QBY[qid] || {}; const closed = isClosed(qid); const reopened = reopenHolds(a);
     const changed = !closed && !!answers.seen && !!answers.seen[qid] && answers.seen[qid] !== q.hash;
     const outOfDate = isOutOfDate(qid);
@@ -366,10 +367,12 @@ export const QUESTIONS_JS = `\
     const selectedOpts = checked.filter((v) => v !== DATA.ask);
     const prev = answers.choices[qid] || {};
     // A sent ask answered by a pick leaves the box and moves into the thread, before the replies
-    // it got. Left in the box, it would go to the agent again as a note.
+    // it got. Left in the box, it would go to the agent again as a note. Its id comes from its send
+    // time, so a second tab or a kept copy that moves it too adds no second copy.
     let replies = prev.replies;
-    if (!asking && prev.ask && prev.sent && target && target !== box && note.trim() === prev.ask) {
-      if (!(replies || []).some((m) => m.from === 'reviewer' && m.text === prev.ask)) replies = [{ id: rid(), from: 'reviewer', text: prev.ask, at: prev.sent, sent: prev.sent }, ...(replies || [])];
+    if (!asking && selectedOpts.length && prev.ask && prev.sent && target && target !== box && note.trim() === prev.ask) {
+      const id = 'ask-' + prev.sent;
+      if (!(replies || []).some((m) => m.id === id)) replies = [{ id, from: 'reviewer', text: prev.ask, at: prev.sent, sent: prev.sent }, ...(replies || [])];
       box.value = ''; note = '';
     }
     // A sent ask or note keeps its sent mark until the reviewer changes what was sent: the ask's
