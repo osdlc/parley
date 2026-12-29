@@ -9,6 +9,13 @@ Versions 0.1.0 to 0.2.2 shipped only as plugin packs and have no git tag.
 
 ## [Unreleased]
 
+## [0.10.1] - 2026-12-29
+
+### Fixed
+
+- 703fd58: on a phone, a swipe on the line down the right edge scrolls the page as a swipe anywhere else does. Before, it jumped the page to the finger's place on the line, often thousands of pixels away. To scrub with a finger, drag the part of the line that shows the view, or hold the finger still on the line for a moment and then drag. A second finger on the line, or a sideways swipe that starts on it, does nothing. A mouse or a pen scrubs from anywhere on the line, as before. A tap on a chart's bar, or on a part of a drawing whose label is cut, now shows its value or its full label as a mouse's hover does, and still selects it. The value stays, and moves with the bar if the page scrolls, until the next touch. The dark backdrop of an expanded figure now reaches the right edge of the screen, with the line on top of it in colours that show on the dark backdrop; on a phone the line is hidden while a figure is open.
+- 56d1dd8: the conversation panel no longer gets in the way on small, short and resized windows. `j` and `k` open the panel only where it has room beside the reading, as a click does. Where the panel is already open over the reading, it drops to the lower half and the item shows above it. A step pressed in the expanded figure opens its callout and no panel over it. A link to an item, in the address or in a file, follows the same rule as a click in the reading. A reload brings the selected item back into view, with no flash. A panel with a comment in progress stays open, with the focus in the box, when the window gets narrower. The how-to card now sits at the head of the open tab, or at the head of the reading on a phone, so it scrolls away and the panel never covers it or its Got it button. The reading does not move when the card goes into the panel or back. On a short window the comment form keeps Send in view. With words on the buttons, the three tabs keep to one row, even in the narrowest column, and with Buttons set to Both the top buttons fit side by side on the narrowest phones, in a wide font and with any count. Under 400 px the top buttons draw in and the conversation count sits on its icon. Under 360 px the conversation button shows only its icon. With icons only, each tab is wide enough to press.
+
 ## [0.10.0] - 2026-12-29
 
 ### Added
