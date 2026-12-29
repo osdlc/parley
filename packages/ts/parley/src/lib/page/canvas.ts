@@ -60,6 +60,8 @@ body:not(.canvas) .keylist .cv-only { display: none; }
   body.canvas .left-inner::after { content: ''; position: absolute; left: var(--cv-ex, 0); top: var(--cv-ey, 0); width: 1px; height: 1px; }
   body.canvas .left-inner > :not(.pins) { position: absolute; width: ${CV_U}px; margin: 0; padding: 22px 26px; border: 0; border-radius: 10px; background: var(--pane); box-shadow: 0 0 0 1px var(--line), 0 4px 18px rgba(0,0,0,.05); container-type: inline-size; }
   body.canvas .left-inner > .cv-wide { width: ${2 * CV_U + CV_G}px; }
+  /* A wide diagram fits its card, as before: the plane zooms, and a box that scrolls sideways would take the pan. */
+  body.canvas .diagram { min-width: 0; }
   /* A heading and the block after it read as one card, the seam between them hidden. */
   body.canvas .left-inner > .cv-lead { padding-bottom: 2px; border-radius: 10px 10px 0 0; clip-path: inset(-40px -40px 0 -40px); }
   body.canvas .left-inner > .cv-led { padding-top: 6px; border-radius: 0 0 10px 10px; clip-path: inset(0 -9999px -9999px -9999px); }

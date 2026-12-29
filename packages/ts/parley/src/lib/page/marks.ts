@@ -117,6 +117,12 @@ export const MARKS_JS = `\
    * Where a mark is on screen: a box for each line of its words, else one around its element. Words
    * inside a closed fold have no place of their own, so the nearest element that shows stands in.
    */
+  /** The nearest box under the reading that scrolls sideways, from el up, as its left and right on screen. */
+  function sideBox(el) {
+    if (cvOn()) return null;
+    for (let p = el; p && p !== left; p = p.parentElement) if (p.scrollWidth > p.clientWidth && /auto|scroll/.test(getComputedStyle(p).overflowX)) { const s = p.getBoundingClientRect(); return { lo: s.left, hi: s.right }; }
+    return null;
+  }
   function markRects(m) {
     const r = m.range;
     if (r && !r.startContainer.parentElement.closest('details:not([open])')) {
@@ -127,17 +133,22 @@ export const MARKS_JS = `\
         if (l) { l.left = Math.min(l.left, b.left); l.right = Math.max(l.right, b.right); l.bottom = Math.max(l.bottom, b.bottom); }
         else lines.push({ left: b.left, right: b.right, top: b.top, bottom: b.bottom });
       }
-      if (lines.length) return lines.map((l) => ({ left: l.left - 3, right: l.right + 3, top: l.top - 1, bottom: l.bottom + 1 }));
+      // Words in a box that scrolls sideways end at the box; a line scrolled out of it has no outline.
+      const s = sideBox(r.startContainer.parentElement), lo = s ? s.lo : -Infinity, hi = s ? s.hi : Infinity;
+      if (lines.length) return lines.map((l) => ({ left: Math.min(Math.max(lo, l.left - 3), hi), right: Math.max(Math.min(hi, l.right + 3), lo), top: l.top - 1, bottom: l.bottom + 1 }));
     }
     let el = r ? r.startContainer.parentElement : m.el;
     // A closed fold still measures what it hides, so its item stands in, else the fold itself.
     for (let d = el, f; d && (f = d.closest('details:not([open])')); d = f.parentElement) if (el !== f && !el.closest('summary')) el = f.closest('[data-node]') || f;
     while (el && el !== left && !el.getClientRects().length) el = el.parentElement;
     if (!el || !left.contains(el) || el === left) return [];
-    // A row wider than the box it scrolls in ends at the reading's edge.
-    // On a canvas the reading has no edge: the plane runs on past the view.
+    // A row ends at the reading's edge, and a part of a box that scrolls sideways (a drawing, a
+    // table, a diff) ends at that box. Scrolled out of its box, a part keeps its place along the
+    // reading but has no outline. On a canvas the reading has no edge: the plane runs on past the view.
     const b = el.getBoundingClientRect(), edge = cvOn() ? Infinity : left.getBoundingClientRect().left + left.clientWidth - 1;
-    return [{ left: Math.min(b.left - 8, edge), right: Math.min(b.right + 8, edge), top: b.top - 6, bottom: b.bottom + 6 }];
+    const s = sideBox(el.parentElement), lo = s ? s.lo : -Infinity, hi = s ? Math.min(edge, s.hi) : edge;
+    if (s && (b.right <= s.lo || b.left >= s.hi)) return [{ left: hi, right: hi, top: b.top - 6, bottom: b.bottom + 6 }];
+    return [{ left: Math.max(lo, Math.min(b.left - 8, hi)), right: Math.min(b.right + 8, hi), top: b.top - 6, bottom: b.bottom + 6 }];
   }
   /** How far along the reading a point on screen is, 0 to 1: the line's axis. */
   function fracAt(y) { return Math.max(0, Math.min(1, (y - left.getBoundingClientRect().top + left.scrollTop) / (left.scrollHeight || 1))); }
@@ -172,6 +183,8 @@ export const MARKS_JS = `\
     lineView.style.top = (left.scrollTop / sh) * lineH + 'px'; lineView.style.height = Math.max(14, (left.clientHeight / sh) * lineH) + 'px';
   }
   left.addEventListener('scroll', () => { drawView(); if (!press) hideTip(); }, { passive: true });
+  // A drawing that scrolls sideways moves its parts under their marks.
+  document.addEventListener('scroll', (e) => { if (e.target.nodeType === 1 && e.target !== left && left.contains(e.target)) marksSoon(); }, true);
   function pinEl(m, i) {
     const pin = document.createElement('button'); pin.type = 'button'; pin.tabIndex = -1; pin.className = 'pin ' + m.kind + ' ' + m.state + m.more;
     pin.dataset.i = String(i); pin.dataset.t = (m.kind === 't' ? messages(m) + ' · ' : '') + markText(m, 90); pin.setAttribute('aria-label', markName(m)); return pin;
@@ -190,7 +203,7 @@ export const MARKS_JS = `\
     layer.style.setProperty('--pin-max', max + 'px'); layer.classList.toggle('tight', max < 160);
     const parts = [svg], last = new Map();
     const px = (el, l, t, w, h) => { el.style.left = l / z + 'px'; el.style.top = t / z + 'px'; if (w != null) { el.style.width = w / z + 'px'; el.style.height = h / z + 'px'; } };
-    marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
+    marks.map((m, i) => ({ m, i, rs: m.rects.filter((r) => r.bottom - r.top > 2 && r.right > r.left) })).filter((p) => p.rs.length).sort((a, b) => a.rs[0].top - b.rs[0].top).forEach(({ m, i, rs }) => {
       const card = cv && (m.range ? m.range.startContainer.parentElement : m.el).closest('.left-inner > *'), cr = card && card.getBoundingClientRect();
       const at = cr ? cr.right - ib.left + 10 * z : x * z, y = Math.max(rs[0].top - ib.top, (last.get(card) ?? -99 * z) + 24 * z); last.set(card, y);
       const pin = pinEl(m, i); px(pin, at, y);

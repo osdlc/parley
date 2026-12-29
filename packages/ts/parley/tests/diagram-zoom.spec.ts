@@ -16,6 +16,7 @@ import { setTimeout as sleep } from 'node:timers/promises'
 import { chromium, expect, test, type Browser, type Page } from '@playwright/test'
 
 import { startServer, type Server } from '../src/commands/serve.ts'
+import { emptyAnswers } from '../src/lib/doc.ts'
 import { cspSafe } from './csp-wait.ts'
 import { SETTLED, showConversation } from './panes.ts'
 
@@ -26,6 +27,7 @@ const EXAMPLES = join(import.meta.dirname, '../examples')
 const SEQ = 'ship-order-flow'
 const FLOW = 'pr-review'
 const STEP = 'f-load'
+const ROUTE = 'f-route'
 /** A figure and a story frame, for the views that must not change. */
 const MEDIA_DOC = {
   id: 'media',
@@ -152,6 +154,106 @@ test.describe('diagram room and zoom', () => {
     expect(m.pane).toBe(true)
     expect(await noPageScroll(page)).toBe(true)
     await page.close()
+  })
+
+  test('inline: a wide diagram keeps its words readable and scrolls in its box; the page does not scroll sideways', async () => {
+    test.setTimeout(60_000)
+    const measure = (page: Page) =>
+      page.evaluate<{
+        text: number
+        labels: number
+        scrolls: boolean
+        start: boolean
+        button: boolean
+        page: boolean
+        pane: boolean
+      }>(`(() => {
+        const svg = document.querySelector('#left svg.diagram'); const s = svg.getScreenCTM().a
+        const px = (q) => Math.min(...[...svg.querySelectorAll(q)].map((t) => parseFloat(getComputedStyle(t).fontSize) * s))
+        const w = svg.closest('.diagram-scroll'), left = document.querySelector('#left')
+        const start = svg.getBoundingClientRect().left >= w.getBoundingClientRect().left - 0.5
+        // Scrolled to its end, the expand button is still in view at the box's right edge.
+        w.scrollLeft = w.scrollWidth; const b = w.closest('.diagram-wrap').querySelector('.expand').getBoundingClientRect(), r = w.getBoundingClientRect()
+        const button = b.left >= r.left && Math.abs(b.right - r.right) < 1; w.scrollLeft = 0
+        return { text: px('text'), labels: px('.msg, .part-label, .node-label'), scrolls: w.scrollWidth > w.clientWidth, start, button,
+          page: document.documentElement.scrollWidth <= innerWidth, pane: left.scrollWidth <= left.clientWidth }
+      })()`)
+    for (const [w, h] of [
+      [390, 844],
+      [1024, 768],
+      [1280, 720],
+      [1440, 900],
+    ] as const) {
+      const page = await open(SEQ, w, h)
+      const m = await measure(page)
+      // No word under 9 px, and the labels at 10 px or more.
+      expect(m.text, `${w} px`).toBeGreaterThanOrEqual(9)
+      expect(m.labels, `${w} px`).toBeGreaterThanOrEqual(10)
+      // The drawing scrolls in its box from its first column; neither the page nor the pane scrolls.
+      expect(m, `${w} px`).toMatchObject({
+        scrolls: true,
+        start: true,
+        button: true,
+        page: true,
+        pane: true,
+      })
+      await page.close()
+    }
+    // A narrow drawing still fits its box, at its natural size.
+    for (const [w, h] of [
+      [1024, 768],
+      [1440, 900],
+    ] as const) {
+      const page = await open(FLOW, w, h)
+      const m = await measure(page)
+      expect(m, `${w} px`).toMatchObject({ scrolls: false, page: true, pane: true })
+      expect(m.text, `${w} px`).toBeGreaterThanOrEqual(10.5)
+      await page.close()
+    }
+  })
+
+  test('inline: a comment mark on a wide diagram stays in its box and follows a sideways scroll', async () => {
+    test.setTimeout(60_000)
+    const answers = join(base, 'docs', `${SEQ}.answers.json`)
+    const at = '2026-10-20T10:00:00.000Z'
+    writeFileSync(
+      answers,
+      JSON.stringify({
+        ...emptyAnswers(SEQ),
+        comments: [{ id: 'c1', node: ROUTE, text: 'Why here?', at, sent: at }],
+      }),
+    )
+    try {
+      const page = await open(SEQ, 1024, 768)
+      const measure = () =>
+        page.evaluate<{
+          pin: [number, number]
+          box: [number, number]
+          part: [number, number]
+        }>(`(() => {
+          const r = (e) => { const b = e.getBoundingClientRect(); return [b.left, b.right] }
+          const part = document.querySelector('#left [data-node="${ROUTE}"]')
+          return { pin: r(document.querySelector('.pins .pin-box.t')), box: r(part.closest('.diagram-scroll')), part: r(part) }
+        })()`)
+      await page.waitForFunction(`document.querySelector('.pins .pin-box.t')`)
+      for (const scroll of [0, 300]) {
+        await page.evaluate(
+          `document.querySelector('#left .diagram-scroll').scrollLeft = ${scroll}`,
+        )
+        await page.waitForTimeout(400)
+        const m = await measure()
+        // The mark ends at the box, and starts where the part does, or at the box's edge.
+        expect(m.pin[0], `scrolled ${scroll}`).toBeGreaterThanOrEqual(m.box[0] - 1)
+        expect(m.pin[1], `scrolled ${scroll}`).toBeLessThanOrEqual(m.box[1] + 1)
+        expect(
+          Math.abs(m.pin[0] - Math.max(m.part[0] - 8, m.box[0])),
+          `scrolled ${scroll}`,
+        ).toBeLessThan(2)
+      }
+      await page.close()
+    } finally {
+      rmSync(answers, { force: true })
+    }
   })
 
   test('inline: the flowchart keeps its natural width, centred, with the expand button above the drawing', async () => {
